@@ -2,31 +2,36 @@
 
 import {
   Bug,
+  CalendarClock,
   ClipboardList,
   FileText,
   LayoutDashboard,
   MapPin,
+  MessageCircleWarning,
   Package,
+  Receipt,
   Users,
   Wrench,
-  CalendarClock,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Link, usePathname } from "@/i18n/navigation";
 
 const items = [
-  { key: "dashboard", icon: LayoutDashboard, active: true },
-  { key: "customers", icon: Users, active: false },
-  { key: "sites", icon: MapPin, active: false },
-  { key: "inspections", icon: ClipboardList, active: false },
-  { key: "contracts", icon: FileText, active: false },
-  { key: "schedule", icon: CalendarClock, active: false },
-  { key: "workOrders", icon: Wrench, active: false },
-  { key: "inventory", icon: Package, active: false },
-  { key: "reports", icon: FileText, active: false },
+  { key: "dashboard", href: "/", icon: LayoutDashboard },
+  { key: "customers", href: "/customers", icon: Users },
+  { key: "sites", href: "/sites", icon: MapPin },
+  { key: "inspections", href: "/inspections", icon: ClipboardList },
+  { key: "contracts", href: "/contracts", icon: FileText },
+  { key: "schedule", href: "/schedule", icon: CalendarClock },
+  { key: "workOrders", href: "/work-orders", icon: Wrench },
+  { key: "inventory", href: "/inventory", icon: Package },
+  { key: "complaints", href: "/complaints", icon: MessageCircleWarning },
+  { key: "invoices", href: "/invoices", icon: Receipt },
 ] as const;
 
 export function SidebarNav() {
   const t = useTranslations("nav");
+  const pathname = usePathname();
 
   return (
     <nav className="flex flex-col gap-1 p-3">
@@ -37,23 +42,27 @@ export function SidebarNav() {
         <AppName />
       </div>
       <ul className="flex flex-col gap-1">
-        {items.map(({ key, icon: Icon, active }) => (
-          <li key={key}>
-            <button
-              type="button"
-              aria-current={active ? "page" : undefined}
-              className={
-                "flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm transition-colors " +
-                (active
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground")
-              }
-            >
-              <Icon className="size-4 shrink-0" />
-              <span className="truncate">{t(key)}</span>
-            </button>
-          </li>
-        ))}
+        {items.map(({ key, href, icon: Icon }) => {
+          // "/" would prefix-match everything, so it only counts on an exact hit.
+          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+          return (
+            <li key={key}>
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={
+                  "flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm transition-colors " +
+                  (active
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground")
+                }
+              >
+                <Icon className="size-4 shrink-0" />
+                <span className="truncate">{t(key)}</span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

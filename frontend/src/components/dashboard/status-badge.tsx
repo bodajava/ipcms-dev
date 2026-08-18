@@ -1,0 +1,52 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { Badge } from "@/components/ui/badge";
+
+type Variant = "default" | "secondary" | "destructive" | "outline";
+
+// One place deciding what each status looks like, so "OVERDUE" is never green
+// on one screen and red on another.
+const VARIANTS: Record<string, Variant> = {
+  // shared
+  ACTIVE: "default",
+  COMPLETED: "default",
+  APPROVED: "default",
+  PAID: "default",
+  CLOSED: "secondary",
+  RESOLVED: "default",
+  DRAFT: "outline",
+  SCHEDULED: "secondary",
+  IN_PROGRESS: "default",
+  OPEN: "secondary",
+  SENT: "secondary",
+  ISSUED: "secondary",
+  PARTIALLY_PAID: "secondary",
+  AWAITING_REVIEW: "secondary",
+  INVESTIGATING: "secondary",
+  ACTION_TAKEN: "secondary",
+  RENEWED: "outline",
+  SUSPENDED: "outline",
+  CANCELLED: "outline",
+  EXPIRED: "destructive",
+  OVERDUE: "destructive",
+  MISSED: "destructive",
+  REJECTED: "destructive",
+  // severity
+  LOW: "outline",
+  MEDIUM: "secondary",
+  HIGH: "destructive",
+  CRITICAL: "destructive",
+};
+
+export function StatusBadge({
+  value,
+  namespace = "status",
+}: {
+  value: string | null | undefined;
+  namespace?: string;
+}) {
+  const t = useTranslations(namespace);
+  if (!value) return <span className="text-muted-foreground">—</span>;
+  return <Badge variant={VARIANTS[value] ?? "secondary"}>{t(value)}</Badge>;
+}

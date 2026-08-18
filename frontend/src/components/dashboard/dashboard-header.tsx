@@ -1,18 +1,23 @@
-import { useTranslations } from "next-intl";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/auth/user-menu";
 
-export function DashboardHeader() {
-  const t = useTranslations("dashboard");
-
+export function DashboardHeader({
+  title,
+  subtitle,
+}: {
+  title: string;
+  subtitle?: string;
+}) {
   return (
-    <header className="flex items-center justify-between border-b px-6 py-4">
-      <div>
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+    <header className="flex items-center justify-between gap-4 border-b px-6 py-4">
+      <div className="min-w-0">
+        <h1 className="truncate text-xl font-semibold">{title}</h1>
+        {subtitle && (
+          <p className="truncate text-sm text-muted-foreground">{subtitle}</p>
+        )}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <LocaleSwitcher />
         <ThemeToggle />
         <UserMenu />

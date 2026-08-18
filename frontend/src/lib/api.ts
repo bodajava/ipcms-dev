@@ -245,6 +245,87 @@ export interface InventoryAlerts {
 
 export const getInventoryAlerts = () => getJson<InventoryAlerts>('/inventory/alerts');
 
+export interface SiteRow {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  areaSqm: string | null;
+  customer: { id: string; name: string; code: string };
+  _count: { areas: number; visits: number };
+}
+
+export const getSites = (page = 1, q = '') =>
+  getJson<Paginated<SiteRow>>(
+    `/sites?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+  );
+
+export interface ProductRow {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  kind: string;
+  unit: string;
+  activeIngredient: string | null;
+  registrationNo: string | null;
+  onHand: string;
+  reorderLevel: string;
+  batchCount: number;
+}
+
+export const getProducts = (page = 1, q = '') =>
+  getJson<Paginated<ProductRow>>(
+    `/inventory/products?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+  );
+
+export interface ComplaintRow {
+  id: string;
+  reference: string;
+  status: string;
+  severity: string;
+  subject: string;
+  createdAt: string;
+  customer: { id: string; name: string };
+  site: { id: string; name: string } | null;
+  assignedTo: { id: string; fullName: string } | null;
+}
+
+export const getComplaints = (page = 1) =>
+  getJson<Paginated<ComplaintRow>>(`/complaints?page=${page}&pageSize=25`);
+
+export interface InvoiceRow {
+  id: string;
+  reference: string;
+  status: string;
+  issueDate: string;
+  dueDate: string;
+  total: string;
+  amountPaid: string;
+  customer: { id: string; name: string };
+  contract: { id: string; reference: string } | null;
+}
+
+export const getInvoices = (page = 1) =>
+  getJson<Paginated<InvoiceRow>>(`/invoices?page=${page}&pageSize=25`);
+
+export interface WorkOrderRow {
+  id: string;
+  reference: string;
+  status: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  visit: {
+    reference: string;
+    site: { name: string; customer: { id: string; name: string } };
+    technician: { id: string; fullName: string } | null;
+  };
+  _count: { materials: number };
+}
+
+export const getWorkOrders = (page = 1) =>
+  getJson<Paginated<WorkOrderRow>>(`/work-orders?page=${page}&pageSize=25`);
+
 export interface EchoRequestPayload {
   fullName: string;
   phone: string;

@@ -12,7 +12,8 @@
     "schedule": "Schedule",
     "workOrders": "Work Orders",
     "inventory": "Inventory",
-    "reports": "Reports"
+    "complaints": "Complaints",
+    "invoices": "Invoices"
   },
   "theme": {
     "light": "Light",
@@ -102,5 +103,210 @@
     "COMPLETED": "Completed",
     "MISSED": "Missed",
     "CANCELLED": "Cancelled"
+  },
+  "table": {
+    "empty": "Nothing here yet.",
+    "forbidden": "Your role does not have access to this view.",
+    "error": "Could not load this data.",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {totalPages}"
+  },
+  "status": {
+    "DRAFT": "Draft",
+    "SENT": "Sent",
+    "ACCEPTED": "Accepted",
+    "REJECTED": "Rejected",
+    "EXPIRED": "Expired",
+    "ACTIVE": "Active",
+    "SUSPENDED": "Suspended",
+    "CANCELLED": "Cancelled",
+    "RENEWED": "Renewed",
+    "SCHEDULED": "Scheduled",
+    "IN_PROGRESS": "In progress",
+    "COMPLETED": "Completed",
+    "MISSED": "Missed",
+    "OPEN": "Open",
+    "AWAITING_REVIEW": "Awaiting review",
+    "APPROVED": "Approved",
+    "CLOSED": "Closed",
+    "INVESTIGATING": "Investigating",
+    "ACTION_TAKEN": "Action taken",
+    "RESOLVED": "Resolved",
+    "ISSUED": "Issued",
+    "PARTIALLY_PAID": "Partially paid",
+    "PAID": "Paid",
+    "OVERDUE": "Overdue"
+  },
+  "severity": {
+    "LOW": "Low",
+    "MEDIUM": "Medium",
+    "HIGH": "High",
+    "CRITICAL": "Critical"
+  },
+  "customerType": {
+    "RESIDENTIAL": "Residential",
+    "COMMERCIAL": "Commercial",
+    "INDUSTRIAL": "Industrial",
+    "GOVERNMENT": "Government",
+    "HOSPITALITY": "Hospitality",
+    "HEALTHCARE": "Healthcare",
+    "EDUCATION": "Education",
+    "FOOD_SERVICE": "Food service"
+  },
+  "frequency": {
+    "ONE_TIME": "One-time",
+    "WEEKLY": "Weekly",
+    "MONTHLY": "Monthly",
+    "QUARTERLY": "Quarterly",
+    "SEMI_ANNUAL": "Semi-annual",
+    "ANNUAL": "Annual",
+    "CUSTOM": "Custom"
+  },
+  "visitKind": {
+    "INSPECTION": "Inspection",
+    "ROUTINE": "Routine",
+    "EMERGENCY": "Emergency",
+    "RE_TREATMENT": "Re-treatment",
+    "FOLLOW_UP": "Follow-up"
+  },
+  "productKind": {
+    "PESTICIDE": "Pesticide",
+    "BAIT": "Bait",
+    "TRAP": "Trap",
+    "EQUIPMENT_CONSUMABLE": "Consumable",
+    "PPE": "PPE",
+    "OTHER": "Other"
+  },
+  "unit": {
+    "LITRE": "L",
+    "MILLILITRE": "ml",
+    "KILOGRAM": "kg",
+    "GRAM": "g",
+    "PIECE": "pc",
+    "PACK": "pack"
+  },
+  "customers": {
+    "title": "Customers",
+    "subtitle": "Customer files, contacts and their sites.",
+    "searchPlaceholder": "Search by name or code…",
+    "columns": {
+      "code": "Code",
+      "name": "Name",
+      "type": "Type",
+      "contact": "Contact",
+      "sites": "Sites",
+      "contracts": "Contracts"
+    }
+  },
+  "sites": {
+    "title": "Sites",
+    "subtitle": "Serviced locations and their areas.",
+    "searchPlaceholder": "Search sites…",
+    "columns": {
+      "name": "Site",
+      "customer": "Customer",
+      "city": "City",
+      "address": "Address",
+      "area": "Area (m²)",
+      "areas": "Zones",
+      "visits": "Visits"
+    }
+  },
+  "inspections": {
+    "title": "Inspections",
+    "subtitle": "Site surveys, findings and risk assessment.",
+    "columns": {
+      "reference": "Ref",
+      "customer": "Customer",
+      "site": "Site",
+      "inspector": "Inspector",
+      "status": "Status",
+      "severity": "Risk",
+      "findings": "Findings",
+      "scheduled": "Scheduled"
+    }
+  },
+  "contracts": {
+    "title": "Contracts",
+    "subtitle": "Service programmes, periods and renewals.",
+    "columns": {
+      "reference": "Ref",
+      "customer": "Customer",
+      "site": "Site",
+      "frequency": "Frequency",
+      "status": "Status",
+      "period": "Period",
+      "value": "Value (EGP)",
+      "visits": "Visits"
+    }
+  },
+  "schedule": {
+    "title": "Schedule",
+    "subtitle": "Planned and completed visits.",
+    "columns": {
+      "reference": "Ref",
+      "customer": "Customer",
+      "site": "Site",
+      "service": "Service",
+      "kind": "Type",
+      "technician": "Technician",
+      "status": "Status",
+      "scheduled": "Scheduled"
+    }
+  },
+  "workOrders": {
+    "title": "Work Orders",
+    "subtitle": "Field execution and supervisor review.",
+    "columns": {
+      "reference": "Ref",
+      "customer": "Customer",
+      "site": "Site",
+      "technician": "Technician",
+      "status": "Status",
+      "materials": "Materials",
+      "completed": "Completed"
+    }
+  },
+  "inventory": {
+    "title": "Inventory",
+    "subtitle": "Pesticides, materials and stock levels.",
+    "searchPlaceholder": "Search products…",
+    "columns": {
+      "code": "Code",
+      "name": "Product",
+      "kind": "Type",
+      "activeIngredient": "Active ingredient",
+      "registration": "Registration",
+      "onHand": "On hand",
+      "reorderLevel": "Reorder at",
+      "batches": "Batches"
+    }
+  },
+  "complaints": {
+    "title": "Complaints",
+    "subtitle": "Cases, root causes and corrective action.",
+    "columns": {
+      "reference": "Ref",
+      "customer": "Customer",
+      "subject": "Subject",
+      "severity": "Severity",
+      "status": "Status",
+      "assignedTo": "Assigned to",
+      "raised": "Raised"
+    }
+  },
+  "invoices": {
+    "title": "Invoices",
+    "subtitle": "Billing and collection.",
+    "columns": {
+      "reference": "Ref",
+      "customer": "Customer",
+      "status": "Status",
+      "issued": "Issued",
+      "due": "Due",
+      "total": "Total (EGP)",
+      "outstanding": "Outstanding"
+    }
   }
 }

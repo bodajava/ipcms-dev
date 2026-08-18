@@ -1,0 +1,59 @@
+"use client";
+
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { getCustomers, type CustomerRow } from "@/lib/api";
+import { DashboardShell } from "@/components/dashboard/shell";
+import { DataTable, type Column } from "@/components/dashboard/data-table";
+import { Input } from "@/components/ui/input";
+
+export default function CustomersPage() {
+  const t = useTranslations("customers");
+  const tType = useTranslations("customerType");
+  const [page, setPage] = useState(1);
+  const [q, setQ] = useState("");
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["customers", page, q],
+    queryFn: () => getCustomers(page, q),
+    placeholderData: keepPreviousData,
+  });
+
+  const columns: Column<CustomerRow>[] = [
+    { header: t("columns.code"), cell: (r) => r.code, className: "font-mono text-xs" },
+    { header: t("columns.name"), cell: (r) => r.name, className: "font-medium" },
+    { header: t("columns.type"), cell: (r) => tType(r.type) },
+    {
+      header: t("columns.contact"),
+      cell: (r) => r.contacts[0]?.phone ?? "—",
+      className: "text-muted-foreground tabular-nums",
+    },
+    { header: t("columns.sites"), cell: (r) => r._count.sites, align: "end" },
+    { header: t("columns.contracts"), cell: (r) => r._count.contracts, align: "end" },
+  ];
+
+  return (
+    <DashboardShell title={t("title")} subtitle={t("subtitle")}>
+      <Input
+        value={q}
+        placeholder={t("searchPlaceholder")}
+        className="max-w-sm"
+        onChange={(e) => {
+          setQ(e.target.value);
+          setPage(1);
+        }}
+      />
+      <DataTable
+        rows={data?.items}
+        columns={columns}
+        rowKey={(r) => r.id}
+        isLoading={isLoading}
+        error={error}
+        page={page}
+        totalPages={data?.totalPages ?? 1}
+        onPageChange={setPage}
+      />
+    </DashboardShell>
+  );
+}

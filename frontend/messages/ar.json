@@ -12,7 +12,8 @@
     "schedule": "الجدولة",
     "workOrders": "أوامر العمل",
     "inventory": "المخازن",
-    "reports": "التقارير"
+    "complaints": "الشكاوى",
+    "invoices": "الفواتير"
   },
   "theme": {
     "light": "فاتح",
@@ -102,5 +103,210 @@
     "COMPLETED": "منفذة",
     "MISSED": "فائتة",
     "CANCELLED": "ملغاة"
+  },
+  "table": {
+    "empty": "لا يوجد شيء هنا بعد.",
+    "forbidden": "دورك الوظيفي لا يملك صلاحية عرض هذه البيانات.",
+    "error": "تعذّر تحميل البيانات.",
+    "previous": "السابق",
+    "next": "التالي",
+    "pageOf": "صفحة {page} من {totalPages}"
+  },
+  "status": {
+    "DRAFT": "مسودة",
+    "SENT": "مُرسل",
+    "ACCEPTED": "مقبول",
+    "REJECTED": "مرفوض",
+    "EXPIRED": "منتهي",
+    "ACTIVE": "نشط",
+    "SUSPENDED": "موقوف",
+    "CANCELLED": "ملغي",
+    "RENEWED": "مجدد",
+    "SCHEDULED": "مجدولة",
+    "IN_PROGRESS": "جارية",
+    "COMPLETED": "منفذة",
+    "MISSED": "فائتة",
+    "OPEN": "مفتوحة",
+    "AWAITING_REVIEW": "بانتظار المراجعة",
+    "APPROVED": "معتمد",
+    "CLOSED": "مغلقة",
+    "INVESTIGATING": "قيد التحقيق",
+    "ACTION_TAKEN": "تم اتخاذ إجراء",
+    "RESOLVED": "تم الحل",
+    "ISSUED": "صادرة",
+    "PARTIALLY_PAID": "مدفوعة جزئيًا",
+    "PAID": "مدفوعة",
+    "OVERDUE": "متأخرة"
+  },
+  "severity": {
+    "LOW": "منخفض",
+    "MEDIUM": "متوسط",
+    "HIGH": "عالي",
+    "CRITICAL": "حرج"
+  },
+  "customerType": {
+    "RESIDENTIAL": "سكني",
+    "COMMERCIAL": "تجاري",
+    "INDUSTRIAL": "صناعي",
+    "GOVERNMENT": "حكومي",
+    "HOSPITALITY": "فندقي",
+    "HEALTHCARE": "صحي",
+    "EDUCATION": "تعليمي",
+    "FOOD_SERVICE": "خدمات غذائية"
+  },
+  "frequency": {
+    "ONE_TIME": "مرة واحدة",
+    "WEEKLY": "أسبوعي",
+    "MONTHLY": "شهري",
+    "QUARTERLY": "ربع سنوي",
+    "SEMI_ANNUAL": "نصف سنوي",
+    "ANNUAL": "سنوي",
+    "CUSTOM": "مخصص"
+  },
+  "visitKind": {
+    "INSPECTION": "معاينة",
+    "ROUTINE": "دورية",
+    "EMERGENCY": "طارئة",
+    "RE_TREATMENT": "إعادة معالجة",
+    "FOLLOW_UP": "متابعة"
+  },
+  "productKind": {
+    "PESTICIDE": "مبيد",
+    "BAIT": "طُعم",
+    "TRAP": "مصيدة",
+    "EQUIPMENT_CONSUMABLE": "مستهلكات",
+    "PPE": "معدات وقاية",
+    "OTHER": "أخرى"
+  },
+  "unit": {
+    "LITRE": "لتر",
+    "MILLILITRE": "مل",
+    "KILOGRAM": "كجم",
+    "GRAM": "جم",
+    "PIECE": "قطعة",
+    "PACK": "عبوة"
+  },
+  "customers": {
+    "title": "العملاء",
+    "subtitle": "ملفات العملاء وجهات الاتصال والمواقع التابعة.",
+    "searchPlaceholder": "ابحث بالاسم أو الكود…",
+    "columns": {
+      "code": "الكود",
+      "name": "الاسم",
+      "type": "النوع",
+      "contact": "الاتصال",
+      "sites": "المواقع",
+      "contracts": "العقود"
+    }
+  },
+  "sites": {
+    "title": "المواقع",
+    "subtitle": "المواقع المخدومة ومناطقها.",
+    "searchPlaceholder": "ابحث في المواقع…",
+    "columns": {
+      "name": "الموقع",
+      "customer": "العميل",
+      "city": "المدينة",
+      "address": "العنوان",
+      "area": "المساحة (م²)",
+      "areas": "المناطق",
+      "visits": "الزيارات"
+    }
+  },
+  "inspections": {
+    "title": "المعاينات",
+    "subtitle": "المعاينات والنتائج وتقييم المخاطر.",
+    "columns": {
+      "reference": "المرجع",
+      "customer": "العميل",
+      "site": "الموقع",
+      "inspector": "المعاين",
+      "status": "الحالة",
+      "severity": "الخطورة",
+      "findings": "النتائج",
+      "scheduled": "الموعد"
+    }
+  },
+  "contracts": {
+    "title": "العقود",
+    "subtitle": "برامج الخدمة والمدد والتجديدات.",
+    "columns": {
+      "reference": "المرجع",
+      "customer": "العميل",
+      "site": "الموقع",
+      "frequency": "التكرار",
+      "status": "الحالة",
+      "period": "المدة",
+      "value": "القيمة (ج.م)",
+      "visits": "الزيارات"
+    }
+  },
+  "schedule": {
+    "title": "الجدولة",
+    "subtitle": "الزيارات المخططة والمنفذة.",
+    "columns": {
+      "reference": "المرجع",
+      "customer": "العميل",
+      "site": "الموقع",
+      "service": "الخدمة",
+      "kind": "النوع",
+      "technician": "الفني",
+      "status": "الحالة",
+      "scheduled": "الموعد"
+    }
+  },
+  "workOrders": {
+    "title": "أوامر العمل",
+    "subtitle": "التنفيذ الميداني ومراجعة المشرف.",
+    "columns": {
+      "reference": "المرجع",
+      "customer": "العميل",
+      "site": "الموقع",
+      "technician": "الفني",
+      "status": "الحالة",
+      "materials": "الخامات",
+      "completed": "تاريخ التنفيذ"
+    }
+  },
+  "inventory": {
+    "title": "المخازن",
+    "subtitle": "المبيدات والخامات وأرصدة المخزون.",
+    "searchPlaceholder": "ابحث في المنتجات…",
+    "columns": {
+      "code": "الكود",
+      "name": "المنتج",
+      "kind": "النوع",
+      "activeIngredient": "المادة الفعالة",
+      "registration": "رقم التسجيل",
+      "onHand": "المتاح",
+      "reorderLevel": "حد الطلب",
+      "batches": "التشغيلات"
+    }
+  },
+  "complaints": {
+    "title": "الشكاوى",
+    "subtitle": "الحالات والأسباب الجذرية والإجراءات التصحيحية.",
+    "columns": {
+      "reference": "المرجع",
+      "customer": "العميل",
+      "subject": "الموضوع",
+      "severity": "الخطورة",
+      "status": "الحالة",
+      "assignedTo": "المسؤول",
+      "raised": "تاريخ الفتح"
+    }
+  },
+  "invoices": {
+    "title": "الفواتير",
+    "subtitle": "الفوترة والتحصيل.",
+    "columns": {
+      "reference": "المرجع",
+      "customer": "العميل",
+      "status": "الحالة",
+      "issued": "تاريخ الإصدار",
+      "due": "الاستحقاق",
+      "total": "الإجمالي (ج.م)",
+      "outstanding": "المتبقي"
+    }
   }
 }
