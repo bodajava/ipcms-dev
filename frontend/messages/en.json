@@ -13,7 +13,8 @@
     "workOrders": "Work Orders",
     "inventory": "Inventory",
     "complaints": "Complaints",
-    "invoices": "Invoices"
+    "invoices": "Invoices",
+    "myDay": "My day"
   },
   "theme": {
     "light": "Light",
@@ -386,5 +387,48 @@
     "saving": "Saving…",
     "cancel": "Cancel",
     "error": "Could not save. Please check the fields and try again."
+  },
+  "field": {
+    "myDay": {
+      "title": "My day",
+      "empty": "No visits assigned for today.",
+      "count": "{count} visits today",
+      "loadError": "Could not load today's visits.",
+      "access": "Access",
+      "start": "Start visit",
+      "starting": "Starting…",
+      "startError": "Could not start this visit.",
+      "complete": "Record the work"
+    },
+    "signature": {
+      "label": "Customer signature",
+      "hint": "Ask the customer to sign here.",
+      "captured": "Signature captured.",
+      "clear": "Clear"
+    },
+    "complete": {
+      "title": "Record the work",
+      "treatmentNotes": "What was done",
+      "treatmentPlaceholder": "Treatment applied, areas covered, findings",
+      "materials": "Materials used",
+      "addMaterial": "Add material",
+      "noMaterials": "No materials recorded yet.",
+      "chooseBatch": "Choose a product batch",
+      "quantity": "Quantity",
+      "available": "available",
+      "dosage": "Dosage",
+      "removeMaterial": "Remove material",
+      "advice": "Post-service advice",
+      "advicePlaceholder": "What the customer should do before the next visit",
+      "signature": "Customer signature",
+      "cancel": "Cancel",
+      "submit": "Submit for review",
+      "submitting": "Submitting…",
+      "errors": {
+        "quantity": "Enter a quantity greater than zero for each material.",
+        "notEnough": "Only {available} left of {product}.",
+        "generic": "Could not submit. Please try again."
+      }
+    }
   }
 }

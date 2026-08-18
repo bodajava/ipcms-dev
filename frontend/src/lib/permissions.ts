@@ -34,3 +34,14 @@ export function can(role: string | undefined, action: keyof typeof CAN): boolean
   if (!role) return false;
   return (CAN[action] as string[]).includes(role);
 }
+
+/**
+ * Where a role belongs after signing in.
+ *
+ * Technicians are not on the management dashboard's role list, so landing
+ * them there shows a "your role does not have access" page as the first thing
+ * they see. Their home is the field view (manual §9).
+ */
+export function landingPathFor(role: string | undefined): string {
+  return role === ROLES.TECHNICIAN ? "/my-day" : "/";
+}

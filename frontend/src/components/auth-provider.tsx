@@ -6,12 +6,13 @@ import {
   logout as apiLogout,
   restoreSession,
   type AuthUser,
+  type SessionResponse,
 } from "@/lib/api";
 
 interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<SessionResponse>;
   logout: () => Promise<void>;
 }
 
@@ -43,6 +44,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     login: async (email, password) => {
       const session = await apiLogin(email, password);
       setUser(session.user);
+      // Returned so the caller can route by role (technicians land in the
+      // field view, not the management dashboard).
+      return session;
     },
     logout: async () => {
       await apiLogout();

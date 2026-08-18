@@ -6,15 +6,17 @@ import { LoginForm } from "@/components/auth/login-form";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useRouter } from "@/i18n/navigation";
+import { landingPathFor } from "@/lib/permissions";
 
 export default function LoginPage() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
 
-  // Already signed in (or just restored a session) — don't sit on the login
-  // screen.
+  // Already signed in (or a session was just restored) — don't sit on the
+  // login screen. Where they go depends on the role: a technician's home is
+  // the field view, not the management dashboard.
   useEffect(() => {
-    if (!isLoading && user) router.replace("/");
+    if (!isLoading && user) router.replace(landingPathFor(user.role));
   }, [isLoading, user, router]);
 
   return (
@@ -24,7 +26,7 @@ export default function LoginPage() {
         <ThemeToggle />
       </div>
       <div className="flex flex-1 items-center justify-center p-6">
-        <LoginForm onSuccess={() => router.replace("/")} />
+        <LoginForm onSuccess={(role) => router.replace(landingPathFor(role))} />
       </div>
     </div>
   );

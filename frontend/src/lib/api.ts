@@ -377,6 +377,62 @@ export interface Technician {
 
 export const getTechnicians = () => getJson<Technician[]>('/reference-data/technicians');
 
+// --- technician field flow (manual §9) --------------------------------------
+
+export interface MyDayVisit {
+  id: string;
+  reference: string;
+  status: string;
+  kind: string;
+  scheduledAt: string;
+  notes: string | null;
+  site: {
+    id: string;
+    name: string;
+    address: string;
+    city: string;
+    accessNotes: string | null;
+    customer: { id: string; name: string };
+    areas: { id: string; name: string; kind: string }[];
+  };
+  serviceType: { id: string; nameEn: string; nameAr: string } | null;
+  contract: { id: string; reference: string; scope: string | null } | null;
+  workOrder: { id: string; reference: string; status: string } | null;
+}
+
+export const getMyDay = (date?: string) =>
+  getJson<MyDayVisit[]>(`/visits/my-day${date ? `?date=${date}` : ''}`);
+
+export interface BatchRow {
+  id: string;
+  batchNo: string;
+  quantity: string;
+  expiryDate: string | null;
+  product: { id: string; nameEn: string; nameAr: string; unit: string };
+  warehouse: { id: string; name: string };
+}
+
+export const getBatches = () => getJson<BatchRow[]>('/inventory/batches');
+
+export interface WorkOrderDetail {
+  id: string;
+  reference: string;
+  status: string;
+}
+
+export const startWorkOrder = (visitId: string) =>
+  postJson<WorkOrderDetail>(`/work-orders/start/${visitId}`, {});
+
+export interface CompleteWorkOrderInput {
+  treatmentNotes?: string;
+  postServiceAdvice?: string;
+  customerSignature?: string;
+  materials: { batchId: string; quantity: number; dosageNote?: string }[];
+}
+
+export const completeWorkOrder = (id: string, input: CompleteWorkOrderInput) =>
+  postJson<WorkOrderDetail>(`/work-orders/${id}/complete`, input);
+
 export interface EchoRequestPayload {
   fullName: string;
   phone: string;

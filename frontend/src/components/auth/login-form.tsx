@@ -18,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
+export function LoginForm({ onSuccess }: { onSuccess: (role: string) => void }) {
   const t = useTranslations("auth.login");
   const tApp = useTranslations("app");
   const { login } = useAuth();
@@ -37,7 +37,8 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
 
   const mutation = useMutation({
     mutationFn: ({ email, password }: FormValues) => login(email, password),
-    onSuccess,
+    // The role decides the landing page, so it has to come back out of here.
+    onSuccess: (session) => onSuccess(session.user.role),
   });
 
   const errorMessage = () => {

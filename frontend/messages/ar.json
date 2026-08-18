@@ -13,7 +13,8 @@
     "workOrders": "أوامر العمل",
     "inventory": "المخازن",
     "complaints": "الشكاوى",
-    "invoices": "الفواتير"
+    "invoices": "الفواتير",
+    "myDay": "يومي"
   },
   "theme": {
     "light": "فاتح",
@@ -386,5 +387,48 @@
     "saving": "جارٍ الحفظ…",
     "cancel": "إلغاء",
     "error": "تعذّر الحفظ. راجع الحقول وحاول مرة أخرى."
+  },
+  "field": {
+    "myDay": {
+      "title": "يومي",
+      "empty": "لا توجد زيارات مسندة إليك اليوم.",
+      "count": "{count} زيارات اليوم",
+      "loadError": "تعذّر تحميل زيارات اليوم.",
+      "access": "الدخول",
+      "start": "بدء الزيارة",
+      "starting": "جارٍ البدء…",
+      "startError": "تعذّر بدء الزيارة.",
+      "complete": "تسجيل العمل"
+    },
+    "signature": {
+      "label": "توقيع العميل",
+      "hint": "اطلب من العميل التوقيع هنا.",
+      "captured": "تم التقاط التوقيع.",
+      "clear": "مسح"
+    },
+    "complete": {
+      "title": "تسجيل العمل",
+      "treatmentNotes": "ما تم تنفيذه",
+      "treatmentPlaceholder": "المعالجة المطبقة، المناطق المغطاة، الملاحظات",
+      "materials": "الخامات المستخدمة",
+      "addMaterial": "إضافة خامة",
+      "noMaterials": "لم تُسجَّل خامات بعد.",
+      "chooseBatch": "اختر تشغيلة المنتج",
+      "quantity": "الكمية",
+      "available": "المتاح",
+      "dosage": "الجرعة",
+      "removeMaterial": "حذف الخامة",
+      "advice": "توصيات ما بعد الخدمة",
+      "advicePlaceholder": "ما ينبغي على العميل فعله قبل الزيارة القادمة",
+      "signature": "توقيع العميل",
+      "cancel": "إلغاء",
+      "submit": "إرسال للمراجعة",
+      "submitting": "جارٍ الإرسال…",
+      "errors": {
+        "quantity": "أدخل كمية أكبر من صفر لكل خامة.",
+        "notEnough": "المتبقي من {product} هو {available} فقط.",
+        "generic": "تعذّر الإرسال. حاول مرة أخرى."
+      }
+    }
   }
 }

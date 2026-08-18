@@ -1,0 +1,222 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Clock, MapPin, Play, ClipboardCheck } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useState } from "react";
+import { getMyDay, startWorkOrder, type MyDayVisit } from "@/lib/api";
+import { useAuth } from "@/components/auth-provider";
+import { RequireAuth } from "@/components/auth/require-auth";
+import { LocaleSwitcher } from "@/components/locale-switcher";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { UserMenu } from "@/components/auth/user-menu";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { CompleteVisitDialog } from "@/components/field/complete-visit-dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+/**
+ * The technician's phone screen (manual §9): today's work and nothing else.
+ *
+ * Deliberately not wrapped in DashboardShell — a technician in the field does
+ * not need the ten-item management sidebar, and the manual describes this
+ * view as "simple and fast, showing only today's visits".
+ */
+export default function MyDayPage() {
+  const t = useTranslations("field.myDay");
+  const locale = useLocale();
+  const { user } = useAuth();
+
+  return (
+    <RequireAuth>
+      <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col">
+        <header className="flex items-center justify-between gap-3 border-b px-4 py-4">
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-semibold">{t("title")}</h1>
+            <TodayLabel />
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <LocaleSwitcher />
+            <ThemeToggle />
+            <UserMenu />
+          </div>
+        </header>
+        <main className="flex flex-1 flex-col gap-4 p-4">
+          <VisitList key={user?.id} />
+        </main>
+      </div>
+    </RequireAuth>
+  );
+}
+
+/**
+ * Today's date, computed after mount.
+ *
+ * Reading `new Date()` during render would bake the build date into the
+ * prerendered HTML — the page would keep claiming the day it was built.
+ * Cache Components rejects the build outright for this, which is the point.
+ * Rendering nothing on the server also keeps the header height stable, since
+ * the line reserves its space either way.
+ */
+function TodayLabel() {
+  const locale = useLocale();
+  const [label, setLabel] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLabel(
+      new Date().toLocaleDateString(locale, {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+      }),
+    );
+  }, [locale]);
+
+  return (
+    <p className="min-h-5 truncate text-sm text-muted-foreground">{label ?? ""}</p>
+  );
+}
+
+function VisitList() {
+  const t = useTranslations("field.myDay");
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["my-day"],
+    queryFn: () => getMyDay(),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="space-y-3">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="h-32 animate-pulse rounded-lg bg-muted" />
+        ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <p className="rounded-md border border-destructive/40 px-4 py-3 text-sm text-destructive">
+        {t("loadError")}
+      </p>
+    );
+  }
+
+  if (!data?.length) {
+    return (
+      <div className="rounded-lg border border-dashed py-16 text-center">
+        <p className="text-sm text-muted-foreground">{t("empty")}</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">
+        {t("count", { count: data.length })}
+      </p>
+      {data.map((visit) => (
+        <VisitCard key={visit.id} visit={visit} />
+      ))}
+    </>
+  );
+}
+
+function VisitCard({ visit }: { visit: MyDayVisit }) {
+  const t = useTranslations("field.myDay");
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const [completing, setCompleting] = useState(false);
+
+  const start = useMutation({
+    mutationFn: () => startWorkOrder(visit.id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-day"] }),
+  });
+
+  const workOrderId = visit.workOrder?.id ?? start.data?.id;
+  const started = !!workOrderId;
+
+  const service = visit.serviceType
+    ? locale === "ar"
+      ? visit.serviceType.nameAr
+      : visit.serviceType.nameEn
+    : null;
+
+  return (
+    <Card>
+      <CardHeader className="gap-1">
+        <div className="flex items-start justify-between gap-3">
+          <CardTitle className="text-base">{visit.site.customer.name}</CardTitle>
+          <StatusBadge value={visit.status} />
+        </div>
+        <p className="font-mono text-xs text-muted-foreground">{visit.reference}</p>
+      </CardHeader>
+
+      <CardContent className="grid gap-3">
+        <div className="grid gap-1.5 text-sm">
+          <p className="flex items-center gap-2">
+            <Clock className="size-4 shrink-0 text-muted-foreground" />
+            <span className="tabular-nums">
+              {new Date(visit.scheduledAt).toLocaleTimeString(locale, {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </span>
+            {service && <span className="text-muted-foreground">· {service}</span>}
+          </p>
+          <p className="flex items-start gap-2">
+            <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <span>
+              {visit.site.name}
+              <span className="block text-muted-foreground">
+                {visit.site.address}, {visit.site.city}
+              </span>
+            </span>
+          </p>
+        </div>
+
+        {visit.site.accessNotes && (
+          <p className="rounded-md bg-muted px-3 py-2 text-sm">
+            <span className="font-medium">{t("access")}: </span>
+            {visit.site.accessNotes}
+          </p>
+        )}
+
+        {visit.contract?.scope && (
+          <p className="text-sm text-muted-foreground">{visit.contract.scope}</p>
+        )}
+
+        {start.isError && (
+          <p className="text-sm text-destructive">{t("startError")}</p>
+        )}
+
+        <div className="flex gap-2">
+          {!started ? (
+            <Button
+              className="flex-1"
+              onClick={() => start.mutate()}
+              disabled={start.isPending}
+            >
+              <Play className="size-4" />
+              {start.isPending ? t("starting") : t("start")}
+            </Button>
+          ) : (
+            <Button className="flex-1" onClick={() => setCompleting(true)}>
+              <ClipboardCheck className="size-4" />
+              {t("complete")}
+            </Button>
+          )}
+        </div>
+      </CardContent>
+
+      {workOrderId && (
+        <CompleteVisitDialog
+          visit={visit}
+          workOrderId={workOrderId}
+          open={completing}
+          onOpenChange={setCompleting}
+        />
+      )}
+    </Card>
+  );
+}
