@@ -1,8 +1,8 @@
-// Placeholder schema for Phase 1 — proves the Postgres connection and migration
-// pipeline. The real domain schema (customers, sites, inspections, contracts,
-// work orders, materials, invoices, ...) lands in Phase 3 alongside the
-// modules that need it. Auth fields (password hash, refresh token, etc.) are
-// intentionally absent — they land with the Phase 2 auth module.
+// Phase 1 laid down User/Role as placeholders. Phase 2 adds what auth
+// actually needs: a password hash, rotation-ready refresh tokens, and an
+// audit trail. The real domain schema (customers, sites, inspections,
+// contracts, work orders, materials, invoices, ...) still lands in Phase 3
+// alongside the modules that need it.
 
 generator client {
   provider     = "prisma-client"
@@ -32,11 +32,48 @@ model Role {
 }
 
 model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  fullName      String
+  passwordHash  String
+  role          Role           @relation(fields: [roleId], references: [id])
+  roleId        String
+  isActive      Boolean        @default(true)
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+// Refresh tokens are stored hashed (never the raw token) and rotated on
+// every use: presenting one issues a new row and revokes this one. A
+// revoked token presented again indicates reuse (theft) and revokes every
+// token the user holds — the standard rotation-detection pattern.
+model RefreshToken {
+  id         String    @id @default(uuid())
+  user       User      @relation(fields: [userId], references: [id])
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model AuditLog {
   id        String   @id @default(uuid())
-  email     String   @unique
-  fullName  String
-  role      Role     @relation(fields: [roleId], references: [id])
-  roleId    String
+  user      User?    @relation(fields: [userId], references: [id])
+  userId    String?
+  action    String
+  entity    String?
+  entityId  String?
+  metadata  Json?
+  ip        String?
+  userAgent String?
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([createdAt])
 }

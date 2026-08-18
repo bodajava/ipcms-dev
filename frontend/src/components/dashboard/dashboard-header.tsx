@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { UserMenu } from "@/components/auth/user-menu";
 
 export function DashboardHeader() {
   const t = useTranslations("dashboard");
@@ -15,9 +15,7 @@ export function DashboardHeader() {
       <div className="flex items-center gap-2">
         <LocaleSwitcher />
         <ThemeToggle />
-        <Avatar>
-          <AvatarFallback>OM</AvatarFallback>
-        </Avatar>
+        <UserMenu />
       </div>
     </header>
   );

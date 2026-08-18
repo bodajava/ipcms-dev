@@ -25,6 +25,37 @@
     "ar": "العربية",
     "switch": "Language"
   },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "subtitle": "Access the operations platform.",
+      "email": "Email",
+      "password": "Password",
+      "emailPlaceholder": "you@company.com",
+      "passwordPlaceholder": "Your password",
+      "submit": "Sign in",
+      "submitting": "Signing in…",
+      "invalid": "Incorrect email or password.",
+      "rateLimited": "Too many attempts. Please wait and try again.",
+      "genericError": "Could not sign in. Please try again.",
+      "validation": {
+        "emailRequired": "Enter a valid email address.",
+        "passwordRequired": "Enter your password."
+      }
+    },
+    "logout": "Sign out",
+    "loading": "Loading…",
+    "roles": {
+      "SENIOR_MANAGEMENT": "Senior Management",
+      "OPERATIONS_MANAGER": "Operations Manager",
+      "SALES": "Sales",
+      "SUPERVISOR": "Supervisor",
+      "TECHNICIAN": "Technician",
+      "WAREHOUSE": "Warehouse",
+      "FINANCE": "Finance",
+      "QUALITY_OFFICER": "Quality Officer"
+    }
+  },
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Today's operations at a glance.",

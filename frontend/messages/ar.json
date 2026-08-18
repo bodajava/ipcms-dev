@@ -25,6 +25,37 @@
     "ar": "العربية",
     "switch": "اللغة"
   },
+  "auth": {
+    "login": {
+      "title": "تسجيل الدخول",
+      "subtitle": "الدخول إلى منصة التشغيل.",
+      "email": "البريد الإلكتروني",
+      "password": "كلمة المرور",
+      "emailPlaceholder": "you@company.com",
+      "passwordPlaceholder": "كلمة المرور الخاصة بك",
+      "submit": "تسجيل الدخول",
+      "submitting": "جارٍ تسجيل الدخول…",
+      "invalid": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+      "rateLimited": "محاولات كثيرة جدًا. يرجى الانتظار والمحاولة مرة أخرى.",
+      "genericError": "تعذّر تسجيل الدخول. يرجى المحاولة مرة أخرى.",
+      "validation": {
+        "emailRequired": "أدخل بريدًا إلكترونيًا صحيحًا.",
+        "passwordRequired": "أدخل كلمة المرور."
+      }
+    },
+    "logout": "تسجيل الخروج",
+    "loading": "جارٍ التحميل…",
+    "roles": {
+      "SENIOR_MANAGEMENT": "الإدارة العليا",
+      "OPERATIONS_MANAGER": "مدير التشغيل",
+      "SALES": "المبيعات",
+      "SUPERVISOR": "المشرف",
+      "TECHNICIAN": "الفني",
+      "WAREHOUSE": "المخزن",
+      "FINANCE": "المالية",
+      "QUALITY_OFFICER": "مسؤول الجودة"
+    }
+  },
   "dashboard": {
     "title": "لوحة التحكم",
     "subtitle": "نظرة سريعة على تشغيل اليوم.",
