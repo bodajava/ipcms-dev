@@ -1,0 +1,42 @@
+// Placeholder schema for Phase 1 — proves the Postgres connection and migration
+// pipeline. The real domain schema (customers, sites, inspections, contracts,
+// work orders, materials, invoices, ...) lands in Phase 3 alongside the
+// modules that need it. Auth fields (password hash, refresh token, etc.) are
+// intentionally absent — they land with the Phase 2 auth module.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleName {
+  SENIOR_MANAGEMENT
+  OPERATIONS_MANAGER
+  SALES
+  SUPERVISOR
+  TECHNICIAN
+  WAREHOUSE
+  FINANCE
+  QUALITY_OFFICER
+}
+
+model Role {
+  id    String   @id @default(uuid())
+  name  RoleName @unique
+  users User[]
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  fullName  String
+  role      Role     @relation(fields: [roleId], references: [id])
+  roleId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

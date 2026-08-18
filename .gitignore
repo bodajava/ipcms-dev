@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# env
+.env
+.env.local
+.env.*.local
+
+# next.js
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+
+# nest / build output
+backend/dist/
+
+# prisma
+backend/generated/
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# os
+.DS_Store
+
+# editors
+.vscode/
+.idea/
+
+# docker volumes are named volumes, nothing local to ignore here

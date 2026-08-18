@@ -1,0 +1,83 @@
+{
+  "app": {
+    "name": "منصة مكافحة الآفات",
+    "tagline": "منصة التشغيل"
+  },
+  "nav": {
+    "dashboard": "لوحة التحكم",
+    "customers": "العملاء",
+    "sites": "المواقع",
+    "inspections": "المعاينات",
+    "contracts": "العقود",
+    "schedule": "الجدولة",
+    "workOrders": "أوامر العمل",
+    "inventory": "المخازن",
+    "reports": "التقارير"
+  },
+  "theme": {
+    "light": "فاتح",
+    "dark": "داكن",
+    "system": "النظام",
+    "toggle": "تبديل المظهر"
+  },
+  "locale": {
+    "en": "English",
+    "ar": "العربية",
+    "switch": "اللغة"
+  },
+  "dashboard": {
+    "title": "لوحة التحكم",
+    "subtitle": "نظرة سريعة على تشغيل اليوم.",
+    "phaseNotice": "المرحلة الأولى — بناء الأساس. الوحدات التشغيلية تُضاف في مراحل لاحقة.",
+    "kpi": {
+      "visitsToday": "زيارات اليوم",
+      "overdueVisits": "الزيارات المتأخرة",
+      "newInspections": "المعاينات الجديدة",
+      "activeContracts": "العقود النشطة",
+      "expiringContracts": "عقود قريبة من الانتهاء",
+      "openComplaints": "الشكاوى المفتوحة"
+    },
+    "recentVisits": {
+      "title": "أحدث الزيارات",
+      "empty": "لا توجد بيانات زيارات بعد — الجدولة تُضاف في مرحلة لاحقة.",
+      "columns": {
+        "customer": "العميل",
+        "site": "الموقع",
+        "service": "الخدمة",
+        "technician": "الفني",
+        "status": "الحالة",
+        "date": "التاريخ"
+      },
+      "status": {
+        "scheduled": "مجدولة",
+        "completed": "منفذة",
+        "overdue": "متأخرة"
+      }
+    }
+  },
+  "inspectionForm": {
+    "title": "طلب معاينة جديد",
+    "description": "نموذج تجريبي — يثبت الاتصال بين الواجهة والخادم، وليس مسار الاستقبال الفعلي بعد.",
+    "fields": {
+      "fullName": "الاسم بالكامل",
+      "phone": "رقم الهاتف",
+      "city": "المدينة",
+      "notes": "ملاحظات (اختياري)"
+    },
+    "placeholders": {
+      "fullName": "مثال: أحمد حسن",
+      "phone": "مثال: 010 0000 0000",
+      "city": "مثال: القاهرة",
+      "notes": "أي شيء يحتاج الفريق معرفته قبل الزيارة"
+    },
+    "submit": "إرسال الطلب",
+    "submitting": "جارٍ الإرسال…",
+    "success": "تم استلام الطلب. وقت المرجع: {time}",
+    "error": "حدث خطأ ما — يرجى المحاولة مرة أخرى.",
+    "validation": {
+      "fullNameRequired": "أدخل الاسم بالكامل.",
+      "phoneRequired": "أدخل رقم الهاتف.",
+      "cityRequired": "أدخل المدينة."
+    }
+  }
+}

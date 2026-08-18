@@ -1,0 +1,83 @@
+{
+  "app": {
+    "name": "Pest Control Ops",
+    "tagline": "Operations platform"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "customers": "Customers",
+    "sites": "Sites",
+    "inspections": "Inspections",
+    "contracts": "Contracts",
+    "schedule": "Schedule",
+    "workOrders": "Work Orders",
+    "inventory": "Inventory",
+    "reports": "Reports"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "toggle": "Toggle theme"
+  },
+  "locale": {
+    "en": "English",
+    "ar": "العربية",
+    "switch": "Language"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "subtitle": "Today's operations at a glance.",
+    "phaseNotice": "Phase 1 — foundation build. Business modules land in later phases.",
+    "kpi": {
+      "visitsToday": "Visits today",
+      "overdueVisits": "Overdue visits",
+      "newInspections": "New inspections",
+      "activeContracts": "Active contracts",
+      "expiringContracts": "Expiring soon",
+      "openComplaints": "Open complaints"
+    },
+    "recentVisits": {
+      "title": "Recent visits",
+      "empty": "No visit data yet — scheduling lands in a later phase.",
+      "columns": {
+        "customer": "Customer",
+        "site": "Site",
+        "service": "Service",
+        "technician": "Technician",
+        "status": "Status",
+        "date": "Date"
+      },
+      "status": {
+        "scheduled": "Scheduled",
+        "completed": "Completed",
+        "overdue": "Overdue"
+      }
+    }
+  },
+  "inspectionForm": {
+    "title": "New Inspection Request",
+    "description": "Demo form — proves the frontend-to-backend connection. Not the real intake flow yet.",
+    "fields": {
+      "fullName": "Full name",
+      "phone": "Phone number",
+      "city": "City",
+      "notes": "Notes (optional)"
+    },
+    "placeholders": {
+      "fullName": "e.g. Ahmed Hassan",
+      "phone": "e.g. 010 0000 0000",
+      "city": "e.g. Cairo",
+      "notes": "Anything the team should know before the visit"
+    },
+    "submit": "Submit request",
+    "submitting": "Sending…",
+    "success": "Request received. Reference time: {time}",
+    "error": "Something went wrong — please try again.",
+    "validation": {
+      "fullNameRequired": "Enter your full name.",
+      "phoneRequired": "Enter a phone number.",
+      "cityRequired": "Enter a city."
+    }
+  }
+}

@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: psases-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: psases
+      POSTGRES_PASSWORD: psases
+      POSTGRES_DB: psases
+    ports:
+      - "5432:5432"
+    volumes:
+      - psases_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U psases -d psases"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: psases-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - psases_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  psases_postgres_data:
+  psases_redis_data:
