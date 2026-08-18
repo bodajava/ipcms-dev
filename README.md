@@ -5,10 +5,10 @@ assessment → quote → contract → visit scheduling → work order → field 
 review → report → invoice → collection → renewal. Full scope is documented in the original
 operating manual the project was scoped from (not tracked in this repo).
 
-**Status: Phase 1 — foundation.** Dark/light mode, English (default) + Arabic (secondary, RTL)
-i18n, the design system, and a working connection to every piece of the backend stack
-(Postgres, Redis, REST, GraphQL, WebSocket). None of the 15 business modules or the auth system
-are built yet — see the roadmap below.
+**Status: Phase 2 — auth complete.** On top of the Phase 1 foundation (dark/light mode, EN/AR
+RTL i18n, design system, full stack wiring), the platform now has JWT sessions with rotating
+refresh tokens, role-based access control over the 8 roles, audit logging, and OTP-backed
+password reset. None of the 15 business modules are built yet — see the roadmap below.
 
 ## Stack
 
@@ -25,9 +25,10 @@ docker compose up -d
 
 # 2. backend
 cd backend
-cp ../.env.example .env   # adjust if needed
+cp ../.env.example .env   # then set JWT_ACCESS_SECRET (see below)
 pnpm install
 pnpm prisma migrate dev
+pnpm prisma db seed       # roles + one dev account per role
 pnpm dev                  # http://localhost:4000
 
 # 3. frontend (separate terminal)
@@ -36,13 +37,34 @@ pnpm install
 pnpm dev                  # http://localhost:3000
 ```
 
+`JWT_ACCESS_SECRET` must be set or login will fail. Generate one with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
 Backend exposes: `GET /health`, Swagger UI at `/api/docs`, GraphQL playground at `/graphql`,
-WebSocket `ping`→`pong` on the `/realtime` namespace.
+WebSocket `ping`→`pong` on the `/realtime` namespace, and `/auth/*` (login, refresh, logout,
+password reset, me).
+
+### Dev accounts
+
+`pnpm prisma db seed` creates one account per role, all with the password `ChangeMe123!`:
+`admin@` (senior management), `ops@`, `sales@`, `supervisor@`, `technician@`, `warehouse@`,
+`finance@`, `quality@` — each `@psases.dev`. Dev only; never seed these into a real deployment.
+
+### Auth notes
+
+- Access tokens are short-lived JWTs held **in memory** on the client — never localStorage.
+- Refresh tokens are opaque, stored hashed, and **rotate on every use**. Presenting an
+  already-rotated token is treated as theft and revokes all of that user's sessions.
+- Password-reset OTPs are generated and verified for real, but **delivery is a dev stub** that
+  logs the code to the server console — no SMS/email provider is configured yet.
 
 ## Roadmap
 
-1. ~~Foundation~~ — theming, i18n, design system, stack wiring (this phase).
-2. Auth — JWT access/refresh, RBAC guards, audit-log interceptor, OTP + rate limiting via Redis.
+1. ~~Foundation~~ — theming, i18n, design system, stack wiring.
+2. ~~Auth~~ — JWT access/refresh, RBAC guards, audit-log interceptor, OTP + rate limiting via Redis.
 3. Core domain: customers → sites → inspections → risk assessment → quotes → contracts.
 4. Scheduling, work orders, the phone-first technician flow.
 5. Materials/pesticides, warehouses, equipment/vehicles.
