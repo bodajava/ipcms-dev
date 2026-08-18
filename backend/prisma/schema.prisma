@@ -1,8 +1,14 @@
-// Phase 1 laid down User/Role as placeholders. Phase 2 adds what auth
-// actually needs: a password hash, rotation-ready refresh tokens, and an
-// audit trail. The real domain schema (customers, sites, inspections,
-// contracts, work orders, materials, invoices, ...) still lands in Phase 3
-// alongside the modules that need it.
+// Domain model for the pest-control operating manual. It follows the cycle
+// the manual defines in §1 and walks through in §20:
+//
+//   customer → site → inspection → risk assessment → quote → contract →
+//   visit schedule → work order → execution → material consumption →
+//   review → report → invoice → collection → follow-up/renewal
+//
+// Single-tenant by decision: the manual lists multi-company SaaS under
+// future expansion (§23), so there is no companyId on these tables yet.
+// Money is stored as Decimal(12,2) — never Float, which cannot represent
+// currency exactly.
 
 generator client {
   provider     = "prisma-client"
@@ -41,8 +47,21 @@ model User {
   isActive      Boolean        @default(true)
   refreshTokens RefreshToken[]
   auditLogs     AuditLog[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+
+  // Operational back-relations. Named relations are required because several
+  // of these point at the same model from different fields.
+  teamMemberships    TeamMember[]
+  inspections        Inspection[]    @relation("InspectionInspector")
+  quotesCreated      Quote[]         @relation("QuoteCreatedBy")
+  visitsAssigned     Visit[]         @relation("VisitTechnician")
+  workOrdersReviewed WorkOrder[]     @relation("WorkOrderReviewer")
+  stockMovements     StockMovement[] @relation("StockMovementBy")
+  assetsAssigned     Asset[]         @relation("AssetAssignee")
+  complaintsAssigned Complaint[]     @relation("ComplaintAssignee")
+  paymentsRecorded   Payment[]       @relation("PaymentRecordedBy")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // Refresh tokens are stored hashed (never the raw token) and rotated on
@@ -76,4 +95,731 @@ model AuditLog {
 
   @@index([userId])
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Customers and sites (manual §2: إدارة العملاء / إدارة المواقع)
+// ---------------------------------------------------------------------------
+
+enum CustomerType {
+  RESIDENTIAL
+  COMMERCIAL
+  INDUSTRIAL
+  GOVERNMENT
+  HOSPITALITY
+  HEALTHCARE
+  EDUCATION
+  FOOD_SERVICE
+}
+
+model Customer {
+  id        String       @id @default(uuid())
+  code      String       @unique
+  name      String
+  type      CustomerType
+  taxNumber String?
+  notes     String?
+  isActive  Boolean      @default(true)
+
+  contacts  CustomerContact[]
+  sites     Site[]
+  inspections Inspection[]
+  quotes    Quote[]
+  contracts Contract[]
+  complaints Complaint[]
+  invoices  Invoice[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+}
+
+model CustomerContact {
+  id         String   @id @default(uuid())
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId String
+  name       String
+  role       String?
+  phone      String
+  email      String?
+  isPrimary  Boolean  @default(false)
+
+  @@index([customerId])
+}
+
+model Site {
+  id         String   @id @default(uuid())
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId String
+  name       String
+  address    String
+  city       String
+  areaSqm    Decimal? @db.Decimal(10, 2)
+  accessNotes String?
+  riskNotes  String?
+  isActive   Boolean  @default(true)
+
+  areas       SiteArea[]
+  inspections Inspection[]
+  contracts   Contract[]
+  visits      Visit[]
+  complaints  Complaint[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+}
+
+// Buildings / floors / zones / rooms, kept as one self-referencing tree
+// rather than four tables — the manual treats them as nesting levels of the
+// same idea, and depth varies per site.
+enum SiteAreaKind {
+  BUILDING
+  FLOOR
+  ZONE
+  ROOM
+}
+
+model SiteArea {
+  id       String       @id @default(uuid())
+  site     Site         @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  siteId   String
+  parent   SiteArea?    @relation("SiteAreaTree", fields: [parentId], references: [id])
+  parentId String?
+  children SiteArea[]   @relation("SiteAreaTree")
+  kind     SiteAreaKind
+  name     String
+  areaSqm  Decimal?     @db.Decimal(10, 2)
+
+  findings InspectionFinding[]
+
+  @@index([siteId])
+  @@index([parentId])
+}
+
+// ---------------------------------------------------------------------------
+// Pests and inspections (manual §4 المعاينة الأولية, §5 تقييم المخاطر)
+// ---------------------------------------------------------------------------
+
+model PestType {
+  id       String  @id @default(uuid())
+  code     String  @unique
+  nameEn   String
+  nameAr   String
+  category String?
+
+  findings InspectionFinding[]
+
+  @@index([nameEn])
+}
+
+enum SeverityLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum InspectionStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model Inspection {
+  id           String           @id @default(uuid())
+  reference    String           @unique
+  customer     Customer         @relation(fields: [customerId], references: [id])
+  customerId   String
+  site         Site             @relation(fields: [siteId], references: [id])
+  siteId       String
+  inspector    User?            @relation("InspectionInspector", fields: [inspectorId], references: [id])
+  inspectorId  String?
+  status       InspectionStatus @default(SCHEDULED)
+  scheduledAt  DateTime
+  completedAt  DateTime?
+
+  // §5: overall risk for the site, plus the contributing factors the manual
+  // asks to be recorded (food/water sources, entry points, hygiene).
+  overallSeverity   SeverityLevel?
+  contributingFactors String?
+  recommendations   String?
+  previousTreatment String?
+  notes             String?
+
+  findings InspectionFinding[]
+  quotes   Quote[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([siteId])
+  @@index([status])
+  @@index([scheduledAt])
+}
+
+model InspectionFinding {
+  id           String        @id @default(uuid())
+  inspection   Inspection    @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  inspectionId String
+  pestType     PestType      @relation(fields: [pestTypeId], references: [id])
+  pestTypeId   String
+  area         SiteArea?     @relation(fields: [areaId], references: [id])
+  areaId       String?
+  severity     SeverityLevel
+  evidence     String?
+  locationNote String?
+  photoUrl     String?
+
+  @@index([inspectionId])
+  @@index([pestTypeId])
+}
+
+// ---------------------------------------------------------------------------
+// Services, quotes, contracts (manual §6 الخطة, §7 العقود)
+// ---------------------------------------------------------------------------
+
+// §6: the manual insists treatment is more than spraying — IPM covers
+// chemical, traps/bait, mechanical, preventive, hygiene and monitoring.
+enum ServiceKind {
+  CHEMICAL_TREATMENT
+  BAIT_AND_TRAPS
+  MECHANICAL
+  PREVENTIVE_PROOFING
+  HYGIENE_ADVISORY
+  MONITORING
+  FUMIGATION
+}
+
+model ServiceType {
+  id          String      @id @default(uuid())
+  code        String      @unique
+  nameEn      String
+  nameAr      String
+  kind        ServiceKind
+  description String?
+  isActive    Boolean     @default(true)
+
+  quoteLines    QuoteLine[]
+  contractLines ContractService[]
+  visits        Visit[]
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+model Quote {
+  id           String      @id @default(uuid())
+  reference    String      @unique
+  customer     Customer    @relation(fields: [customerId], references: [id])
+  customerId   String
+  inspection   Inspection? @relation(fields: [inspectionId], references: [id])
+  inspectionId String?
+  status       QuoteStatus @default(DRAFT)
+  validUntil   DateTime?
+  terms        String?
+  notes        String?
+
+  subtotal Decimal @default(0) @db.Decimal(12, 2)
+  taxRate  Decimal @default(0) @db.Decimal(5, 2)
+  taxTotal Decimal @default(0) @db.Decimal(12, 2)
+  total    Decimal @default(0) @db.Decimal(12, 2)
+
+  lines     QuoteLine[]
+  contracts Contract[]
+
+  createdBy   User?    @relation("QuoteCreatedBy", fields: [createdById], references: [id])
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+}
+
+model QuoteLine {
+  id            String      @id @default(uuid())
+  quote         Quote       @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  quoteId       String
+  serviceType   ServiceType @relation(fields: [serviceTypeId], references: [id])
+  serviceTypeId String
+  description   String?
+  areaSqm       Decimal?    @db.Decimal(10, 2)
+  quantity      Decimal     @default(1) @db.Decimal(10, 2)
+  unitPrice     Decimal     @db.Decimal(12, 2)
+  lineTotal     Decimal     @db.Decimal(12, 2)
+
+  @@index([quoteId])
+}
+
+// §7: monthly / quarterly / semi-annual / annual / custom visit programmes.
+enum ContractFrequency {
+  ONE_TIME
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  SEMI_ANNUAL
+  ANNUAL
+  CUSTOM
+}
+
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+  CANCELLED
+  RENEWED
+}
+
+model Contract {
+  id         String            @id @default(uuid())
+  reference  String            @unique
+  customer   Customer          @relation(fields: [customerId], references: [id])
+  customerId String
+  site       Site              @relation(fields: [siteId], references: [id])
+  siteId     String
+  quote      Quote?            @relation(fields: [quoteId], references: [id])
+  quoteId    String?
+  status     ContractStatus    @default(DRAFT)
+  frequency  ContractFrequency
+  startDate  DateTime
+  endDate    DateTime
+  visitsPerPeriod Int          @default(1)
+  value      Decimal           @db.Decimal(12, 2)
+  scope      String?
+  terms      String?
+
+  // Set when this contract is superseded by a renewal, so history survives.
+  renewedFromId String?
+
+  services ContractService[]
+  visits   Visit[]
+  invoices Invoice[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([siteId])
+  @@index([status])
+  @@index([endDate])
+}
+
+model ContractService {
+  id            String      @id @default(uuid())
+  contract      Contract    @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contractId    String
+  serviceType   ServiceType @relation(fields: [serviceTypeId], references: [id])
+  serviceTypeId String
+
+  @@unique([contractId, serviceTypeId])
+}
+
+// ---------------------------------------------------------------------------
+// Teams, visits, work orders (manual §8 أوامر العمل, §9 تشغيل الفني, §13 الفرق)
+// ---------------------------------------------------------------------------
+
+model Team {
+  id       String  @id @default(uuid())
+  name     String  @unique
+  isActive Boolean @default(true)
+
+  members TeamMember[]
+  visits  Visit[]
+}
+
+model TeamMember {
+  id     String @id @default(uuid())
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  teamId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  @@unique([teamId, userId])
+}
+
+enum VisitKind {
+  INSPECTION
+  ROUTINE
+  EMERGENCY
+  RE_TREATMENT
+  FOLLOW_UP
+}
+
+enum VisitStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  MISSED
+  CANCELLED
+}
+
+model Visit {
+  id          String      @id @default(uuid())
+  reference   String      @unique
+  contract    Contract?   @relation(fields: [contractId], references: [id])
+  contractId  String?
+  site        Site        @relation(fields: [siteId], references: [id])
+  siteId      String
+  serviceType ServiceType? @relation(fields: [serviceTypeId], references: [id])
+  serviceTypeId String?
+  team        Team?       @relation(fields: [teamId], references: [id])
+  teamId      String?
+  technician  User?       @relation("VisitTechnician", fields: [technicianId], references: [id])
+  technicianId String?
+  kind        VisitKind   @default(ROUTINE)
+  status      VisitStatus @default(SCHEDULED)
+  scheduledAt DateTime
+  notes       String?
+
+  workOrder WorkOrder?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([siteId])
+  @@index([status])
+  @@index([scheduledAt])
+  @@index([technicianId])
+}
+
+enum WorkOrderStatus {
+  OPEN
+  IN_PROGRESS
+  AWAITING_REVIEW
+  APPROVED
+  REJECTED
+  CLOSED
+}
+
+// §9: what the technician fills in on the phone — arrival, treatment,
+// materials used, photos, customer signature — then §15: supervisor review.
+model WorkOrder {
+  id        String          @id @default(uuid())
+  reference String          @unique
+  visit     Visit           @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  visitId   String          @unique
+  status    WorkOrderStatus @default(OPEN)
+
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  treatmentNotes    String?
+  postServiceAdvice String?
+  customerSignature String?
+  photoUrls         String[]
+
+  reviewedBy   User?     @relation("WorkOrderReviewer", fields: [reviewedById], references: [id])
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNotes  String?
+
+  materials WorkOrderMaterial[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}
+
+model WorkOrderMaterial {
+  id          String    @id @default(uuid())
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  workOrderId String
+  batch       ProductBatch @relation(fields: [batchId], references: [id])
+  batchId     String
+  quantity    Decimal   @db.Decimal(10, 3)
+  dosageNote  String?
+
+  @@index([workOrderId])
+  @@index([batchId])
+}
+
+// ---------------------------------------------------------------------------
+// Products, batches, warehouses (manual §10 المبيدات والخامات, §11 المخازن)
+// ---------------------------------------------------------------------------
+
+enum ProductKind {
+  PESTICIDE
+  BAIT
+  TRAP
+  EQUIPMENT_CONSUMABLE
+  PPE
+  OTHER
+}
+
+enum UnitOfMeasure {
+  LITRE
+  MILLILITRE
+  KILOGRAM
+  GRAM
+  PIECE
+  PACK
+}
+
+// §10: each product carries its registration and safety paperwork —
+// registrationNo and safetyDataSheetUrl are what make a pesticide legal to
+// apply, so they live on the product, not in a note field.
+model Product {
+  id             String        @id @default(uuid())
+  code           String        @unique
+  nameEn         String
+  nameAr         String
+  kind           ProductKind
+  activeIngredient String?
+  registrationNo String?
+  supplier       String?
+  unit           UnitOfMeasure
+  safetyDataSheetUrl String?
+  reorderLevel   Decimal       @default(0) @db.Decimal(10, 3)
+  isActive       Boolean       @default(true)
+
+  batches ProductBatch[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([nameEn])
+}
+
+model ProductBatch {
+  id         String   @id @default(uuid())
+  product    Product  @relation(fields: [productId], references: [id])
+  productId  String
+  batchNo    String
+  expiryDate DateTime?
+  // Running balance for this batch in this warehouse. Kept denormalised for
+  // fast low-stock/expiry queries; every change is also written to
+  // StockMovement so the ledger can be replayed and audited.
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id])
+  warehouseId String
+  quantity    Decimal   @default(0) @db.Decimal(10, 3)
+
+  movements StockMovement[]
+  workOrderMaterials WorkOrderMaterial[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([productId, batchNo, warehouseId])
+  @@index([expiryDate])
+  @@index([warehouseId])
+}
+
+enum WarehouseKind {
+  MAIN
+  BRANCH
+  VEHICLE
+  TECHNICIAN
+}
+
+model Warehouse {
+  id       String        @id @default(uuid())
+  code     String        @unique
+  name     String
+  kind     WarehouseKind @default(MAIN)
+  isActive Boolean       @default(true)
+
+  batches   ProductBatch[]
+  movements StockMovement[]
+}
+
+// §11 lists the movement types the company actually performs; each row is an
+// immutable ledger entry, positive or negative.
+enum StockMovementKind {
+  RECEIPT
+  ISSUE
+  TRANSFER_IN
+  TRANSFER_OUT
+  RETURN
+  DAMAGED
+  EXPIRED
+  ADJUSTMENT
+}
+
+model StockMovement {
+  id          String            @id @default(uuid())
+  batch       ProductBatch      @relation(fields: [batchId], references: [id])
+  batchId     String
+  warehouse   Warehouse         @relation(fields: [warehouseId], references: [id])
+  warehouseId String
+  kind        StockMovementKind
+  // Signed: negative for issues/damage/expiry, positive for receipts.
+  quantity    Decimal           @db.Decimal(10, 3)
+  reference   String?
+  notes       String?
+
+  performedBy   User?    @relation("StockMovementBy", fields: [performedById], references: [id])
+  performedById String?
+  createdAt     DateTime @default(now())
+
+  @@index([batchId])
+  @@index([warehouseId])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Equipment and vehicles (manual §12)
+// ---------------------------------------------------------------------------
+
+enum AssetKind {
+  SPRAYER
+  FOGGER
+  MONITORING_DEVICE
+  VEHICLE
+  OTHER
+}
+
+enum AssetStatus {
+  AVAILABLE
+  ASSIGNED
+  UNDER_MAINTENANCE
+  RETIRED
+}
+
+model Asset {
+  id           String      @id @default(uuid())
+  code         String      @unique
+  name         String
+  kind         AssetKind
+  status       AssetStatus @default(AVAILABLE)
+  serialNumber String?
+  plateNumber  String?
+  assignedTo   User?       @relation("AssetAssignee", fields: [assignedToId], references: [id])
+  assignedToId String?
+  lastServiceAt DateTime?
+  nextServiceAt DateTime?
+  notes        String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([nextServiceAt])
+}
+
+// ---------------------------------------------------------------------------
+// Complaints and quality (manual §14 الشكاوى, §15 الجودة)
+// ---------------------------------------------------------------------------
+
+enum ComplaintStatus {
+  OPEN
+  INVESTIGATING
+  ACTION_TAKEN
+  RESOLVED
+  CLOSED
+}
+
+model Complaint {
+  id         String          @id @default(uuid())
+  reference  String          @unique
+  customer   Customer        @relation(fields: [customerId], references: [id])
+  customerId String
+  site       Site?           @relation(fields: [siteId], references: [id])
+  siteId     String?
+  status     ComplaintStatus @default(OPEN)
+  severity   SeverityLevel   @default(MEDIUM)
+  subject    String
+  description String
+
+  // §14: root cause and corrective action are required to close, not optional
+  // commentary — that is what makes the complaint loop auditable.
+  rootCause        String?
+  correctiveAction String?
+  assignedTo       User?     @relation("ComplaintAssignee", fields: [assignedToId], references: [id])
+  assignedToId     String?
+  resolvedAt       DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Invoicing and collection (manual §16)
+// ---------------------------------------------------------------------------
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+model Invoice {
+  id         String        @id @default(uuid())
+  reference  String        @unique
+  customer   Customer      @relation(fields: [customerId], references: [id])
+  customerId String
+  contract   Contract?     @relation(fields: [contractId], references: [id])
+  contractId String?
+  status     InvoiceStatus @default(DRAFT)
+  issueDate  DateTime      @default(now())
+  dueDate    DateTime
+
+  subtotal Decimal @default(0) @db.Decimal(12, 2)
+  taxRate  Decimal @default(0) @db.Decimal(5, 2)
+  taxTotal Decimal @default(0) @db.Decimal(12, 2)
+  total    Decimal @default(0) @db.Decimal(12, 2)
+  amountPaid Decimal @default(0) @db.Decimal(12, 2)
+
+  lines    InvoiceLine[]
+  payments Payment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+model InvoiceLine {
+  id          String  @id @default(uuid())
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  invoiceId   String
+  description String
+  quantity    Decimal @default(1) @db.Decimal(10, 2)
+  unitPrice   Decimal @db.Decimal(12, 2)
+  lineTotal   Decimal @db.Decimal(12, 2)
+
+  @@index([invoiceId])
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  CHEQUE
+  CARD
+}
+
+model Payment {
+  id        String        @id @default(uuid())
+  invoice   Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  invoiceId String
+  amount    Decimal       @db.Decimal(12, 2)
+  method    PaymentMethod
+  paidAt    DateTime      @default(now())
+  reference String?
+  notes     String?
+
+  recordedBy   User?    @relation("PaymentRecordedBy", fields: [recordedById], references: [id])
+  recordedById String?
+  createdAt    DateTime @default(now())
+
+  @@index([invoiceId])
 }

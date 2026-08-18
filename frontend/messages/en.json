@@ -59,19 +59,25 @@
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Today's operations at a glance.",
-    "phaseNotice": "Phase 1 — foundation build. Business modules land in later phases.",
     "kpi": {
       "visitsToday": "Visits today",
       "overdueVisits": "Overdue visits",
-      "newInspections": "New inspections",
+      "newInspections": "Open inspections",
+      "awaitingReview": "Awaiting review",
       "activeContracts": "Active contracts",
       "expiringContracts": "Expiring soon",
-      "openComplaints": "Open complaints"
+      "openComplaints": "Open complaints",
+      "lowStockCount": "Low stock items",
+      "outstandingAmount": "Receivables (EGP)",
+      "overdueAmount": "Overdue (EGP)",
+      "loadError": "Could not load the dashboard figures.",
+      "forbidden": "Your role does not have access to the management dashboard."
     },
     "recentVisits": {
       "title": "Recent visits",
-      "empty": "No visit data yet — scheduling lands in a later phase.",
+      "empty": "No visits recorded yet.",
       "columns": {
+        "reference": "Ref",
         "customer": "Customer",
         "site": "Site",
         "service": "Service",
@@ -79,36 +85,22 @@
         "status": "Status",
         "date": "Date"
       },
-      "status": {
-        "scheduled": "Scheduled",
-        "completed": "Completed",
-        "overdue": "Overdue"
-      }
+      "forbidden": "Your role does not have access to this view."
+    },
+    "alerts": {
+      "title": "Stock alerts",
+      "lowStock": "Below reorder level",
+      "expiring": "Expiring soon",
+      "none": "Nothing needs attention.",
+      "onHand": "on hand",
+      "reorderAt": "reorder at"
     }
   },
-  "inspectionForm": {
-    "title": "New Inspection Request",
-    "description": "Demo form — proves the frontend-to-backend connection. Not the real intake flow yet.",
-    "fields": {
-      "fullName": "Full name",
-      "phone": "Phone number",
-      "city": "City",
-      "notes": "Notes (optional)"
-    },
-    "placeholders": {
-      "fullName": "e.g. Ahmed Hassan",
-      "phone": "e.g. 010 0000 0000",
-      "city": "e.g. Cairo",
-      "notes": "Anything the team should know before the visit"
-    },
-    "submit": "Submit request",
-    "submitting": "Sending…",
-    "success": "Request received. Reference time: {time}",
-    "error": "Something went wrong — please try again.",
-    "validation": {
-      "fullNameRequired": "Enter your full name.",
-      "phoneRequired": "Enter a phone number.",
-      "cityRequired": "Enter a city."
-    }
+  "visitStatus": {
+    "SCHEDULED": "Scheduled",
+    "IN_PROGRESS": "In progress",
+    "COMPLETED": "Completed",
+    "MISSED": "Missed",
+    "CANCELLED": "Cancelled"
   }
 }

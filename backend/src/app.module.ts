@@ -11,6 +11,19 @@ import { RealtimeModule } from './realtime/realtime.module';
 import { AuthModule } from './auth/auth.module';
 import { AuditModule } from './audit/audit.module';
 import { AuditInterceptor } from './audit/audit.interceptor';
+import { CommonModule } from './common/common.module';
+import { ReferenceDataModule } from './common/reference-data.module';
+import { CustomersModule } from './customers/customers.module';
+import { SitesModule } from './sites/sites.module';
+import { InspectionsModule } from './inspections/inspections.module';
+import { QuotesModule } from './quotes/quotes.module';
+import { ContractsModule } from './contracts/contracts.module';
+import { VisitsModule } from './visits/visits.module';
+import { WorkOrdersModule } from './work-orders/work-orders.module';
+import { InventoryModule } from './inventory/inventory.module';
+import { ComplaintsModule } from './complaints/complaints.module';
+import { InvoicesModule } from './invoices/invoices.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -22,10 +35,24 @@ import { AuditInterceptor } from './audit/audit.interceptor';
     }),
     PrismaModule,
     RedisModule,
+    CommonModule,
     HealthModule,
     RealtimeModule,
     AuthModule,
     AuditModule,
+    // Business modules, in the order the manual's operating cycle runs.
+    ReferenceDataModule,
+    CustomersModule,
+    SitesModule,
+    InspectionsModule,
+    QuotesModule,
+    ContractsModule,
+    VisitsModule,
+    WorkOrdersModule,
+    InventoryModule,
+    ComplaintsModule,
+    InvoicesModule,
+    DashboardModule,
   ],
   providers: [{ provide: APP_INTERCEPTOR, useClass: AuditInterceptor }],
 })

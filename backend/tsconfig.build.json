@@ -1,4 +1,6 @@
 {
   "extends": "./tsconfig.json",
-  "exclude": ["node_modules", "test", "dist", "**/*spec.ts"]
+  // prisma/ holds seed scripts run through tsx, not server code — they are
+  // not part of the compiled application and must not be bundled into dist/.
+  "exclude": ["node_modules", "test", "dist", "prisma", "**/*spec.ts"]
 }

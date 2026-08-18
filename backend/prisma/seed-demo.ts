@@ -1,0 +1,511 @@
+import 'dotenv/config';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient, Prisma } from '../generated/prisma/client';
+
+// Demo data walking the manual's own cycle (§20): customers → sites →
+// inspections → quotes → contracts → visits → work orders → materials →
+// invoices. Dev only; safe to re-run (it clears the operational tables first,
+// but never touches users/roles).
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+});
+
+const day = 86_400_000;
+const daysFromNow = (n: number) => new Date(Date.now() + n * day);
+
+async function main() {
+  console.log('Clearing operational tables…');
+  await prisma.payment.deleteMany();
+  await prisma.invoiceLine.deleteMany();
+  await prisma.invoice.deleteMany();
+  await prisma.workOrderMaterial.deleteMany();
+  await prisma.workOrder.deleteMany();
+  await prisma.visit.deleteMany();
+  await prisma.contractService.deleteMany();
+  await prisma.contract.deleteMany();
+  await prisma.quoteLine.deleteMany();
+  await prisma.quote.deleteMany();
+  await prisma.inspectionFinding.deleteMany();
+  await prisma.inspection.deleteMany();
+  await prisma.complaint.deleteMany();
+  await prisma.stockMovement.deleteMany();
+  await prisma.productBatch.deleteMany();
+  await prisma.product.deleteMany();
+  await prisma.warehouse.deleteMany();
+  await prisma.asset.deleteMany();
+  await prisma.siteArea.deleteMany();
+  await prisma.site.deleteMany();
+  await prisma.customerContact.deleteMany();
+  await prisma.customer.deleteMany();
+  await prisma.teamMember.deleteMany();
+  await prisma.team.deleteMany();
+  await prisma.serviceType.deleteMany();
+  await prisma.pestType.deleteMany();
+
+  const users = await prisma.user.findMany({ include: { role: true } });
+  const byRole = (name: string) => users.find((u) => u.role.name === name)!;
+  const technician = byRole('TECHNICIAN');
+  const supervisor = byRole('SUPERVISOR');
+  const warehouseUser = byRole('WAREHOUSE');
+
+  console.log('Pest and service catalogues…');
+  const pests = await Promise.all(
+    [
+      ['PEST-RAT', 'Rodents', 'قوارض', 'Mammal'],
+      ['PEST-CKR', 'Cockroaches', 'صراصير', 'Insect'],
+      ['PEST-TRM', 'Termites', 'نمل أبيض', 'Insect'],
+      ['PEST-ANT', 'Ants', 'نمل', 'Insect'],
+      ['PEST-FLY', 'Flies', 'ذباب', 'Insect'],
+      ['PEST-MOS', 'Mosquitoes', 'بعوض', 'Insect'],
+      ['PEST-BED', 'Bed bugs', 'بق الفراش', 'Insect'],
+    ].map(([code, nameEn, nameAr, category]) =>
+      prisma.pestType.create({ data: { code, nameEn, nameAr, category } }),
+    ),
+  );
+
+  const services = await Promise.all(
+    [
+      ['SRV-GEN', 'General pest control', 'مكافحة آفات عامة', 'CHEMICAL_TREATMENT'],
+      ['SRV-ROD', 'Rodent control programme', 'برنامج مكافحة القوارض', 'BAIT_AND_TRAPS'],
+      ['SRV-TRM', 'Termite treatment', 'معالجة النمل الأبيض', 'CHEMICAL_TREATMENT'],
+      ['SRV-FUM', 'Fumigation', 'تبخير', 'FUMIGATION'],
+      ['SRV-PRF', 'Proofing and exclusion', 'إجراءات وقائية ومنع الدخول', 'PREVENTIVE_PROOFING'],
+      ['SRV-MON', 'Monitoring programme', 'برنامج مراقبة', 'MONITORING'],
+    ].map(([code, nameEn, nameAr, kind]) =>
+      prisma.serviceType.create({
+        data: { code, nameEn, nameAr, kind: kind as never },
+      }),
+    ),
+  );
+
+  console.log('Warehouses, products and stock…');
+  const mainWarehouse = await prisma.warehouse.create({
+    data: { code: 'WH-MAIN', name: 'Main warehouse', kind: 'MAIN' },
+  });
+  const vanStore = await prisma.warehouse.create({
+    data: { code: 'WH-VAN1', name: 'Van 1', kind: 'VEHICLE' },
+  });
+
+  const productSpecs = [
+    ['PRD-DELTA', 'Deltamethrin 2.5% EC', 'دلتامثرين 2.5%', 'PESTICIDE', 'LITRE', 'Deltamethrin', 'REG-2451', 20],
+    ['PRD-BROMA', 'Bromadiolone bait blocks', 'طعم بروماديولون', 'BAIT', 'KILOGRAM', 'Bromadiolone', 'REG-1180', 15],
+    ['PRD-FIPRO', 'Fipronil gel', 'جل فيبرونيل', 'PESTICIDE', 'GRAM', 'Fipronil', 'REG-3302', 500],
+    ['PRD-IMIDA', 'Imidacloprid SC', 'إيميداكلوبرايد', 'PESTICIDE', 'LITRE', 'Imidacloprid', 'REG-2907', 10],
+    ['PRD-TRAP', 'Glue traps', 'مصائد لاصقة', 'TRAP', 'PIECE', null, null, 100],
+    ['PRD-MASK', 'Respirator masks', 'أقنعة تنفس', 'PPE', 'PIECE', null, null, 30],
+  ] as const;
+
+  const products: Awaited<ReturnType<typeof prisma.product.create>>[] = [];
+  for (const [code, nameEn, nameAr, kind, unit, ai, reg, reorder] of productSpecs) {
+    products.push(
+      await prisma.product.create({
+        data: {
+          code, nameEn, nameAr,
+          kind: kind as never,
+          unit: unit as never,
+          activeIngredient: ai,
+          registrationNo: reg,
+          supplier: 'Delta AgriChem',
+          reorderLevel: new Prisma.Decimal(reorder),
+        },
+      }),
+    );
+  }
+
+  // Deliberately varied: one batch below reorder level, one expiring soon —
+  // so the dashboard alerts have something true to report.
+  const batchSpecs: Array<[number, string, number, number | null, string]> = [
+    [0, 'DL-2601', 60, 400, mainWarehouse.id],
+    [0, 'DL-2588', 8, 25, vanStore.id],
+    [1, 'BR-2412', 45, 300, mainWarehouse.id],
+    [2, 'FP-2650', 1200, 210, mainWarehouse.id],
+    [3, 'IM-2477', 6, 40, mainWarehouse.id],
+    [4, 'GT-2301', 240, null, mainWarehouse.id],
+    [5, 'MK-2210', 18, null, mainWarehouse.id],
+  ];
+
+  for (const [productIdx, batchNo, qty, expiryDays, warehouseId] of batchSpecs) {
+    const batch = await prisma.productBatch.create({
+      data: {
+        productId: products[productIdx].id,
+        warehouseId,
+        batchNo,
+        quantity: new Prisma.Decimal(qty),
+        expiryDate: expiryDays == null ? null : daysFromNow(expiryDays),
+      },
+    });
+    await prisma.stockMovement.create({
+      data: {
+        batchId: batch.id,
+        warehouseId,
+        kind: 'RECEIPT',
+        quantity: new Prisma.Decimal(qty),
+        reference: 'PO-OPENING',
+        performedById: warehouseUser.id,
+      },
+    });
+  }
+
+  console.log('Teams and assets…');
+  const team = await prisma.team.create({
+    data: {
+      name: 'Cairo field team A',
+      members: { create: [{ userId: technician.id }, { userId: supervisor.id }] },
+    },
+  });
+
+  await prisma.asset.createMany({
+    data: [
+      { code: 'AST-SPR1', name: 'Backpack sprayer 16L', kind: 'SPRAYER', status: 'ASSIGNED', assignedToId: technician.id, nextServiceAt: daysFromNow(45) },
+      { code: 'AST-FOG1', name: 'Thermal fogger', kind: 'FOGGER', status: 'AVAILABLE', nextServiceAt: daysFromNow(12) },
+      { code: 'AST-VAN1', name: 'Service van', kind: 'VEHICLE', status: 'ASSIGNED', plateNumber: 'ق ط ر 4821', assignedToId: technician.id, nextServiceAt: daysFromNow(20) },
+    ],
+  });
+
+  console.log('Customers and sites…');
+  const customerSpecs = [
+    ['CUS-2026-000001', 'Nile Towers Residence', 'RESIDENTIAL', 'Nile Towers — Building A', 'Corniche El Nil, Maadi', 'Cairo', 4200],
+    ['CUS-2026-000002', 'Delta Foods Factory', 'FOOD_SERVICE', 'Delta Foods — Plant 2', '10th of Ramadan Industrial Zone', 'Sharqia', 12500],
+    ['CUS-2026-000003', 'Al Rehab Villas', 'RESIDENTIAL', 'Villa 14, Phase 3', 'Al Rehab City', 'Cairo', 650],
+    ['CUS-2026-000004', 'Cairo Grand Museum', 'GOVERNMENT', 'East Wing', 'Giza Plateau Road', 'Giza', 8800],
+    ['CUS-2026-000005', 'Sunrise Hotel', 'HOSPITALITY', 'Main building', 'Sheraton Heliopolis', 'Cairo', 5600],
+  ] as const;
+
+  const customers = [] as Array<
+    Awaited<ReturnType<typeof prisma.customer.create>> & {
+      sites: Awaited<ReturnType<typeof prisma.site.create>>[];
+    }
+  >;
+  for (const [code, name, type, siteName, address, city, area] of customerSpecs) {
+    const customer = await prisma.customer.create({
+      data: {
+        code, name,
+        type: type as never,
+        contacts: {
+          create: {
+            name: 'Facility manager',
+            phone: '0100' + Math.floor(1000000 + Math.random() * 8999999),
+            isPrimary: true,
+          },
+        },
+        sites: {
+          create: {
+            name: siteName,
+            address,
+            city,
+            areaSqm: new Prisma.Decimal(area),
+          },
+        },
+      },
+      include: { sites: true },
+    });
+    customers.push(customer);
+  }
+
+  // Give the factory a real area tree, since that's the site the inspection
+  // findings hang off.
+  const factorySite = customers[1].sites[0];
+  const building = await prisma.siteArea.create({
+    data: { siteId: factorySite.id, kind: 'BUILDING', name: 'Production hall' },
+  });
+  const storeZone = await prisma.siteArea.create({
+    data: { siteId: factorySite.id, parentId: building.id, kind: 'ZONE', name: 'Raw material store' },
+  });
+  await prisma.siteArea.create({
+    data: { siteId: factorySite.id, parentId: building.id, kind: 'ZONE', name: 'Packing line' },
+  });
+
+  console.log('Inspections with findings…');
+  const inspection = await prisma.inspection.create({
+    data: {
+      reference: 'INS-2026-000001',
+      customerId: customers[1].id,
+      siteId: factorySite.id,
+      inspectorId: supervisor.id,
+      status: 'COMPLETED',
+      scheduledAt: daysFromNow(-12),
+      completedAt: daysFromNow(-12),
+      overallSeverity: 'HIGH',
+      contributingFactors: 'Open drainage near the raw material store; gaps under two loading-bay doors; food debris behind the packing line.',
+      recommendations: 'Proof the loading-bay doors, schedule monthly rodent baiting, and improve nightly cleaning behind the packing line.',
+      findings: {
+        create: [
+          { pestTypeId: pests[0].id, areaId: storeZone.id, severity: 'HIGH', evidence: 'Droppings and gnaw marks on sacks', locationNote: 'North wall, behind pallets' },
+          { pestTypeId: pests[1].id, areaId: building.id, severity: 'MEDIUM', evidence: 'Live sightings at night', locationNote: 'Drain covers' },
+        ],
+      },
+    },
+  });
+
+  await prisma.inspection.create({
+    data: {
+      reference: 'INS-2026-000002',
+      customerId: customers[3].id,
+      siteId: customers[3].sites[0].id,
+      status: 'SCHEDULED',
+      scheduledAt: daysFromNow(2),
+    },
+  });
+  await prisma.inspection.create({
+    data: {
+      reference: 'INS-2026-000003',
+      customerId: customers[4].id,
+      siteId: customers[4].sites[0].id,
+      status: 'SCHEDULED',
+      scheduledAt: daysFromNow(4),
+    },
+  });
+
+  console.log('Quote → contract…');
+  const quoteSubtotal = new Prisma.Decimal(48000);
+  const quoteTax = quoteSubtotal.mul(14).div(100);
+  const quote = await prisma.quote.create({
+    data: {
+      reference: 'QT-2026-000001',
+      customerId: customers[1].id,
+      inspectionId: inspection.id,
+      status: 'ACCEPTED',
+      taxRate: new Prisma.Decimal(14),
+      subtotal: quoteSubtotal,
+      taxTotal: quoteTax,
+      total: quoteSubtotal.add(quoteTax),
+      validUntil: daysFromNow(20),
+      lines: {
+        create: [
+          { serviceTypeId: services[1].id, description: 'Monthly rodent baiting programme', quantity: new Prisma.Decimal(12), unitPrice: new Prisma.Decimal(2500), lineTotal: new Prisma.Decimal(30000) },
+          { serviceTypeId: services[0].id, description: 'Quarterly general treatment', quantity: new Prisma.Decimal(4), unitPrice: new Prisma.Decimal(3000), lineTotal: new Prisma.Decimal(12000) },
+          { serviceTypeId: services[4].id, description: 'Loading-bay door proofing', quantity: new Prisma.Decimal(2), unitPrice: new Prisma.Decimal(3000), lineTotal: new Prisma.Decimal(6000) },
+        ],
+      },
+    },
+  });
+
+  const contract = await prisma.contract.create({
+    data: {
+      reference: 'CTR-2026-000001',
+      customerId: customers[1].id,
+      siteId: factorySite.id,
+      quoteId: quote.id,
+      status: 'ACTIVE',
+      frequency: 'MONTHLY',
+      startDate: daysFromNow(-10),
+      endDate: daysFromNow(355),
+      visitsPerPeriod: 1,
+      value: quote.total,
+      scope: 'Monthly rodent baiting plus quarterly general treatment across the production hall and stores.',
+      services: {
+        create: [
+          { serviceTypeId: services[1].id },
+          { serviceTypeId: services[0].id },
+        ],
+      },
+    },
+  });
+
+  // A contract close to expiry, so the renewal alert has a real subject.
+  await prisma.contract.create({
+    data: {
+      reference: 'CTR-2026-000002',
+      customerId: customers[0].id,
+      siteId: customers[0].sites[0].id,
+      status: 'ACTIVE',
+      frequency: 'QUARTERLY',
+      startDate: daysFromNow(-350),
+      endDate: daysFromNow(18),
+      visitsPerPeriod: 1,
+      value: new Prisma.Decimal(18000),
+      scope: 'Quarterly general treatment for common areas.',
+      services: { create: [{ serviceTypeId: services[0].id }] },
+    },
+  });
+
+  console.log('Visits and work orders…');
+  const visitPlan: Array<[number, number, string, string | null]> = [
+    [-8, 0, 'COMPLETED', technician.id],
+    [-3, 0, 'COMPLETED', technician.id],
+    [-1, 0, 'SCHEDULED', technician.id], // deliberately overdue
+    [0, 0, 'SCHEDULED', technician.id],
+    [0, 3, 'SCHEDULED', technician.id],
+    [1, 0, 'SCHEDULED', technician.id],
+    [5, 0, 'SCHEDULED', null],
+  ];
+
+  let visitNo = 1;
+  const completedVisits: Awaited<ReturnType<typeof prisma.visit.create>>[] = [];
+  for (const [offsetDays, hourOffset, status, techId] of visitPlan) {
+    const scheduled = daysFromNow(offsetDays);
+    scheduled.setHours(9 + hourOffset, 0, 0, 0);
+    const visit = await prisma.visit.create({
+      data: {
+        reference: `VST-2026-${String(visitNo++).padStart(6, '0')}`,
+        contractId: contract.id,
+        siteId: factorySite.id,
+        serviceTypeId: services[1].id,
+        teamId: team.id,
+        technicianId: techId,
+        kind: 'ROUTINE',
+        status: status as never,
+        scheduledAt: scheduled,
+      },
+    });
+    if (status === 'COMPLETED') completedVisits.push(visit);
+  }
+
+  // One completed visit gets a full work order with material consumption,
+  // drawn out of stock exactly as the API would do it.
+  const deltaBatch = await prisma.productBatch.findFirst({ where: { batchNo: 'DL-2601' } });
+  const baitBatch = await prisma.productBatch.findFirst({ where: { batchNo: 'BR-2412' } });
+
+  for (const [idx, visit] of completedVisits.entries()) {
+    const wo = await prisma.workOrder.create({
+      data: {
+        reference: `WO-2026-${String(idx + 1).padStart(6, '0')}`,
+        visitId: visit.id,
+        status: idx === 0 ? 'APPROVED' : 'AWAITING_REVIEW',
+        startedAt: visit.scheduledAt,
+        completedAt: new Date(visit.scheduledAt.getTime() + 2 * 3600_000),
+        treatmentNotes: 'Bait stations checked and replenished; gel applied along drain runs.',
+        postServiceAdvice: 'Keep the loading-bay doors closed outside delivery hours.',
+        reviewedById: idx === 0 ? supervisor.id : null,
+        reviewedAt: idx === 0 ? new Date(visit.scheduledAt.getTime() + 3 * 3600_000) : null,
+        photoUrls: [],
+      },
+    });
+
+    for (const [batch, qty] of [[deltaBatch, 1.5], [baitBatch, 2]] as const) {
+      if (!batch) continue;
+      const quantity = new Prisma.Decimal(qty);
+      await prisma.workOrderMaterial.create({
+        data: { workOrderId: wo.id, batchId: batch.id, quantity, dosageNote: '25 ml/L' },
+      });
+      await prisma.productBatch.update({
+        where: { id: batch.id },
+        data: { quantity: { decrement: quantity } },
+      });
+      await prisma.stockMovement.create({
+        data: {
+          batchId: batch.id,
+          warehouseId: batch.warehouseId,
+          kind: 'ISSUE',
+          quantity: quantity.negated(),
+          reference: wo.reference,
+          performedById: technician.id,
+        },
+      });
+    }
+  }
+
+  console.log('Complaints…');
+  await prisma.complaint.create({
+    data: {
+      reference: 'CMP-2026-000001',
+      customerId: customers[1].id,
+      siteId: factorySite.id,
+      status: 'INVESTIGATING',
+      severity: 'HIGH',
+      subject: 'Rodent sighting after treatment',
+      description: 'Night shift reported a sighting in the raw material store three days after the last visit.',
+      assignedToId: supervisor.id,
+    },
+  });
+  await prisma.complaint.create({
+    data: {
+      reference: 'CMP-2026-000002',
+      customerId: customers[0].id,
+      status: 'OPEN',
+      severity: 'MEDIUM',
+      subject: 'Technician arrived outside the agreed window',
+      description: 'Resident reports the team arrived two hours late without notice.',
+    },
+  });
+  await prisma.complaint.create({
+    data: {
+      reference: 'CMP-2026-000003',
+      customerId: customers[4].id,
+      status: 'CLOSED',
+      severity: 'LOW',
+      subject: 'Odour after treatment',
+      description: 'Guests noticed a lingering smell in one corridor.',
+      rootCause: 'Ventilation was not restarted after the treatment window.',
+      correctiveAction: 'Added a ventilation-restart step to the hospitality checklist.',
+      resolvedAt: daysFromNow(-5),
+    },
+  });
+
+  console.log('Invoices and payments…');
+  const invSubtotal = new Prisma.Decimal(2500);
+  const invTax = invSubtotal.mul(14).div(100);
+  const paidInvoice = await prisma.invoice.create({
+    data: {
+      reference: 'INV-2026-000001',
+      customerId: customers[1].id,
+      contractId: contract.id,
+      status: 'PAID',
+      issueDate: daysFromNow(-8),
+      dueDate: daysFromNow(7),
+      taxRate: new Prisma.Decimal(14),
+      subtotal: invSubtotal,
+      taxTotal: invTax,
+      total: invSubtotal.add(invTax),
+      amountPaid: invSubtotal.add(invTax),
+      lines: { create: [{ description: 'Monthly rodent baiting — visit 1', quantity: new Prisma.Decimal(1), unitPrice: invSubtotal, lineTotal: invSubtotal }] },
+    },
+  });
+  await prisma.payment.create({
+    data: {
+      invoiceId: paidInvoice.id,
+      amount: invSubtotal.add(invTax),
+      method: 'BANK_TRANSFER',
+      paidAt: daysFromNow(-2),
+      reference: 'TRF-99120',
+    },
+  });
+
+  // An overdue invoice, so the receivables figure isn't zero.
+  const overdueSub = new Prisma.Decimal(3000);
+  const overdueTax = overdueSub.mul(14).div(100);
+  await prisma.invoice.create({
+    data: {
+      reference: 'INV-2026-000002',
+      customerId: customers[0].id,
+      status: 'OVERDUE',
+      issueDate: daysFromNow(-40),
+      dueDate: daysFromNow(-10),
+      taxRate: new Prisma.Decimal(14),
+      subtotal: overdueSub,
+      taxTotal: overdueTax,
+      total: overdueSub.add(overdueTax),
+      lines: { create: [{ description: 'Quarterly general treatment', quantity: new Prisma.Decimal(1), unitPrice: overdueSub, lineTotal: overdueSub }] },
+    },
+  });
+
+  const partialSub = new Prisma.Decimal(5200);
+  const partialTax = partialSub.mul(14).div(100);
+  const partial = await prisma.invoice.create({
+    data: {
+      reference: 'INV-2026-000003',
+      customerId: customers[4].id,
+      status: 'PARTIALLY_PAID',
+      issueDate: daysFromNow(-6),
+      dueDate: daysFromNow(9),
+      taxRate: new Prisma.Decimal(14),
+      subtotal: partialSub,
+      taxTotal: partialTax,
+      total: partialSub.add(partialTax),
+      amountPaid: new Prisma.Decimal(2000),
+      lines: { create: [{ description: 'Hotel-wide preventive treatment', quantity: new Prisma.Decimal(1), unitPrice: partialSub, lineTotal: partialSub }] },
+    },
+  });
+  await prisma.payment.create({
+    data: { invoiceId: partial.id, amount: new Prisma.Decimal(2000), method: 'CASH', paidAt: daysFromNow(-1) },
+  });
+
+  console.log('\nDemo data seeded.');
+}
+
+main()
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

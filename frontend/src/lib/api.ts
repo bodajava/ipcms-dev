@@ -25,7 +25,7 @@ export function getAccessToken() {
   return accessToken;
 }
 
-class ApiError extends Error {
+export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
@@ -118,6 +118,132 @@ export async function logout(): Promise<void> {
   await apiFetch("/auth/logout", { method: "POST" }, false);
   setAccessToken(null);
 }
+
+// --- domain reads -----------------------------------------------------------
+
+export interface DashboardSummary {
+  visitsToday: number;
+  overdueVisits: number;
+  newInspections: number;
+  activeContracts: number;
+  expiringContracts: number;
+  openComplaints: number;
+  awaitingReview: number;
+  outstandingAmount: string;
+  overdueAmount: string;
+  lowStockCount: number;
+  expiringBatches: number;
+}
+
+export interface RecentVisit {
+  id: string;
+  reference: string;
+  status: string;
+  scheduledAt: string;
+  site: { id: string; name: string; city: string; customer: { id: string; name: string } };
+  serviceType: { nameEn: string; nameAr: string } | null;
+  technician: { id: string; fullName: string } | null;
+}
+
+async function getJson<T>(path: string): Promise<T> {
+  const res = await apiFetch(path);
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.json();
+}
+
+export const getDashboardSummary = () => getJson<DashboardSummary>('/dashboard/summary');
+export const getRecentVisits = () => getJson<RecentVisit[]>('/dashboard/recent-visits?limit=8');
+
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface CustomerRow {
+  id: string;
+  code: string;
+  name: string;
+  type: string;
+  isActive: boolean;
+  contacts: { name: string; phone: string }[];
+  _count: { sites: number; contracts: number };
+}
+
+export const getCustomers = (page = 1, q = '') =>
+  getJson<Paginated<CustomerRow>>(
+    `/customers?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+  );
+
+export interface ContractRow {
+  id: string;
+  reference: string;
+  status: string;
+  frequency: string;
+  startDate: string;
+  endDate: string;
+  value: string;
+  customer: { id: string; name: string };
+  site: { id: string; name: string; city: string };
+  _count: { visits: number };
+}
+
+export const getContracts = (page = 1) =>
+  getJson<Paginated<ContractRow>>(`/contracts?page=${page}&pageSize=25`);
+
+export interface InspectionRow {
+  id: string;
+  reference: string;
+  status: string;
+  scheduledAt: string;
+  overallSeverity: string | null;
+  customer: { id: string; name: string };
+  site: { id: string; name: string; city: string };
+  inspector: { id: string; fullName: string } | null;
+  _count: { findings: number };
+}
+
+export const getInspections = (page = 1) =>
+  getJson<Paginated<InspectionRow>>(`/inspections?page=${page}&pageSize=25`);
+
+export interface VisitRow {
+  id: string;
+  reference: string;
+  status: string;
+  kind: string;
+  scheduledAt: string;
+  site: { id: string; name: string; city: string; customer: { id: string; name: string } };
+  serviceType: { nameEn: string; nameAr: string } | null;
+  technician: { id: string; fullName: string } | null;
+  workOrder: { id: string; reference: string; status: string } | null;
+}
+
+export const getVisits = (page = 1) =>
+  getJson<Paginated<VisitRow>>(`/visits?page=${page}&pageSize=25`);
+
+export interface InventoryAlerts {
+  lowStock: {
+    id: string;
+    code: string;
+    nameEn: string;
+    nameAr: string;
+    unit: string;
+    onHand: string;
+    reorderLevel: string;
+  }[];
+  expiring: {
+    id: string;
+    batchNo: string;
+    quantity: string;
+    expiryDate: string;
+    product: { nameEn: string; nameAr: string; unit: string };
+    warehouse: { name: string };
+  }[];
+}
+
+export const getInventoryAlerts = () => getJson<InventoryAlerts>('/inventory/alerts');
 
 export interface EchoRequestPayload {
   fullName: string;
