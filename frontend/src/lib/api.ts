@@ -326,6 +326,57 @@ export interface WorkOrderRow {
 export const getWorkOrders = (page = 1) =>
   getJson<Paginated<WorkOrderRow>>(`/work-orders?page=${page}&pageSize=25`);
 
+// --- domain writes ----------------------------------------------------------
+
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const res = await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.json();
+}
+
+export interface CreateCustomerInput {
+  name: string;
+  type: string;
+  taxNumber?: string;
+  notes?: string;
+  contacts?: { name: string; phone: string; isPrimary?: boolean }[];
+}
+
+export const createCustomer = (input: CreateCustomerInput) =>
+  postJson<CustomerRow>('/customers', input);
+
+export interface CreateSiteInput {
+  customerId: string;
+  name: string;
+  address: string;
+  city: string;
+  areaSqm?: number;
+  accessNotes?: string;
+}
+
+export const createSite = (input: CreateSiteInput) => postJson<SiteRow>('/sites', input);
+
+export interface CreateInspectionInput {
+  customerId: string;
+  siteId: string;
+  scheduledAt: string;
+  inspectorId?: string;
+  notes?: string;
+}
+
+export const createInspection = (input: CreateInspectionInput) =>
+  postJson<InspectionRow>('/inspections', input);
+
+// Lookup lists the create forms need.
+export interface Technician {
+  id: string;
+  fullName: string;
+  email: string;
+  role: { name: string };
+}
+
+export const getTechnicians = () => getJson<Technician[]>('/reference-data/technicians');
+
 export interface EchoRequestPayload {
   fullName: string;
   phone: string;

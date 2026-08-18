@@ -7,6 +7,7 @@ import { getSites, type SiteRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { Input } from "@/components/ui/input";
+import { NewSiteDialog } from "@/components/forms/new-site-dialog";
 
 export default function SitesPage() {
   const t = useTranslations("sites");
@@ -44,15 +45,18 @@ export default function SitesPage() {
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
-      <Input
-        value={q}
-        placeholder={t("searchPlaceholder")}
-        className="max-w-sm"
-        onChange={(e) => {
-          setQ(e.target.value);
-          setPage(1);
-        }}
-      />
+      <div className="flex items-center justify-between gap-4">
+        <Input
+          value={q}
+          placeholder={t("searchPlaceholder")}
+          className="max-w-sm"
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
+        />
+        <NewSiteDialog />
+      </div>
       <DataTable
         rows={data?.items}
         columns={columns}

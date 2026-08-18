@@ -7,6 +7,7 @@ import { getInspections, type InspectionRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { NewInspectionDialog } from "@/components/forms/new-inspection-dialog";
 
 export default function InspectionsPage() {
   const t = useTranslations("inspections");
@@ -49,6 +50,9 @@ export default function InspectionsPage() {
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
+      <div className="flex justify-end">
+        <NewInspectionDialog />
+      </div>
       <DataTable
         rows={data?.items}
         columns={columns}

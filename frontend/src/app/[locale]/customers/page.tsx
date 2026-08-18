@@ -7,6 +7,7 @@ import { getCustomers, type CustomerRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { Input } from "@/components/ui/input";
+import { NewCustomerDialog } from "@/components/forms/new-customer-dialog";
 
 export default function CustomersPage() {
   const t = useTranslations("customers");
@@ -35,15 +36,18 @@ export default function CustomersPage() {
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
-      <Input
-        value={q}
-        placeholder={t("searchPlaceholder")}
-        className="max-w-sm"
-        onChange={(e) => {
-          setQ(e.target.value);
-          setPage(1);
-        }}
-      />
+      <div className="flex items-center justify-between gap-4">
+        <Input
+          value={q}
+          placeholder={t("searchPlaceholder")}
+          className="max-w-sm"
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
+        />
+        <NewCustomerDialog />
+      </div>
       <DataTable
         rows={data?.items}
         columns={columns}

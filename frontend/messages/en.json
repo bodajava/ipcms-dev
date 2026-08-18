@@ -197,6 +197,29 @@
       "contact": "Contact",
       "sites": "Sites",
       "contracts": "Contracts"
+    },
+    "form": {
+      "trigger": "New customer",
+      "title": "New customer",
+      "description": "Creates the customer file; the code is assigned automatically.",
+      "fields": {
+        "name": "Customer name",
+        "type": "Type",
+        "contactName": "Primary contact",
+        "contactPhone": "Phone",
+        "notes": "Notes"
+      },
+      "placeholders": {
+        "name": "e.g. Delta Foods Factory",
+        "contactName": "e.g. Facility manager",
+        "contactPhone": "010 0000 0000",
+        "notes": "Anything worth recording"
+      },
+      "validation": {
+        "name": "Enter the customer name.",
+        "contactName": "Enter a contact name.",
+        "contactPhone": "Enter a valid phone number."
+      }
     }
   },
   "sites": {
@@ -211,6 +234,31 @@
       "area": "Area (m²)",
       "areas": "Zones",
       "visits": "Visits"
+    },
+    "form": {
+      "trigger": "New site",
+      "title": "New site",
+      "fields": {
+        "customer": "Customer",
+        "name": "Site name",
+        "address": "Address",
+        "city": "City",
+        "areaSqm": "Area (m²)",
+        "accessNotes": "Access notes"
+      },
+      "placeholders": {
+        "customer": "Choose a customer",
+        "name": "e.g. Plant 2 — cold store",
+        "address": "Street and district",
+        "city": "e.g. Cairo",
+        "accessNotes": "Gate codes, working hours, who to ask for"
+      },
+      "validation": {
+        "customer": "Choose a customer.",
+        "name": "Enter the site name.",
+        "address": "Enter the address.",
+        "city": "Enter the city."
+      }
     }
   },
   "inspections": {
@@ -225,6 +273,30 @@
       "severity": "Risk",
       "findings": "Findings",
       "scheduled": "Scheduled"
+    },
+    "form": {
+      "trigger": "Schedule inspection",
+      "title": "Schedule an inspection",
+      "description": "Findings and risk assessment are recorded on the visit itself.",
+      "fields": {
+        "customer": "Customer",
+        "site": "Site",
+        "scheduledAt": "Date and time",
+        "inspector": "Inspector",
+        "notes": "Notes"
+      },
+      "placeholders": {
+        "customer": "Choose a customer",
+        "site": "Choose a site",
+        "siteDisabled": "Choose a customer first",
+        "inspector": "Assign later",
+        "notes": "What prompted this inspection"
+      },
+      "validation": {
+        "customer": "Choose a customer.",
+        "site": "Choose a site.",
+        "scheduledAt": "Pick a date and time."
+      }
     }
   },
   "contracts": {
@@ -308,5 +380,11 @@
       "total": "Total (EGP)",
       "outstanding": "Outstanding"
     }
+  },
+  "forms": {
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "error": "Could not save. Please check the fields and try again."
   }
 }
