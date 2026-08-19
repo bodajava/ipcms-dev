@@ -33,6 +33,7 @@ async function main() {
   await prisma.product.deleteMany();
   await prisma.warehouse.deleteMany();
   await prisma.asset.deleteMany();
+  await prisma.project.deleteMany();
   await prisma.siteArea.deleteMany();
   await prisma.site.deleteMany();
   await prisma.customerContact.deleteMany();
