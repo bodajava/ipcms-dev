@@ -44,6 +44,7 @@ export const CAN = {
     "WAREHOUSE",
   ] as Role[],
   closeIncident: [...MANAGEMENT, "QUALITY_OFFICER", "SUPERVISOR"] as Role[],
+  manageStaff: [...MANAGEMENT] as Role[],
 } as const;
 
 export function can(role: string | undefined, action: keyof typeof CAN): boolean {

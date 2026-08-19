@@ -20,7 +20,8 @@
     "projects": "المشاريع",
     "assets": "المعدات والسيارات",
     "teams": "الفرق",
-    "quality": "الجودة والسلامة"
+    "quality": "الجودة والسلامة",
+    "staff": "الموظفون"
   },
   "theme": {
     "light": "فاتح",
@@ -428,12 +429,14 @@
         "batch": "التشغيلة",
         "kind": "نوع الحركة",
         "quantity": "الكمية",
-        "reason": "السبب"
+        "reason": "السبب",
+        "issuedTo": "العهدة إلى"
       },
       "placeholders": {
         "batch": "اختر التشغيلة",
         "quantity": "مثال: 2.5",
-        "reason": "جرد، تلف، انتهاء صلاحية…"
+        "reason": "جرد، تلف، انتهاء صلاحية…",
+        "issuedTo": "لا أحد — يبقى في المخزن"
       },
       "validation": {
         "batch": "اختر التشغيلة.",
@@ -938,6 +941,59 @@
       "correctiveActionPlaceholder": "ما الذي تغيّر حتى لا يتكرر.",
       "validation": "سجّل السبب الجذري والإجراء التصحيحي معًا.",
       "submit": "إغلاق الحادث"
+    }
+  },
+  "credentialKind": {
+    "TRAINING": "تدريب",
+    "CERTIFICATE": "شهادة",
+    "LICENCE": "رخصة",
+    "MEDICAL": "فحص طبي",
+    "DOCUMENT": "مستند"
+  },
+  "staff": {
+    "title": "الموظفون",
+    "subtitle": "التدريب والشهادات والرخص.",
+    "loading": "جارٍ تحميل الموظفين…",
+    "attention": "يحتاج مراجعة قبل الإسناد",
+    "expired": "منتهية",
+    "expiringSoon": "قاربت على الانتهاء",
+    "until": "سارية حتى",
+    "noExpiry": "بلا تاريخ انتهاء",
+    "noCredentials": "لا توجد سجلات بعد.",
+    "roles": {
+      "SENIOR_MANAGEMENT": "الإدارة العليا",
+      "OPERATIONS_MANAGER": "مدير العمليات",
+      "SUPERVISOR": "مشرف",
+      "TECHNICIAN": "فني",
+      "SALES": "مبيعات",
+      "WAREHOUSE": "المخازن",
+      "FINANCE": "المالية",
+      "QUALITY_OFFICER": "مسؤول الجودة"
+    },
+    "form": {
+      "trigger": "إضافة سجل",
+      "title": "إضافة سجل موظف",
+      "description": "تدريب أو شهادة أو رخصة أو فحص طبي أو مستند.",
+      "person": "الموظف",
+      "personPlaceholder": "اختر الموظف",
+      "kind": "النوع",
+      "issuer": "جهة الإصدار",
+      "name": "البيان",
+      "namePlaceholder": "رخصة تداول مبيدات",
+      "issuedOn": "تاريخ الإصدار",
+      "expiresOn": "تاريخ الانتهاء",
+      "expiresOnHint": "اتركه فارغًا إذا كان بلا تاريخ انتهاء.",
+      "kinds": {
+        "TRAINING": "تدريب",
+        "CERTIFICATE": "شهادة",
+        "LICENCE": "رخصة",
+        "MEDICAL": "فحص طبي",
+        "DOCUMENT": "مستند"
+      },
+      "validation": {
+        "person": "اختر صاحب السجل.",
+        "name": "اكتب اسم السجل."
+      }
     }
   }
 }

@@ -20,7 +20,8 @@
     "projects": "Projects",
     "assets": "Assets",
     "teams": "Teams",
-    "quality": "Quality & safety"
+    "quality": "Quality & safety",
+    "staff": "Staff"
   },
   "theme": {
     "light": "Light",
@@ -428,12 +429,14 @@
         "batch": "Batch",
         "kind": "Movement",
         "quantity": "Quantity",
-        "reason": "Reason"
+        "reason": "Reason",
+        "issuedTo": "Taken by"
       },
       "placeholders": {
         "batch": "Choose a batch",
         "quantity": "e.g. 2.5",
-        "reason": "Stock count, damage, expiry…"
+        "reason": "Stock count, damage, expiry…",
+        "issuedTo": "Nobody — stays in the store"
       },
       "validation": {
         "batch": "Choose a batch.",
@@ -938,6 +941,59 @@
       "correctiveActionPlaceholder": "What has changed so it does not happen again.",
       "validation": "Record both the root cause and the corrective action.",
       "submit": "Close incident"
+    }
+  },
+  "credentialKind": {
+    "TRAINING": "Training",
+    "CERTIFICATE": "Certificate",
+    "LICENCE": "Licence",
+    "MEDICAL": "Medical",
+    "DOCUMENT": "Document"
+  },
+  "staff": {
+    "title": "Staff",
+    "subtitle": "Training, certificates and licences.",
+    "loading": "Loading staff…",
+    "attention": "Needs attention before dispatch",
+    "expired": "Expired",
+    "expiringSoon": "Expiring soon",
+    "until": "valid until",
+    "noExpiry": "does not expire",
+    "noCredentials": "Nothing on file yet.",
+    "roles": {
+      "SENIOR_MANAGEMENT": "Senior management",
+      "OPERATIONS_MANAGER": "Operations manager",
+      "SUPERVISOR": "Supervisor",
+      "TECHNICIAN": "Technician",
+      "SALES": "Sales",
+      "WAREHOUSE": "Warehouse",
+      "FINANCE": "Finance",
+      "QUALITY_OFFICER": "Quality officer"
+    },
+    "form": {
+      "trigger": "Add record",
+      "title": "Add a staff record",
+      "description": "Training, a certificate, a licence, a medical or a document.",
+      "person": "Person",
+      "personPlaceholder": "Choose a person",
+      "kind": "Type",
+      "issuer": "Issued by",
+      "name": "What it is",
+      "namePlaceholder": "Pesticide handling licence",
+      "issuedOn": "Issued on",
+      "expiresOn": "Expires on",
+      "expiresOnHint": "Leave blank if it does not expire.",
+      "kinds": {
+        "TRAINING": "Training",
+        "CERTIFICATE": "Certificate",
+        "LICENCE": "Licence",
+        "MEDICAL": "Medical",
+        "DOCUMENT": "Document"
+      },
+      "validation": {
+        "person": "Choose who this belongs to.",
+        "name": "Give the record a name."
+      }
     }
   }
 }

@@ -615,6 +615,8 @@ export const adjustStock = (input: {
   kind: string;
   quantity: number;
   notes: string;
+  // Who is taking it (§11 العهدة). Only meaningful outbound.
+  issuedToId?: string;
 }) => postJson<unknown>('/inventory/adjust', input);
 
 export interface WarehouseRow {
@@ -793,6 +795,46 @@ export async function removeTeamMember(teamId: string, userId: string) {
   if (!res.ok) throw new ApiError(await parseError(res), res.status);
   return res.json();
 }
+
+// --- staff and custody (§13, §11) -------------------------------------------
+
+export interface StaffCredential {
+  id: string;
+  kind: string;
+  name: string;
+  issuer: string | null;
+  issuedOn: string;
+  expiresOn: string | null;
+  reference: string | null;
+  notes: string | null;
+  expired: boolean;
+  expiringSoon: boolean;
+}
+export interface StaffRow {
+  id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  credentials: StaffCredential[];
+}
+export const getStaff = () => getJson<StaffRow[]>('/staff');
+
+export const addCredential = (input: {
+  userId: string;
+  kind: string;
+  name: string;
+  issuedOn: string;
+  issuer?: string;
+  expiresOn?: string;
+  reference?: string;
+}) => postJson<StaffCredential>('/staff/credentials', input);
+
+export interface CustodyRow {
+  holderId: string;
+  holderName: string;
+  items: { nameEn: string; unit: string; quantity: string }[];
+}
+export const getCustody = () => getJson<CustodyRow[]>('/inventory/custody');
 
 // --- quality and safety (§15) -----------------------------------------------
 

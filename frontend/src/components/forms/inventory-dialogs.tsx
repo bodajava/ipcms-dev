@@ -6,6 +6,7 @@ import { useState } from "react";
 import {
   adjustStock,
   getBatches,
+  getTechnicians,
   getProducts,
   getWarehouses,
   receiveStock,
@@ -195,6 +196,7 @@ export function AdjustStockDialog() {
   const [kind, setKind] = useState<string>("ISSUE");
   const [quantity, setQuantity] = useState("");
   const [reason, setReason] = useState("");
+  const [issuedToId, setIssuedToId] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const { data: batches } = useQuery({
@@ -204,17 +206,34 @@ export function AdjustStockDialog() {
   });
   const batch = batches?.find((b) => b.id === batchId);
 
+  const { data: staff } = useQuery({
+    queryKey: ["technicians"],
+    queryFn: getTechnicians,
+    enabled: open,
+  });
+
   const reset = () => {
     setBatchId("");
     setKind("ISSUE");
     setQuantity("");
     setReason("");
+    setIssuedToId("");
     setError(null);
   };
 
   const mutation = useMutation({
     mutationFn: () =>
-      adjustStock({ batchId, kind, quantity: Number(quantity), notes: reason }),
+      adjustStock({
+        batchId,
+        kind,
+        quantity: Number(quantity),
+        notes: reason,
+        // §11 العهدة: only outbound movements land in someone's custody.
+        issuedToId:
+          (OUTBOUND_KINDS as readonly string[]).includes(kind) && issuedToId
+            ? issuedToId
+            : undefined,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["products"] });
       queryClient.invalidateQueries({ queryKey: ["batches"] });
@@ -304,6 +323,23 @@ export function AdjustStockDialog() {
           onChange={(e) => setQuantity(e.target.value)}
         />
       </Field>
+
+      {(OUTBOUND_KINDS as readonly string[]).includes(kind) && (
+        <Field label={t("fields.issuedTo")}>
+          <Select value={issuedToId} onValueChange={setIssuedToId}>
+            <SelectTrigger className="w-full min-w-0">
+              <SelectValue placeholder={t("placeholders.issuedTo")} />
+            </SelectTrigger>
+            <SelectContent>
+              {staff?.map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.fullName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
 
       <Field label={t("fields.reason")}>
         <Textarea
