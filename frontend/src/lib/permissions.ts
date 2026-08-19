@@ -28,6 +28,12 @@ export const CAN = {
   createComplaint: [...MANAGEMENT, "QUALITY_OFFICER", "SALES"] as Role[],
   manageStock: [...MANAGEMENT, "WAREHOUSE"] as Role[],
   manageInvoices: ["SENIOR_MANAGEMENT", "FINANCE"] as Role[],
+  // Field roles carry out inspections; sales books them but does not record
+  // what was found.
+  completeInspection: [...MANAGEMENT, "SUPERVISOR", "TECHNICIAN"] as Role[],
+  manageProjects: [...MANAGEMENT] as Role[],
+  manageAssets: [...MANAGEMENT, "WAREHOUSE"] as Role[],
+  manageTeams: [...MANAGEMENT] as Role[],
 } as const;
 
 export function can(role: string | undefined, action: keyof typeof CAN): boolean {

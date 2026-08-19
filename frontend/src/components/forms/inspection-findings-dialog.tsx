@@ -1,0 +1,286 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import {
+  completeInspection,
+  getInspection,
+  getPestTypes,
+  type InspectionRow,
+} from "@/lib/api";
+import { Field } from "@/components/forms/form-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const SEVERITIES = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
+
+interface Finding {
+  pestTypeId: string;
+  severity: string;
+  areaId: string;
+  evidence: string;
+  locationNote: string;
+}
+const emptyFinding: Finding = {
+  pestTypeId: "",
+  severity: "MEDIUM",
+  areaId: "",
+  evidence: "",
+  locationNote: "",
+};
+
+/**
+ * Records what an inspection found and closes it (manual §4/§5).
+ *
+ * The findings drive the quote, the contract and the treatment plan, so this
+ * refuses to submit an incomplete one: every row needs a pest type and a
+ * severity before the inspection can be closed. The server replaces findings
+ * wholesale in a transaction — a half-saved inspection would misstate the
+ * site's risk.
+ */
+export function InspectionFindingsDialog({
+  inspection,
+  onClose,
+}: {
+  inspection: InspectionRow;
+  onClose: () => void;
+}) {
+  const t = useTranslations("inspections.findings");
+  const tForms = useTranslations("forms");
+  const queryClient = useQueryClient();
+
+  const [findings, setFindings] = useState<Finding[]>([{ ...emptyFinding }]);
+  const [overallSeverity, setOverallSeverity] = useState("MEDIUM");
+  const [contributingFactors, setContributingFactors] = useState("");
+  const [recommendations, setRecommendations] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const { data: pestTypes } = useQuery({
+    queryKey: ["pest-types"],
+    queryFn: getPestTypes,
+  });
+
+  // Areas belong to the site, so they come from the inspection detail rather
+  // than a global list — offering another site's areas would misplace a find.
+  const { data: detail } = useQuery({
+    queryKey: ["inspection", inspection.id],
+    queryFn: () => getInspection(inspection.id),
+  });
+  const areas = detail?.site.areas ?? [];
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      completeInspection(inspection.id, {
+        overallSeverity,
+        contributingFactors: contributingFactors || undefined,
+        recommendations: recommendations || undefined,
+        findings: findings.map((f) => ({
+          pestTypeId: f.pestTypeId,
+          severity: f.severity,
+          areaId: f.areaId || undefined,
+          evidence: f.evidence || undefined,
+          locationNote: f.locationNote || undefined,
+        })),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["inspections"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      onClose();
+    },
+    onError: (e: Error) => setError(e.message),
+  });
+
+  const update = (i: number, patch: Partial<Finding>) =>
+    setFindings((rows) => rows.map((r, n) => (n === i ? { ...r, ...patch } : r)));
+
+  const incomplete = findings.some((f) => !f.pestTypeId || !f.severity);
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError(null);
+            if (incomplete) {
+              setError(t("incomplete"));
+              return;
+            }
+            mutation.mutate();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{t("title")}</DialogTitle>
+            <DialogDescription>
+              {inspection.reference} — {inspection.site.name}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-3">
+              <span className="text-sm font-medium">{t("findingsLabel")}</span>
+              {findings.map((f, i) => (
+                <div key={i} className="grid gap-2 rounded-md border p-3">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Select
+                      value={f.pestTypeId}
+                      onValueChange={(v) => update(i, { pestTypeId: v })}
+                    >
+                      <SelectTrigger aria-label={t("pestType")}>
+                        <SelectValue placeholder={t("pestType")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {pestTypes?.map((p) => (
+                          <SelectItem key={p.id} value={p.id}>
+                            {p.nameEn}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={f.severity}
+                      onValueChange={(v) => update(i, { severity: v })}
+                    >
+                      <SelectTrigger aria-label={t("severity")}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SEVERITIES.map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {t(`severities.${s}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {areas.length > 0 && (
+                      <Select
+                        value={f.areaId}
+                        onValueChange={(v) => update(i, { areaId: v })}
+                      >
+                        <SelectTrigger aria-label={t("area")}>
+                          <SelectValue placeholder={t("area")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {areas.map((a) => (
+                            <SelectItem key={a.id} value={a.id}>
+                              {a.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                    <Input
+                      value={f.locationNote}
+                      onChange={(e) => update(i, { locationNote: e.target.value })}
+                      placeholder={t("locationNote")}
+                    />
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Input
+                      value={f.evidence}
+                      onChange={(e) => update(i, { evidence: e.target.value })}
+                      placeholder={t("evidence")}
+                    />
+                    {findings.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t("removeFinding")}
+                        onClick={() =>
+                          setFindings((rows) => rows.filter((_, n) => n !== i))
+                        }
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="justify-self-start"
+                onClick={() => setFindings((rows) => [...rows, { ...emptyFinding }])}
+              >
+                <Plus className="size-4" />
+                {t("addFinding")}
+              </Button>
+            </div>
+
+            <Field label={t("overallSeverity")}>
+              <Select value={overallSeverity} onValueChange={setOverallSeverity}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SEVERITIES.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {t(`severities.${s}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+
+            <Field label={t("contributingFactors")}>
+              <textarea
+                value={contributingFactors}
+                onChange={(e) => setContributingFactors(e.target.value)}
+                rows={2}
+                className="w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+                placeholder={t("contributingFactorsHint")}
+              />
+            </Field>
+
+            <Field label={t("recommendations")}>
+              <textarea
+                value={recommendations}
+                onChange={(e) => setRecommendations(e.target.value)}
+                rows={2}
+                className="w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+                placeholder={t("recommendationsHint")}
+              />
+            </Field>
+          </div>
+
+          {error && <p className="pb-2 text-sm text-destructive">{error}</p>}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={mutation.isPending}
+            >
+              {tForms("cancel")}
+            </Button>
+            <Button type="submit" disabled={mutation.isPending}>
+              {mutation.isPending ? tForms("saving") : t("submit")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

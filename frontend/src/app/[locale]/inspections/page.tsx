@@ -8,11 +8,18 @@ import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { NewInspectionDialog } from "@/components/forms/new-inspection-dialog";
+import { InspectionFindingsDialog } from "@/components/forms/inspection-findings-dialog";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 
 export default function InspectionsPage() {
   const t = useTranslations("inspections");
   const locale = useLocale();
   const [page, setPage] = useState(1);
+  const [recording, setRecording] = useState<InspectionRow | null>(null);
+  const { user } = useAuth();
+  const mayRecord = can(user?.role, "completeInspection");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["inspections", page],
@@ -35,6 +42,20 @@ export default function InspectionsPage() {
       cell: (r) => <StatusBadge value={r.overallSeverity} namespace="severity" />,
     },
     { header: t("columns.findings"), cell: (r) => r._count.findings, align: "end" },
+    {
+      header: t("columns.action"),
+      align: "end",
+      // Findings close the inspection, so the action disappears once it is
+      // completed or cancelled — there is nothing left to record.
+      cell: (r) =>
+        !mayRecord || r.status === "COMPLETED" || r.status === "CANCELLED" ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          <Button size="sm" variant="outline" onClick={() => setRecording(r)}>
+            {t("recordAction")}
+          </Button>
+        ),
+    },
     {
       header: t("columns.scheduled"),
       cell: (r) =>
@@ -63,6 +84,12 @@ export default function InspectionsPage() {
         totalPages={data?.totalPages ?? 1}
         onPageChange={setPage}
       />
+      {recording && (
+        <InspectionFindingsDialog
+          inspection={recording}
+          onClose={() => setRecording(null)}
+        />
+      )}
     </DashboardShell>
   );
 }

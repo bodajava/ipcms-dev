@@ -16,7 +16,10 @@
     "invoices": "الفواتير",
     "myDay": "يومي",
     "quotes": "عروض الأسعار",
-    "reports": "التقارير"
+    "reports": "التقارير",
+    "projects": "المشاريع",
+    "assets": "المعدات والسيارات",
+    "teams": "الفرق"
   },
   "theme": {
     "light": "فاتح",
@@ -139,7 +142,14 @@
     "ISSUED": "صادرة",
     "PARTIALLY_PAID": "مدفوعة جزئيًا",
     "PAID": "مدفوعة",
-    "OVERDUE": "متأخرة"
+    "OVERDUE": "متأخرة",
+    "PLANNED": "مخطط",
+    "ON_HOLD": "متوقف مؤقتًا",
+    "AVAILABLE": "متاح",
+    "ASSIGNED": "في العهدة",
+    "UNDER_MAINTENANCE": "تحت الصيانة",
+    "RETIRED": "خارج الخدمة",
+    "INACTIVE": "غير نشط"
   },
   "severity": {
     "LOW": "منخفض",
@@ -275,7 +285,8 @@
       "status": "الحالة",
       "severity": "الخطورة",
       "findings": "النتائج",
-      "scheduled": "الموعد"
+      "scheduled": "الموعد",
+      "action": "إجراء"
     },
     "form": {
       "trigger": "جدولة معاينة",
@@ -299,6 +310,31 @@
         "customer": "اختر عميلاً.",
         "site": "اختر موقعًا.",
         "scheduledAt": "اختر التاريخ والوقت."
+      }
+    },
+    "recordAction": "تسجيل النتائج",
+    "findings": {
+      "title": "تسجيل نتائج المعاينة",
+      "findingsLabel": "ما تم رصده",
+      "pestType": "الآفة",
+      "severity": "الخطورة",
+      "area": "المنطقة",
+      "locationNote": "المكان بالتحديد",
+      "evidence": "الدليل المرصود",
+      "addFinding": "إضافة رصد",
+      "removeFinding": "حذف الرصد",
+      "overallSeverity": "التقييم العام للخطورة",
+      "contributingFactors": "العوامل المساعدة",
+      "contributingFactorsHint": "الظروف في الموقع التي تسمح بالمشكلة",
+      "recommendations": "التوصيات",
+      "recommendationsHint": "ما ينبغي على العميل تغييره",
+      "incomplete": "كل رصد يحتاج آفة ودرجة خطورة.",
+      "submit": "إنهاء المعاينة",
+      "severities": {
+        "LOW": "منخفضة",
+        "MEDIUM": "متوسطة",
+        "HIGH": "عالية",
+        "CRITICAL": "حرجة"
       }
     }
   },
@@ -694,5 +730,118 @@
     "BANK_TRANSFER": "تحويل بنكي",
     "CHEQUE": "شيك",
     "CARD": "بطاقة"
+  },
+  "assetKind": {
+    "SPRAYER": "رشاش",
+    "FOGGER": "مضبب",
+    "MONITORING_DEVICE": "جهاز مراقبة",
+    "VEHICLE": "سيارة",
+    "OTHER": "أخرى"
+  },
+  "projects": {
+    "title": "المشاريع",
+    "subtitle": "الأعمال مجمّعة حسب العميل والموقع.",
+    "columns": {
+      "reference": "المرجع",
+      "name": "المشروع",
+      "customer": "العميل",
+      "manager": "المسؤول",
+      "status": "الحالة",
+      "contracts": "العقود",
+      "visits": "الزيارات",
+      "starts": "البداية"
+    },
+    "form": {
+      "trigger": "مشروع جديد",
+      "title": "مشروع جديد",
+      "name": "اسم المشروع",
+      "customer": "العميل",
+      "customerPlaceholder": "اختر العميل",
+      "manager": "المسؤول",
+      "managerPlaceholder": "اختر المسؤول",
+      "startDate": "تاريخ البداية",
+      "endDate": "تاريخ النهاية",
+      "budget": "الميزانية (ج.م)"
+    }
+  },
+  "assets": {
+    "title": "المعدات والسيارات",
+    "subtitle": "المعدات والسيارات، ومن في عهدته، وموعد الصيانة القادمة.",
+    "columns": {
+      "code": "الكود",
+      "name": "الأصل",
+      "kind": "النوع",
+      "identifier": "المسلسل / اللوحة",
+      "status": "الحالة",
+      "holder": "في عهدة",
+      "nextService": "الصيانة القادمة",
+      "action": "إجراء"
+    },
+    "assignAction": "تسليم",
+    "returnAction": "استرداد",
+    "serviceAction": "صيانة",
+    "form": {
+      "trigger": "أصل جديد",
+      "title": "تسجيل أصل",
+      "code": "الكود",
+      "name": "الاسم",
+      "kind": "النوع",
+      "serialNumber": "الرقم المسلسل",
+      "plateNumber": "رقم اللوحة",
+      "nextServiceAt": "موعد الصيانة القادمة",
+      "kinds": {
+        "SPRAYER": "رشاش",
+        "FOGGER": "مضبب",
+        "MONITORING_DEVICE": "جهاز مراقبة",
+        "VEHICLE": "سيارة",
+        "OTHER": "أخرى"
+      }
+    },
+    "assign": {
+      "assignTitle": "تسليم عهدة",
+      "returnTitle": "استرداد عهدة",
+      "holder": "التسليم إلى",
+      "holderPlaceholder": "اختر الشخص",
+      "returnFrom": "حاليًا في عهدة {name}. الاسترداد يعيده إلى المخزن.",
+      "confirmAssign": "تسليم",
+      "confirmReturn": "استرداد"
+    },
+    "service": {
+      "title": "تسجيل صيانة",
+      "servicedAt": "تمت الصيانة في",
+      "nextServiceAt": "موعد الصيانة القادمة",
+      "notes": "ملاحظات"
+    }
+  },
+  "teams": {
+    "title": "الفرق",
+    "subtitle": "فرق العمل الميدانية وأعضاؤها.",
+    "loading": "جارٍ تحميل الفرق…",
+    "empty": "لا توجد فرق بعد.",
+    "noMembers": "لا يوجد أعضاء في هذا الفريق بعد.",
+    "visitCount": "{count, plural, =0 {لا زيارات} one {زيارة واحدة} two {زيارتان} few {# زيارات} many {# زيارة} other {# زيارة}}",
+    "addMember": "إضافة عضو",
+    "removeMember": "إزالة من الفريق",
+    "roles": {
+      "SENIOR_MANAGEMENT": "الإدارة العليا",
+      "OPERATIONS_MANAGER": "مدير العمليات",
+      "SUPERVISOR": "مشرف",
+      "TECHNICIAN": "فني",
+      "SALES": "مبيعات",
+      "WAREHOUSE": "المخازن",
+      "FINANCE": "المالية",
+      "QUALITY_OFFICER": "مسؤول الجودة"
+    },
+    "form": {
+      "trigger": "فريق جديد",
+      "title": "فريق جديد",
+      "name": "اسم الفريق"
+    },
+    "addMemberDialog": {
+      "title": "إضافة عضو",
+      "member": "الشخص",
+      "memberPlaceholder": "اختر الشخص",
+      "noneAvailable": "كل المتاحين أعضاء في هذا الفريق بالفعل."
+    }
   }
 }

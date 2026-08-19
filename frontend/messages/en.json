@@ -16,7 +16,10 @@
     "invoices": "Invoices",
     "myDay": "My day",
     "quotes": "Quotes",
-    "reports": "Reports"
+    "reports": "Reports",
+    "projects": "Projects",
+    "assets": "Assets",
+    "teams": "Teams"
   },
   "theme": {
     "light": "Light",
@@ -139,7 +142,14 @@
     "ISSUED": "Issued",
     "PARTIALLY_PAID": "Partially paid",
     "PAID": "Paid",
-    "OVERDUE": "Overdue"
+    "OVERDUE": "Overdue",
+    "PLANNED": "Planned",
+    "ON_HOLD": "On hold",
+    "AVAILABLE": "Available",
+    "ASSIGNED": "Assigned",
+    "UNDER_MAINTENANCE": "Under maintenance",
+    "RETIRED": "Retired",
+    "INACTIVE": "Inactive"
   },
   "severity": {
     "LOW": "Low",
@@ -275,7 +285,8 @@
       "status": "Status",
       "severity": "Risk",
       "findings": "Findings",
-      "scheduled": "Scheduled"
+      "scheduled": "Scheduled",
+      "action": "Action"
     },
     "form": {
       "trigger": "Schedule inspection",
@@ -299,6 +310,31 @@
         "customer": "Choose a customer.",
         "site": "Choose a site.",
         "scheduledAt": "Pick a date and time."
+      }
+    },
+    "recordAction": "Record findings",
+    "findings": {
+      "title": "Record findings",
+      "findingsLabel": "What was found",
+      "pestType": "Pest",
+      "severity": "Severity",
+      "area": "Area",
+      "locationNote": "Where exactly",
+      "evidence": "Evidence seen",
+      "addFinding": "Add finding",
+      "removeFinding": "Remove finding",
+      "overallSeverity": "Overall risk",
+      "contributingFactors": "Contributing factors",
+      "contributingFactorsHint": "Conditions at the site that allow the problem",
+      "recommendations": "Recommendations",
+      "recommendationsHint": "What the customer should change",
+      "incomplete": "Every finding needs a pest and a severity.",
+      "submit": "Complete inspection",
+      "severities": {
+        "LOW": "Low",
+        "MEDIUM": "Medium",
+        "HIGH": "High",
+        "CRITICAL": "Critical"
       }
     }
   },
@@ -694,5 +730,118 @@
     "BANK_TRANSFER": "Bank transfer",
     "CHEQUE": "Cheque",
     "CARD": "Card"
+  },
+  "assetKind": {
+    "SPRAYER": "Sprayer",
+    "FOGGER": "Fogger",
+    "MONITORING_DEVICE": "Monitoring device",
+    "VEHICLE": "Vehicle",
+    "OTHER": "Other"
+  },
+  "projects": {
+    "title": "Projects",
+    "subtitle": "Work grouped by customer and site.",
+    "columns": {
+      "reference": "Ref",
+      "name": "Project",
+      "customer": "Customer",
+      "manager": "Manager",
+      "status": "Status",
+      "contracts": "Contracts",
+      "visits": "Visits",
+      "starts": "Starts"
+    },
+    "form": {
+      "trigger": "New project",
+      "title": "New project",
+      "name": "Project name",
+      "customer": "Customer",
+      "customerPlaceholder": "Choose a customer",
+      "manager": "Manager",
+      "managerPlaceholder": "Choose a manager",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "budget": "Budget (EGP)"
+    }
+  },
+  "assets": {
+    "title": "Assets",
+    "subtitle": "Equipment and vehicles, who holds them, when they are next due.",
+    "columns": {
+      "code": "Code",
+      "name": "Asset",
+      "kind": "Type",
+      "identifier": "Serial / plate",
+      "status": "Status",
+      "holder": "Held by",
+      "nextService": "Next service",
+      "action": "Action"
+    },
+    "assignAction": "Assign",
+    "returnAction": "Return",
+    "serviceAction": "Service",
+    "form": {
+      "trigger": "New asset",
+      "title": "Register asset",
+      "code": "Code",
+      "name": "Name",
+      "kind": "Type",
+      "serialNumber": "Serial number",
+      "plateNumber": "Plate number",
+      "nextServiceAt": "Next service due",
+      "kinds": {
+        "SPRAYER": "Sprayer",
+        "FOGGER": "Fogger",
+        "MONITORING_DEVICE": "Monitoring device",
+        "VEHICLE": "Vehicle",
+        "OTHER": "Other"
+      }
+    },
+    "assign": {
+      "assignTitle": "Assign asset",
+      "returnTitle": "Return asset",
+      "holder": "Hand to",
+      "holderPlaceholder": "Choose a person",
+      "returnFrom": "Currently held by {name}. Returning it puts it back in the pool.",
+      "confirmAssign": "Assign",
+      "confirmReturn": "Return to pool"
+    },
+    "service": {
+      "title": "Record service",
+      "servicedAt": "Serviced on",
+      "nextServiceAt": "Next service due",
+      "notes": "Notes"
+    }
+  },
+  "teams": {
+    "title": "Teams",
+    "subtitle": "Field crews and who is on them.",
+    "loading": "Loading teams…",
+    "empty": "No teams yet.",
+    "noMembers": "Nobody on this team yet.",
+    "visitCount": "{count, plural, =0 {No visits} one {# visit} other {# visits}}",
+    "addMember": "Add member",
+    "removeMember": "Remove from team",
+    "roles": {
+      "SENIOR_MANAGEMENT": "Senior management",
+      "OPERATIONS_MANAGER": "Operations manager",
+      "SUPERVISOR": "Supervisor",
+      "TECHNICIAN": "Technician",
+      "SALES": "Sales",
+      "WAREHOUSE": "Warehouse",
+      "FINANCE": "Finance",
+      "QUALITY_OFFICER": "Quality officer"
+    },
+    "form": {
+      "trigger": "New team",
+      "title": "New team",
+      "name": "Team name"
+    },
+    "addMemberDialog": {
+      "title": "Add member",
+      "member": "Person",
+      "memberPlaceholder": "Choose a person",
+      "noneAvailable": "Everyone available is already on this team."
+    }
   }
 }
