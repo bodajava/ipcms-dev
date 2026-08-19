@@ -5,10 +5,13 @@ assessment → quote → contract → visit scheduling → work order → field 
 review → report → invoice → collection → renewal. Full scope is documented in the original
 operating manual the project was scoped from (not tracked in this repo).
 
-**Status: Phase 2 — auth complete.** On top of the Phase 1 foundation (dark/light mode, EN/AR
-RTL i18n, design system, full stack wiring), the platform now has JWT sessions with rotating
-refresh tokens, role-based access control over the 8 roles, audit logging, and OTP-backed
-password reset. None of the 15 business modules are built yet — see the roadmap below.
+**Status: business modules built; not yet deployed.** On the Phase 1/2 foundation (dark/light
+mode, EN/AR RTL i18n, design system, JWT sessions with rotating refresh tokens, RBAC over the 8
+roles, audit logging, OTP password reset) the domain is now implemented end to end: customers,
+sites, inspections with findings, quotes, contracts, scheduling, work orders, inventory,
+assets, teams, projects, complaints, invoicing and collection, reports, and a global search.
+
+Known gaps are listed under [Not done](#not-done) rather than left to be discovered.
 
 ## Stack
 
@@ -106,12 +109,48 @@ password reset, me).
 - Password-reset OTPs are generated and verified for real, but **delivery is a dev stub** that
   logs the code to the server console — no SMS/email provider is configured yet.
 
+## Resetting the database
+
+`prisma migrate reset` applies migrations but does **not** run the seed here, and the demo data
+lives in a second script. One command does both:
+
+```bash
+cd backend && pnpm db:reset      # migrations + roles/users + demo data
+cd backend && pnpm db:demo       # demo data only, on an existing database
+```
+
+`seed-demo.ts` seeds the roles and users itself if the table is empty, and is safe to re-run.
+
+## Tests
+
+```bash
+cd backend  && pnpm test                              # unit + contract tests
+cd frontend && EXPOSE_TESTING_API=1 pnpm exec playwright test   # needs the backend running
+```
+
+The Playwright suite includes `write-dialogs.spec.ts`, which opens every create/update dialog,
+submits it, and fails on any non-2xx write. It exists because the stock adjustment dialog once
+shipped sending a field the endpoint did not have: it rendered perfectly and saved nothing.
+
+## Not done
+
+- **No deployment has happened.** `compose.prod.yml` and the Dockerfiles are written but have
+  not been run anywhere.
+- **Error reporting is inert.** The 5xx filter is wired but no `SENTRY_DSN` is set, so nothing
+  is sent anywhere.
+- **The seeded accounts all share one password.** Fine for development; they must not reach a
+  real deployment.
+- **Manual sections §1, §3 and §10 are unaccounted for.** Every other section the code
+  references (§2, §4–§9, §11–§21) has a module behind it. Whether those three describe software
+  at all cannot be settled from this repo — the operating manual is not tracked here.
+
 ## Roadmap
 
 1. ~~Foundation~~ — theming, i18n, design system, stack wiring.
 2. ~~Auth~~ — JWT access/refresh, RBAC guards, audit-log interceptor, OTP + rate limiting via Redis.
-3. Core domain: customers → sites → inspections → risk assessment → quotes → contracts.
-4. Scheduling, work orders, the phone-first technician flow.
-5. Materials/pesticides, warehouses, equipment/vehicles.
-6. Complaints/quality, invoicing/collection.
-7. Reports, admin dashboard aggregation, renewal reminders + inventory-expiry alerts.
+3. ~~Core domain~~ — customers → sites → inspections → risk assessment → quotes → contracts.
+4. ~~Scheduling, work orders, the phone-first technician flow.~~
+5. ~~Materials/pesticides, warehouses, equipment/vehicles.~~
+6. ~~Complaints/quality, invoicing/collection.~~
+7. ~~Reports, admin dashboard aggregation~~ — renewal reminders and inventory-expiry alerts are
+   surfaced on the dashboard, but nothing sends them anywhere yet.
