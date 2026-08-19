@@ -20,10 +20,14 @@ export function DashboardShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-full">
+    <div className="flex min-h-dvh">
+      {/* Sticky and exactly one viewport tall, with its own scroll. Left in
+          the page flow it scrolled away with the content, so on a long list
+          the navigation was somewhere above the fold — and the column below
+          the last item was dead space the height of the page. */}
       <aside
         data-testid="app-shell-nav"
-        className="hidden w-64 shrink-0 border-e bg-card md:block"
+        className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-y-auto border-e bg-card md:block"
       >
         <SidebarNav />
       </aside>
