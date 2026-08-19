@@ -56,6 +56,35 @@ const cards: {
   { key: "overdueAmount", icon: Wallet, tone: "danger", money: true },
 ];
 
+/**
+ * A money figure with its piastres set back.
+ *
+ * The pounds are the number being read; the decimals are precision the eye
+ * should be able to skip. Rendering them at the same weight makes every
+ * figure longer than it is informative.
+ */
+function Money({ value }: { value: number }) {
+  const [whole, fraction] = new Intl.NumberFormat("en-EG", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+    .format(value)
+    .split(".");
+
+  // A round figure shows no decimals at all. Setting ".00" back in grey is
+  // still ".00" on screen, which is the noise this was meant to remove.
+  if (fraction === "00") return <>{whole}</>;
+
+  return (
+    <>
+      {whole}
+      <span className="text-[0.7em] font-semibold text-muted-foreground">
+        .{fraction}
+      </span>
+    </>
+  );
+}
+
 export function KpiCards() {
   const t = useTranslations("dashboard.kpi");
   const { data, isLoading, isError, error } = useQuery({
@@ -79,14 +108,14 @@ export function KpiCards() {
   }
 
   return (
-    <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+    <div className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
       {cards.map(({ key, icon: Icon, tone, money }) => {
         const raw = data ? Number(data[key]) : 0;
         const needsAttention =
           Boolean(data) && raw > 0 && (tone === "warning" || tone === "danger");
 
         return (
-          <Card key={key} className="relative gap-2 overflow-hidden py-4">
+          <Card key={key} className="relative gap-2.5 overflow-hidden py-5">
             {/* Logical inset-inline-start, so the marker stays on the reading
                 edge when the page flips to RTL. */}
             <span
@@ -95,7 +124,7 @@ export function KpiCards() {
                 needsAttention ? RULE[tone] : "bg-transparent"
               }`}
             />
-            <CardHeader className="flex-row items-center justify-between gap-2 px-4 pb-0">
+            <CardHeader className="flex-row items-center justify-between gap-2 px-5 pb-0">
               <CardTitle className="text-xs font-medium text-muted-foreground">
                 {t(key)}
               </CardTitle>
@@ -103,20 +132,16 @@ export function KpiCards() {
                   signalling. Colour carries the signal. */}
               <Icon className="size-4 shrink-0 text-muted-foreground/60" />
             </CardHeader>
-            <CardContent className="px-4">
+            <CardContent className="px-5">
               {isLoading || !data ? (
                 <span className="block h-8 w-16 animate-pulse rounded bg-muted" />
               ) : (
                 <span
-                  className={`text-2xl font-semibold tabular-nums ${
+                  className={`text-[1.75rem] leading-none font-bold tracking-tight tabular-nums ${
                     needsAttention ? VALUE_TONE[tone] : ""
                   }`}
                 >
-                  {money
-                    ? new Intl.NumberFormat(undefined, {
-                        maximumFractionDigits: 0,
-                      }).format(raw)
-                    : data[key]}
+                  {money ? <Money value={raw} /> : data[key]}
                 </span>
               )}
             </CardContent>

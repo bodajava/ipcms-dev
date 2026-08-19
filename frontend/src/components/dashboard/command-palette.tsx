@@ -155,7 +155,7 @@ export function CommandPalette() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t("open")}
-        className="flex items-center gap-2 rounded-md border bg-card px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+        className="flex items-center gap-2 rounded-full bg-card px-3 py-2 text-xs text-muted-foreground shadow-(--elevation-card) transition-colors hover:text-foreground"
       >
         <Search className="size-3.5" />
         <span className="hidden sm:inline">{t("placeholder")}</span>

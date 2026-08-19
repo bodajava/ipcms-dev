@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Noto_Sans_Arabic } from "next/font/google";
+import { Plus_Jakarta_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -9,14 +9,23 @@ import { QueryProvider } from "@/components/query-provider";
 import { AuthProvider } from "@/components/auth-provider";
 import "../globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+// Plus Jakarta Sans over Inter: the same neutrality, but geometric, with
+// numerals that carry a dashboard full of figures rather than receding into
+// it. Weights are named explicitly because the UI leans on 500/600 far more
+// than on regular.
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
-const notoSansArabic = Noto_Sans_Arabic({
-  variable: "--font-noto-arabic",
+// Paired for Arabic rather than left to Noto: IBM Plex Sans Arabic shares the
+// geometric construction, so a page does not change character when the locale
+// flips.
+const plexArabic = IBM_Plex_Sans_Arabic({
+  variable: "--font-plex-arabic",
   subsets: ["arabic"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export function generateStaticParams() {
@@ -53,7 +62,7 @@ export default async function LocaleLayout({
       lang={locale}
       dir={dir}
       suppressHydrationWarning
-      className={`${inter.variable} ${notoSansArabic.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${plexArabic.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">
         <ThemeProvider

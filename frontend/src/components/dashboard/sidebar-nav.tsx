@@ -65,10 +65,14 @@ export function SidebarNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={
-                  "flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm transition-colors " +
+                  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors " +
+                  // A soft tint rather than a solid bar: the nav should
+                  // show where you are, not compete with the content. The
+                  // text uses --accent-text because full-strength amber on a
+                  // light ground is 2.5:1 and fails.
                   (active
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground")
+                    ? "bg-primary/15 font-medium text-[var(--accent-text)]"
+                    : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground")
                 }
               >
                 <Icon className="size-4 shrink-0" />

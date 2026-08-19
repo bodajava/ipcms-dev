@@ -56,13 +56,16 @@
  * one signal color for primary actions and active states. Every pairing below
  * was checked against WCAG contrast, not eyeballed:
  *   - primary-foreground (#1C1917) on primary (#F59E0B): 8.14:1
- *   - accent-text (#B45309) on white: 5.02:1, on background (#F7F6F3): 4.69:1
+ *   - accent-text (#9A4507) on white: 6.50:1, on background (#EFEDEA): 5.57:1,
+ *     and 5.05:1 on the 15% amber pill behind an active nav item — the
+ *     darkest ground it ever sits on. Darkened from #B45309 when the page
+ *     moved to #EFEDEA, which had dropped it to 4.30:1.
  * amber-500 itself (#F59E0B) fails as small text on a light background
  * (~2.0-2.15:1) — that's what --accent-text exists for. Never use --primary
  * as small text color on a light surface; use --accent-text instead.
  */
 :root {
-  --background: #f7f6f3;
+  --background: #efedea;
   --foreground: #1c1917;
   --card: #ffffff;
   --card-foreground: #1c1917;
@@ -76,7 +79,7 @@
   --muted-foreground: #6b6560;
   --accent: #edebe7;
   --accent-foreground: #1c1917;
-  --accent-text: #b45309;
+  --accent-text: #9a4507;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --border: #e2dfda;
@@ -90,7 +93,9 @@
   --chart-3: #059669;
   --chart-4: #44403c;
   --chart-5: #b45309;
-  --radius: 0.5rem;
+  /* Raised from 0.5rem: the surfaces are meant to read as soft cards
+     floating on the page, not as boxes ruled onto it. */
+  --radius: 0.875rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #1c1917;
   --sidebar-primary: #f59e0b;
@@ -141,8 +146,8 @@
 }
 
 :root {
-  --font-sans: var(--font-inter);
-  --font-arabic: var(--font-noto-arabic);
+  --font-sans: var(--font-jakarta);
+  --font-arabic: var(--font-plex-arabic);
 }
 
 @layer base {
@@ -244,4 +249,35 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Elevation
+   ---------------------------------------------------------------------------
+   Cards separate from the page by light, not by a rule. Two stacked shadows:
+   a tight one for the contact edge and a wide, very soft one for the lift —
+   a single blur reads as a grey halo instead of depth.
+
+   In dark mode light does not fall the same way, so the lift comes from a
+   hairline highlight on the top edge plus a deeper, softer shadow.
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* rgb(), not oklch(): an oklch colour inside a box-shadow parsed to
+     transparent here, so the cards rendered with no elevation at all. */
+  --elevation-card:
+    0 1px 2px -1px rgb(28 25 23 / 0.08),
+    0 8px 24px -8px rgb(28 25 23 / 0.12);
+  --elevation-raised:
+    0 2px 4px -2px rgb(28 25 23 / 0.10),
+    0 16px 40px -12px rgb(28 25 23 / 0.16);
+}
+
+.dark {
+  --elevation-card:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.05),
+    0 2px 8px -2px rgb(0 0 0 / 0.5);
+  --elevation-raised:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.07),
+    0 12px 32px -8px rgb(0 0 0 / 0.6);
 }
