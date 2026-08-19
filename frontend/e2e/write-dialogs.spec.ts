@@ -1,0 +1,203 @@
+import { test, expect, type Page, type BrowserContext } from "@playwright/test";
+import { injectTestUserSession, assertBackendReachable } from "./helpers";
+
+/**
+ * Every create/update dialog, submitted for real.
+ *
+ * This exists because the stock adjustment dialog shipped completely dead:
+ * it sent a field name the endpoint did not have and omitted a required one,
+ * so every submission was rejected. It rendered perfectly, which is all that
+ * had been checked. A dialog is only working if something it submits comes
+ * back 2xx and lands in the database.
+ *
+ * Each test therefore watches the network for the write it triggers and
+ * fails on a non-2xx, rather than trusting that the dialog closed.
+ */
+
+// Fails the test on any 4xx/5xx write, naming the endpoint and the server's
+// complaint — a validation mismatch is otherwise invisible from the UI.
+function failOnBadWrites(page: Page, errors: string[]) {
+  page.on("response", async (res) => {
+    const method = res.request().method();
+    if (!["POST", "PATCH", "PUT", "DELETE"].includes(method)) return;
+    if (res.url().includes("/auth/")) return;
+    if (res.status() < 400) return;
+    let detail = "";
+    try {
+      detail = JSON.stringify(await res.json());
+    } catch {
+      detail = res.statusText();
+    }
+    errors.push(`${method} ${new URL(res.url()).pathname} → ${res.status()} ${detail}`);
+  });
+}
+
+async function openApp(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.getByTestId("app-shell-nav")).toBeVisible();
+}
+
+// The shadcn Select is a listbox, not a <select>, so it needs a click and a
+// pick rather than selectOption.
+async function chooseFromSelect(page: Page, index: number, optionIndex = 0) {
+  const triggers = page.getByRole("dialog").getByRole("combobox");
+  await triggers.nth(index).click();
+  const option = page.getByRole("option").nth(optionIndex);
+  await option.waitFor({ state: "visible" });
+  await option.click();
+}
+
+// One session for the whole file, in one context.
+//
+// Two constraints force this. Refresh tokens rotate and a reused one is
+// treated as theft — every session for that user is revoked — so parallel
+// contexts must never share a saved cookie. And /auth/login allows 10 per
+// minute per IP, which a login-per-test suite trips as soon as it grows.
+// One context, reused serially, satisfies both: a single login, and a single
+// lineage of rotations.
+test.describe.configure({ mode: "serial" });
+
+test.describe("write dialogs actually submit", () => {
+  let errors: string[];
+  let context: BrowserContext;
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    context = await browser.newContext();
+    await assertBackendReachable(context);
+    await injectTestUserSession(context);
+    page = await context.newPage();
+  });
+
+  test.afterAll(async () => {
+    await context?.close();
+  });
+
+  test.beforeEach(() => {
+    errors = [];
+    failOnBadWrites(page, errors);
+  });
+
+  test.afterEach(() => {
+    expect(errors, `rejected write(s):\n${errors.join("\n")}`).toEqual([]);
+  });
+
+  test("stock adjustment records a movement", async () => {
+    await openApp(page, "/en/inventory");
+    await page.getByRole("button", { name: "Adjust" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+
+    await chooseFromSelect(page, 0); // batch
+    await chooseFromSelect(page, 1); // movement kind
+
+    await dialog.getByRole("spinbutton").fill("1");
+    await dialog.getByRole("textbox").last().fill("e2e stocktake correction");
+
+    const write = page.waitForResponse(
+      (r) => r.url().includes("/inventory/adjust") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    expect((await write).status()).toBeLessThan(400);
+    await expect(dialog).toBeHidden();
+  });
+
+  test("receiving stock creates a batch", async () => {
+    await openApp(page, "/en/inventory");
+    await page.getByRole("button", { name: "Receive stock" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+
+    await chooseFromSelect(page, 0); // product
+    await chooseFromSelect(page, 1); // warehouse
+
+    // Unique per run so a re-run does not collide with an earlier batch.
+    await dialog
+      .getByRole("textbox")
+      .first()
+      .fill(`E2E-${Date.now().toString().slice(-8)}`);
+    await dialog.getByRole("spinbutton").first().fill("5");
+
+    const write = page.waitForResponse(
+      (r) => r.url().includes("/inventory/receive") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    expect((await write).status()).toBeLessThan(400);
+    await expect(dialog).toBeHidden();
+  });
+
+  test("raising a complaint saves it", async () => {
+    await openApp(page, "/en/complaints");
+    await page.getByRole("button", { name: "New complaint" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+
+    await chooseFromSelect(page, 0); // customer
+    await dialog.getByRole("textbox").first().fill("E2E complaint");
+    await dialog.getByRole("textbox").last().fill("Raised by the end-to-end suite.");
+
+    const write = page.waitForResponse(
+      (r) => r.url().endsWith("/complaints") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    expect((await write).status()).toBeLessThan(400);
+    await expect(dialog).toBeHidden();
+  });
+
+  test("registering an asset saves it", async () => {
+    await openApp(page, "/en/assets");
+    await page.getByRole("button", { name: "New asset" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+
+    const boxes = dialog.getByRole("textbox");
+    await boxes.nth(0).fill(`E2E-${Date.now().toString().slice(-6)}`); // code
+    await boxes.nth(1).fill("E2E sprayer");                            // name
+
+    const write = page.waitForResponse(
+      (r) => r.url().endsWith("/assets") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    expect((await write).status()).toBeLessThan(400);
+    await expect(dialog).toBeHidden();
+  });
+
+  test("creating a team saves it", async () => {
+    await openApp(page, "/en/teams");
+    await page.getByRole("button", { name: "New team" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("textbox").first().fill(`E2E crew ${Date.now().toString().slice(-5)}`);
+
+    const write = page.waitForResponse(
+      (r) => r.url().endsWith("/teams") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    expect((await write).status()).toBeLessThan(400);
+    await expect(dialog).toBeHidden();
+  });
+
+  test("opening a project saves it", async () => {
+    await openApp(page, "/en/projects");
+    await page.getByRole("button", { name: "New project" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole("textbox").first().fill("E2E programme");
+    await chooseFromSelect(page, 0); // customer
+    await dialog.locator('input[type="date"]').first().fill("2026-11-01");
+
+    const write = page.waitForResponse(
+      (r) => r.url().endsWith("/projects") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    expect((await write).status()).toBeLessThan(400);
+    await expect(dialog).toBeHidden();
+  });
+});

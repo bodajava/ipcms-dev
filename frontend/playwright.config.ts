@@ -10,6 +10,9 @@ const baseURL = `http://localhost:${PORT}`;
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // Room for the login backoff when a previous run has just used the
+  // 10-per-minute window.
+  timeout: 90_000,
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: [["list"]],
@@ -17,6 +20,10 @@ export default defineConfig({
     baseURL,
     trace: "retain-on-failure",
   },
+  // No shared storageState: refresh tokens rotate and the server treats a
+  // reused one as theft, revoking every session for that user. Two workers
+  // restoring the same saved cookie would take each other down. Each suite
+  // establishes its own session instead — see write-dialogs.spec.ts.
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `EXPOSE_TESTING_API=1 pnpm start --port ${PORT}`,

@@ -74,6 +74,33 @@ jobs:
       run:
         working-directory: frontend
 
+    # The E2E suite talks to a real backend: it signs in, reads seeded data
+    # and submits every write dialog. Without these the whole job fails at
+    # assertBackendReachable, which is what it did before this was added.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: psases
+          POSTGRES_PASSWORD: psases
+          POSTGRES_DB: psases_e2e
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U psases"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://psases:psases@localhost:5432/psases_e2e?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: ci-only-secret-not-used-anywhere-else
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -97,8 +124,26 @@ jobs:
       - name: Install Playwright browser
         run: pnpm exec playwright install --with-deps chromium
 
-      # Guards the instant-navigation work: the shell must still commit
-      # before data arrives.
+      # Build, migrate, seed and start the API the E2E suite runs against.
+      # seed-demo.ts creates the roles and users itself when the tables are
+      # empty, so no separate seed step is needed.
+      - name: Start backend
+        working-directory: backend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm prisma generate
+          pnpm prisma migrate deploy
+          npx tsx prisma/seed-demo.ts
+          pnpm build
+          node dist/src/main.js &
+          # Wait for it rather than sleeping a guessed number of seconds.
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:4000/health && break
+            sleep 2
+          done
+
+      # Guards the instant-navigation work (the shell must commit before data
+      # arrives) and every write dialog (each must come back 2xx).
       - name: E2E
         run: pnpm exec playwright test
         env:

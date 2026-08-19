@@ -16,12 +16,24 @@ export const TEST_USER = {
 // httpOnly cookie, so injecting that one cookie is enough: on load,
 // AuthProvider exchanges it for an access token.
 export async function injectTestUserSession(context: BrowserContext) {
-  const res = await context.request.post(`${API_URL}/auth/login`, {
+  // /auth/login allows 10 per minute per IP. That is a real control and the
+  // suite should not weaken it, so it waits the window out instead — without
+  // this, a re-run soon after a previous one fails with a 429 that reads like
+  // the backend is down.
+  let res = await context.request.post(`${API_URL}/auth/login`, {
     data: TEST_USER,
   });
+  for (let attempt = 0; res.status() === 429 && attempt < 3; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 20_000));
+    res = await context.request.post(`${API_URL}/auth/login`, {
+      data: TEST_USER,
+    });
+  }
   expect(
     res.ok(),
-    `login failed (${res.status()}) — is the backend up and seeded?`,
+    res.status() === 429
+      ? "login still rate limited after backing off — too many logins in this run?"
+      : `login failed (${res.status()}) — is the backend up and seeded?`,
   ).toBeTruthy();
 
   // request.post stores the cookie on the context's jar, shared with the
