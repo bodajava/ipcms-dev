@@ -356,6 +356,51 @@
       "onHand": "On hand",
       "reorderLevel": "Reorder at",
       "batches": "Batches"
+    },
+    "receive": {
+      "trigger": "Receive stock",
+      "title": "Receive stock",
+      "description": "Adds a new batch to a warehouse.",
+      "fields": {
+        "product": "Product",
+        "warehouse": "Warehouse",
+        "batchNo": "Batch number",
+        "quantity": "Quantity",
+        "expiryDate": "Expiry date",
+        "supplier": "Supplier"
+      },
+      "placeholders": {
+        "product": "Choose a product",
+        "warehouse": "Choose a warehouse"
+      },
+      "validation": {
+        "product": "Choose a product.",
+        "warehouse": "Choose a warehouse.",
+        "batchNo": "Enter the batch number.",
+        "quantity": "Enter a quantity above zero."
+      }
+    },
+    "adjust": {
+      "trigger": "Adjust",
+      "title": "Stock adjustment",
+      "current": "current",
+      "description": "Use a negative number to reduce. A reason is required.",
+      "fields": {
+        "batch": "Batch",
+        "quantity": "Adjustment",
+        "reason": "Reason"
+      },
+      "placeholders": {
+        "batch": "Choose a batch",
+        "quantity": "e.g. -2.5",
+        "reason": "Stock count, damage, expiry…"
+      },
+      "validation": {
+        "batch": "Choose a batch.",
+        "quantity": "Enter a non-zero adjustment.",
+        "reason": "Give a reason for the adjustment.",
+        "tooMuch": "Only {available} in this batch."
+      }
     }
   },
   "complaints": {
@@ -368,7 +413,46 @@
       "severity": "Severity",
       "status": "Status",
       "assignedTo": "Assigned to",
-      "raised": "Raised"
+      "raised": "Raised",
+      "action": "Action"
+    },
+    "resolveAction": "Resolve",
+    "form": {
+      "trigger": "New complaint",
+      "title": "New complaint",
+      "fields": {
+        "customer": "Customer",
+        "site": "Site",
+        "severity": "Severity",
+        "subject": "Subject",
+        "description": "Description"
+      },
+      "placeholders": {
+        "customer": "Choose a customer",
+        "site": "Choose a site",
+        "siteDisabled": "Choose a customer first"
+      },
+      "validation": {
+        "customer": "Choose a customer.",
+        "subject": "Enter a subject.",
+        "description": "Describe the complaint."
+      }
+    },
+    "resolve": {
+      "title": "Resolve complaint",
+      "alsoClose": "Close the complaint as well",
+      "fields": {
+        "rootCause": "Root cause",
+        "correctiveAction": "Corrective action"
+      },
+      "placeholders": {
+        "rootCause": "Why it happened",
+        "correctiveAction": "What was done about it"
+      },
+      "validation": {
+        "rootCause": "Record the root cause.",
+        "correctiveAction": "Record the corrective action."
+      }
     }
   },
   "invoices": {
@@ -381,7 +465,55 @@
       "issued": "Issued",
       "due": "Due",
       "total": "Total (EGP)",
-      "outstanding": "Outstanding"
+      "outstanding": "Outstanding",
+      "action": "Action"
+    },
+    "payAction": "Record payment",
+    "form": {
+      "trigger": "New invoice",
+      "title": "New invoice",
+      "addLine": "Add line",
+      "removeLine": "Remove line",
+      "subtotal": "Subtotal",
+      "tax": "Tax",
+      "total": "Total",
+      "issueNow": "Issue immediately",
+      "fields": {
+        "customer": "Customer",
+        "contract": "Contract",
+        "lines": "Lines",
+        "quantity": "Qty",
+        "unitPrice": "Unit price",
+        "lineTotal": "Line total",
+        "taxRate": "Tax rate (%)",
+        "dueDate": "Due date"
+      },
+      "placeholders": {
+        "customer": "Choose a customer",
+        "contract": "Optional",
+        "description": "Description"
+      },
+      "validation": {
+        "customer": "Choose a customer.",
+        "dueDate": "Pick a due date.",
+        "lines": "Add at least one line with a price."
+      }
+    },
+    "payment": {
+      "title": "Record payment",
+      "outstanding": "Outstanding",
+      "fields": {
+        "amount": "Amount",
+        "method": "Method",
+        "reference": "Reference"
+      },
+      "placeholders": {
+        "reference": "Transfer or cheque number"
+      },
+      "validation": {
+        "amount": "Enter an amount above zero.",
+        "tooMuch": "That is more than the {outstanding} outstanding."
+      }
     }
   },
   "forms": {
@@ -556,5 +688,11 @@
       }
     },
     "acceptAction": "Accept"
+  },
+  "paymentMethod": {
+    "CASH": "Cash",
+    "BANK_TRANSFER": "Bank transfer",
+    "CHEQUE": "Cheque",
+    "CARD": "Card"
   }
 }

@@ -8,6 +8,10 @@ import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StockAlerts } from "@/components/dashboard/stock-alerts";
 import { Input } from "@/components/ui/input";
+import {
+  ReceiveStockDialog,
+  AdjustStockDialog,
+} from "@/components/forms/inventory-dialogs";
 
 export default function InventoryPage() {
   const t = useTranslations("inventory");
@@ -68,15 +72,21 @@ export default function InventoryPage() {
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
       <StockAlerts />
-      <Input
-        value={q}
-        placeholder={t("searchPlaceholder")}
-        className="max-w-sm"
-        onChange={(e) => {
-          setQ(e.target.value);
-          setPage(1);
-        }}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Input
+          value={q}
+          placeholder={t("searchPlaceholder")}
+          className="max-w-sm"
+          onChange={(e) => {
+            setQ(e.target.value);
+            setPage(1);
+          }}
+        />
+        <div className="flex gap-2">
+          <AdjustStockDialog />
+          <ReceiveStockDialog />
+        </div>
+      </div>
       <DataTable
         rows={data?.items}
         columns={columns}

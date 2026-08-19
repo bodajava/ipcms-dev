@@ -38,15 +38,16 @@ model Role {
 }
 
 model User {
-  id            String         @id @default(uuid())
-  email         String         @unique
-  fullName      String
-  passwordHash  String
-  role          Role           @relation(fields: [roleId], references: [id])
-  roleId        String
-  isActive      Boolean        @default(true)
-  refreshTokens RefreshToken[]
-  auditLogs     AuditLog[]
+  id              String         @id @default(uuid())
+  email           String         @unique
+  fullName        String
+  passwordHash    String
+  role            Role           @relation(fields: [roleId], references: [id])
+  roleId          String
+  isActive        Boolean        @default(true)
+  refreshTokens   RefreshToken[]
+  auditLogs       AuditLog[]
+  managedProjects Project[]      @relation("ProjectManager")
 
   // Operational back-relations. Named relations are required because several
   // of these point at the same model from different fields.
@@ -121,13 +122,14 @@ model Customer {
   notes     String?
   isActive  Boolean      @default(true)
 
-  contacts  CustomerContact[]
-  sites     Site[]
+  contacts    CustomerContact[]
+  sites       Site[]
   inspections Inspection[]
-  quotes    Quote[]
-  contracts Contract[]
-  complaints Complaint[]
-  invoices  Invoice[]
+  quotes      Quote[]
+  contracts   Contract[]
+  complaints  Complaint[]
+  invoices    Invoice[]
+  projects    Project[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -149,22 +151,23 @@ model CustomerContact {
 }
 
 model Site {
-  id         String   @id @default(uuid())
-  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  customerId String
-  name       String
-  address    String
-  city       String
-  areaSqm    Decimal? @db.Decimal(10, 2)
+  id          String   @id @default(uuid())
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId  String
+  name        String
+  address     String
+  city        String
+  areaSqm     Decimal? @db.Decimal(10, 2)
   accessNotes String?
-  riskNotes  String?
-  isActive   Boolean  @default(true)
+  riskNotes   String?
+  isActive    Boolean  @default(true)
 
   areas       SiteArea[]
   inspections Inspection[]
   contracts   Contract[]
   visits      Visit[]
   complaints  Complaint[]
+  projects    Project[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -230,25 +233,25 @@ enum InspectionStatus {
 }
 
 model Inspection {
-  id           String           @id @default(uuid())
-  reference    String           @unique
-  customer     Customer         @relation(fields: [customerId], references: [id])
-  customerId   String
-  site         Site             @relation(fields: [siteId], references: [id])
-  siteId       String
-  inspector    User?            @relation("InspectionInspector", fields: [inspectorId], references: [id])
-  inspectorId  String?
-  status       InspectionStatus @default(SCHEDULED)
-  scheduledAt  DateTime
-  completedAt  DateTime?
+  id          String           @id @default(uuid())
+  reference   String           @unique
+  customer    Customer         @relation(fields: [customerId], references: [id])
+  customerId  String
+  site        Site             @relation(fields: [siteId], references: [id])
+  siteId      String
+  inspector   User?            @relation("InspectionInspector", fields: [inspectorId], references: [id])
+  inspectorId String?
+  status      InspectionStatus @default(SCHEDULED)
+  scheduledAt DateTime
+  completedAt DateTime?
 
   // §5: overall risk for the site, plus the contributing factors the manual
   // asks to be recorded (food/water sources, entry points, hygiene).
-  overallSeverity   SeverityLevel?
+  overallSeverity     SeverityLevel?
   contributingFactors String?
-  recommendations   String?
-  previousTreatment String?
-  notes             String?
+  recommendations     String?
+  previousTreatment   String?
+  notes               String?
 
   findings InspectionFinding[]
   quotes   Quote[]
@@ -382,29 +385,31 @@ enum ContractStatus {
 }
 
 model Contract {
-  id         String            @id @default(uuid())
-  reference  String            @unique
-  customer   Customer          @relation(fields: [customerId], references: [id])
-  customerId String
-  site       Site              @relation(fields: [siteId], references: [id])
-  siteId     String
-  quote      Quote?            @relation(fields: [quoteId], references: [id])
-  quoteId    String?
-  status     ContractStatus    @default(DRAFT)
-  frequency  ContractFrequency
-  startDate  DateTime
-  endDate    DateTime
-  visitsPerPeriod Int          @default(1)
-  value      Decimal           @db.Decimal(12, 2)
-  scope      String?
-  terms      String?
+  id              String            @id @default(uuid())
+  reference       String            @unique
+  customer        Customer          @relation(fields: [customerId], references: [id])
+  customerId      String
+  site            Site              @relation(fields: [siteId], references: [id])
+  siteId          String
+  quote           Quote?            @relation(fields: [quoteId], references: [id])
+  quoteId         String?
+  status          ContractStatus    @default(DRAFT)
+  frequency       ContractFrequency
+  startDate       DateTime
+  endDate         DateTime
+  visitsPerPeriod Int               @default(1)
+  value           Decimal           @db.Decimal(12, 2)
+  scope           String?
+  terms           String?
 
   // Set when this contract is superseded by a renewal, so history survives.
   renewedFromId String?
 
-  services ContractService[]
-  visits   Visit[]
-  invoices Invoice[]
+  services  ContractService[]
+  visits    Visit[]
+  invoices  Invoice[]
+  project   Project?          @relation(fields: [projectId], references: [id])
+  projectId String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -465,24 +470,26 @@ enum VisitStatus {
 }
 
 model Visit {
-  id          String      @id @default(uuid())
-  reference   String      @unique
-  contract    Contract?   @relation(fields: [contractId], references: [id])
-  contractId  String?
-  site        Site        @relation(fields: [siteId], references: [id])
-  siteId      String
-  serviceType ServiceType? @relation(fields: [serviceTypeId], references: [id])
+  id            String       @id @default(uuid())
+  reference     String       @unique
+  contract      Contract?    @relation(fields: [contractId], references: [id])
+  contractId    String?
+  site          Site         @relation(fields: [siteId], references: [id])
+  siteId        String
+  serviceType   ServiceType? @relation(fields: [serviceTypeId], references: [id])
   serviceTypeId String?
-  team        Team?       @relation(fields: [teamId], references: [id])
-  teamId      String?
-  technician  User?       @relation("VisitTechnician", fields: [technicianId], references: [id])
-  technicianId String?
-  kind        VisitKind   @default(ROUTINE)
-  status      VisitStatus @default(SCHEDULED)
-  scheduledAt DateTime
-  notes       String?
+  team          Team?        @relation(fields: [teamId], references: [id])
+  teamId        String?
+  technician    User?        @relation("VisitTechnician", fields: [technicianId], references: [id])
+  technicianId  String?
+  kind          VisitKind    @default(ROUTINE)
+  status        VisitStatus  @default(SCHEDULED)
+  scheduledAt   DateTime
+  notes         String?
 
   workOrder WorkOrder?
+  project   Project?   @relation(fields: [projectId], references: [id])
+  projectId String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -533,12 +540,12 @@ model WorkOrder {
 }
 
 model WorkOrderMaterial {
-  id          String    @id @default(uuid())
-  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  id          String       @id @default(uuid())
+  workOrder   WorkOrder    @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
   workOrderId String
   batch       ProductBatch @relation(fields: [batchId], references: [id])
   batchId     String
-  quantity    Decimal   @db.Decimal(10, 3)
+  quantity    Decimal      @db.Decimal(10, 3)
   dosageNote  String?
 
   @@index([workOrderId])
@@ -571,18 +578,18 @@ enum UnitOfMeasure {
 // registrationNo and safetyDataSheetUrl are what make a pesticide legal to
 // apply, so they live on the product, not in a note field.
 model Product {
-  id             String        @id @default(uuid())
-  code           String        @unique
-  nameEn         String
-  nameAr         String
-  kind           ProductKind
-  activeIngredient String?
-  registrationNo String?
-  supplier       String?
-  unit           UnitOfMeasure
+  id                 String        @id @default(uuid())
+  code               String        @unique
+  nameEn             String
+  nameAr             String
+  kind               ProductKind
+  activeIngredient   String?
+  registrationNo     String?
+  supplier           String?
+  unit               UnitOfMeasure
   safetyDataSheetUrl String?
-  reorderLevel   Decimal       @default(0) @db.Decimal(10, 3)
-  isActive       Boolean       @default(true)
+  reorderLevel       Decimal       @default(0) @db.Decimal(10, 3)
+  isActive           Boolean       @default(true)
 
   batches ProductBatch[]
 
@@ -593,11 +600,11 @@ model Product {
 }
 
 model ProductBatch {
-  id         String   @id @default(uuid())
-  product    Product  @relation(fields: [productId], references: [id])
-  productId  String
-  batchNo    String
-  expiryDate DateTime?
+  id          String    @id @default(uuid())
+  product     Product   @relation(fields: [productId], references: [id])
+  productId   String
+  batchNo     String
+  expiryDate  DateTime?
   // Running balance for this batch in this warehouse. Kept denormalised for
   // fast low-stock/expiry queries; every change is also written to
   // StockMovement so the ledger can be replayed and audited.
@@ -605,7 +612,7 @@ model ProductBatch {
   warehouseId String
   quantity    Decimal   @default(0) @db.Decimal(10, 3)
 
-  movements StockMovement[]
+  movements          StockMovement[]
   workOrderMaterials WorkOrderMaterial[]
 
   createdAt DateTime @default(now())
@@ -688,18 +695,18 @@ enum AssetStatus {
 }
 
 model Asset {
-  id           String      @id @default(uuid())
-  code         String      @unique
-  name         String
-  kind         AssetKind
-  status       AssetStatus @default(AVAILABLE)
-  serialNumber String?
-  plateNumber  String?
-  assignedTo   User?       @relation("AssetAssignee", fields: [assignedToId], references: [id])
-  assignedToId String?
+  id            String      @id @default(uuid())
+  code          String      @unique
+  name          String
+  kind          AssetKind
+  status        AssetStatus @default(AVAILABLE)
+  serialNumber  String?
+  plateNumber   String?
+  assignedTo    User?       @relation("AssetAssignee", fields: [assignedToId], references: [id])
+  assignedToId  String?
   lastServiceAt DateTime?
   nextServiceAt DateTime?
-  notes        String?
+  notes         String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -721,15 +728,15 @@ enum ComplaintStatus {
 }
 
 model Complaint {
-  id         String          @id @default(uuid())
-  reference  String          @unique
-  customer   Customer        @relation(fields: [customerId], references: [id])
-  customerId String
-  site       Site?           @relation(fields: [siteId], references: [id])
-  siteId     String?
-  status     ComplaintStatus @default(OPEN)
-  severity   SeverityLevel   @default(MEDIUM)
-  subject    String
+  id          String          @id @default(uuid())
+  reference   String          @unique
+  customer    Customer        @relation(fields: [customerId], references: [id])
+  customerId  String
+  site        Site?           @relation(fields: [siteId], references: [id])
+  siteId      String?
+  status      ComplaintStatus @default(OPEN)
+  severity    SeverityLevel   @default(MEDIUM)
+  subject     String
   description String
 
   // §14: root cause and corrective action are required to close, not optional
@@ -771,10 +778,10 @@ model Invoice {
   issueDate  DateTime      @default(now())
   dueDate    DateTime
 
-  subtotal Decimal @default(0) @db.Decimal(12, 2)
-  taxRate  Decimal @default(0) @db.Decimal(5, 2)
-  taxTotal Decimal @default(0) @db.Decimal(12, 2)
-  total    Decimal @default(0) @db.Decimal(12, 2)
+  subtotal   Decimal @default(0) @db.Decimal(12, 2)
+  taxRate    Decimal @default(0) @db.Decimal(5, 2)
+  taxTotal   Decimal @default(0) @db.Decimal(12, 2)
+  total      Decimal @default(0) @db.Decimal(12, 2)
   amountPaid Decimal @default(0) @db.Decimal(12, 2)
 
   lines    InvoiceLine[]
@@ -822,4 +829,45 @@ model Payment {
   createdAt    DateTime @default(now())
 
   @@index([invoiceId])
+}
+
+// ---------------------------------------------------------------------------
+// Projects (manual §2: إدارة المشاريع)
+// ---------------------------------------------------------------------------
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+// Groups a customer's work at a site so management can follow it as one
+// thing (§2). Contracts and visits point at it rather than it owning them,
+// so a project can be introduced over work that already exists.
+model Project {
+  id          String        @id @default(uuid())
+  reference   String        @unique
+  name        String
+  customer    Customer      @relation(fields: [customerId], references: [id])
+  customerId  String
+  site        Site?         @relation(fields: [siteId], references: [id])
+  siteId      String?
+  manager     User?         @relation("ProjectManager", fields: [managerId], references: [id])
+  managerId   String?
+  status      ProjectStatus @default(PLANNED)
+  startDate   DateTime
+  endDate     DateTime?
+  budget      Decimal?      @db.Decimal(12, 2)
+  description String?
+
+  contracts Contract[]
+  visits    Visit[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([status])
 }

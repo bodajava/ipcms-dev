@@ -328,6 +328,12 @@ export const getWorkOrders = (page = 1) =>
 
 // --- domain writes ----------------------------------------------------------
 
+async function patchJson<T>(path: string, body: unknown): Promise<T> {
+  const res = await apiFetch(path, { method: 'PATCH', body: JSON.stringify(body) });
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.json();
+}
+
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   const res = await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
   if (!res.ok) throw new ApiError(await parseError(res), res.status);
@@ -552,6 +558,236 @@ export const acceptQuote = (quoteId: string, input: AcceptQuoteInput) =>
 
 export const generateSchedule = (contractId: string) =>
   postJson<{ created: number }>(`/contracts/${contractId}/generate-schedule`, {});
+
+// --- complaints (§14) --------------------------------------------------------
+
+export const createComplaint = (input: {
+  customerId: string;
+  subject: string;
+  description: string;
+  siteId?: string;
+  severity?: string;
+}) => postJson<ComplaintRow>('/complaints', input);
+
+export const resolveComplaint = (
+  id: string,
+  input: { rootCause: string; correctiveAction: string },
+) => postJson<ComplaintRow>(`/complaints/${id}/resolve`, input);
+
+export const closeComplaint = (id: string) =>
+  patchJson<ComplaintRow>(`/complaints/${id}/close`, {});
+
+// --- invoices and payments (§16) ---------------------------------------------
+
+export const createInvoice = (input: {
+  customerId: string;
+  contractId?: string;
+  dueDate: string;
+  taxRate?: number;
+  lines: { description: string; quantity?: number; unitPrice: number }[];
+}) => postJson<InvoiceRow>('/invoices', input);
+
+export const issueInvoice = (id: string) =>
+  patchJson<InvoiceRow>(`/invoices/${id}/issue`, {});
+
+export const recordPayment = (
+  id: string,
+  input: { amount: number; method: string; reference?: string; paidAt?: string },
+) => postJson<InvoiceRow>(`/invoices/${id}/payments`, input);
+
+// --- inventory movements (§11) -----------------------------------------------
+
+export const receiveStock = (input: {
+  productId: string;
+  warehouseId: string;
+  batchNo: string;
+  quantity: number;
+  expiryDate?: string;
+  supplier?: string;
+}) => postJson<unknown>('/inventory/receive', input);
+
+export const adjustStock = (input: {
+  batchId: string;
+  quantity: number;
+  reason: string;
+}) => postJson<unknown>('/inventory/adjust', input);
+
+export interface WarehouseRow {
+  id: string;
+  name: string;
+  location: string | null;
+}
+export const getWarehouses = () => getJson<WarehouseRow[]>('/inventory/warehouses');
+
+// --- contracts (§7) ----------------------------------------------------------
+
+export const renewContract = (
+  id: string,
+  input: { startDate: string; endDate: string; value?: number },
+) => postJson<ContractRow>(`/contracts/${id}/renew`, input);
+
+// --- visits (§8) -------------------------------------------------------------
+
+export const createVisit = (input: {
+  siteId: string;
+  scheduledAt: string;
+  kind: string;
+  contractId?: string;
+  serviceTypeId?: string;
+  technicianId?: string;
+  teamId?: string;
+  notes?: string;
+}) => postJson<VisitRow>('/visits', input);
+
+// --- work-order review (§15) -------------------------------------------------
+
+export const reviewWorkOrder = (
+  id: string,
+  input: { approved: boolean; reviewNotes?: string },
+) => postJson<WorkOrderRow>(`/work-orders/${id}/review`, input);
+
+export interface WorkOrderDetailFull extends WorkOrderRow {
+  treatmentNotes: string | null;
+  postServiceAdvice: string | null;
+  customerSignature: string | null;
+  photoUrls: string[];
+  reviewNotes: string | null;
+  materials: {
+    id: string;
+    quantity: string;
+    dosageNote: string | null;
+    batch: { batchNo: string; product: { nameEn: string; nameAr: string; unit: string } };
+  }[];
+}
+export const getWorkOrder = (id: string) =>
+  getJson<WorkOrderDetailFull>(`/work-orders/${id}`);
+
+// --- inspections: findings (§4/§5) -------------------------------------------
+
+export interface PestTypeRow {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+}
+export const getPestTypes = () => getJson<PestTypeRow[]>('/reference-data/pest-types');
+
+export interface InspectionDetail extends InspectionRow {
+  contributingFactors: string | null;
+  recommendations: string | null;
+  notes: string | null;
+  site: InspectionRow['site'] & {
+    areas: { id: string; name: string; kind: string }[];
+  };
+  findings: {
+    id: string;
+    severity: string;
+    evidence: string | null;
+    locationNote: string | null;
+    pestType: PestTypeRow;
+    area: { id: string; name: string } | null;
+  }[];
+}
+export const getInspection = (id: string) =>
+  getJson<InspectionDetail>(`/inspections/${id}`);
+
+export const completeInspection = (
+  id: string,
+  input: {
+    overallSeverity: string;
+    contributingFactors?: string;
+    recommendations?: string;
+    notes?: string;
+    findings: {
+      pestTypeId: string;
+      severity: string;
+      areaId?: string;
+      evidence?: string;
+      locationNote?: string;
+    }[];
+  },
+) => postJson<InspectionDetail>(`/inspections/${id}/complete`, input);
+
+// --- projects, assets, teams (§2, §12, §13) ----------------------------------
+
+export interface ProjectRow {
+  id: string;
+  reference: string;
+  name: string;
+  status: string;
+  startDate: string;
+  endDate: string | null;
+  budget: string | null;
+  customer: { id: string; name: string };
+  site: { id: string; name: string } | null;
+  manager: { id: string; fullName: string } | null;
+  _count: { contracts: number; visits: number };
+}
+export const getProjects = (page = 1, q = '') =>
+  getJson<Paginated<ProjectRow>>(
+    `/projects?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+  );
+export const createProject = (input: {
+  name: string;
+  customerId: string;
+  startDate: string;
+  siteId?: string;
+  managerId?: string;
+  endDate?: string;
+  budget?: number;
+  description?: string;
+}) => postJson<ProjectRow>('/projects', input);
+
+export interface AssetRow {
+  id: string;
+  code: string;
+  name: string;
+  kind: string;
+  status: string;
+  serialNumber: string | null;
+  plateNumber: string | null;
+  lastServiceAt: string | null;
+  nextServiceAt: string | null;
+  assignedTo: { id: string; fullName: string } | null;
+}
+export const getAssets = (page = 1, q = '') =>
+  getJson<Paginated<AssetRow>>(
+    `/assets?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+  );
+export const createAsset = (input: {
+  code: string;
+  name: string;
+  kind: string;
+  serialNumber?: string;
+  plateNumber?: string;
+  nextServiceAt?: string;
+}) => postJson<AssetRow>('/assets', input);
+export const assignAsset = (id: string, assignedToId?: string) =>
+  postJson<AssetRow>(`/assets/${id}/assign`, { assignedToId });
+export const serviceAsset = (
+  id: string,
+  input: { servicedAt: string; nextServiceAt?: string; notes?: string },
+) => postJson<AssetRow>(`/assets/${id}/service`, input);
+
+export interface TeamRow {
+  id: string;
+  name: string;
+  isActive: boolean;
+  members: {
+    id: string;
+    user: { id: string; fullName: string; email: string; role: { name: string } };
+  }[];
+  _count: { visits: number };
+}
+export const getTeams = () => getJson<TeamRow[]>('/teams');
+export const createTeam = (name: string) => postJson<TeamRow>('/teams', { name });
+export const addTeamMember = (teamId: string, userId: string) =>
+  postJson<unknown>(`/teams/${teamId}/members`, { userId });
+export async function removeTeamMember(teamId: string, userId: string) {
+  const res = await apiFetch(`/teams/${teamId}/members/${userId}`, { method: 'DELETE' });
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.json();
+}
 
 export interface EchoRequestPayload {
   fullName: string;

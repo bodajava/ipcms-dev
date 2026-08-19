@@ -18,6 +18,7 @@ const PREFIX: Record<Counted, string> = {
   visit: 'VST',
   workOrder: 'WO',
   complaint: 'CMP',
+  project: 'PRJ',
   invoice: 'INV',
   customer: 'CUS',
 };

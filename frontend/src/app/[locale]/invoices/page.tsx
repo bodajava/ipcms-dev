@@ -7,11 +7,17 @@ import { getInvoices, type InvoiceRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import {
+  NewInvoiceDialog,
+  RecordPaymentDialog,
+} from "@/components/forms/invoice-dialogs";
+import { Button } from "@/components/ui/button";
 
 export default function InvoicesPage() {
   const t = useTranslations("invoices");
   const locale = useLocale();
   const [page, setPage] = useState(1);
+  const [paying, setPaying] = useState<InvoiceRow | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["invoices", page],
@@ -68,10 +74,26 @@ export default function InvoicesPage() {
       align: "end",
       className: "tabular-nums",
     },
+    {
+      header: t("columns.action"),
+      align: "end",
+      // A fully-paid or still-draft invoice has nothing to collect against.
+      cell: (r) =>
+        r.status === "PAID" || r.status === "DRAFT" ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          <Button size="sm" variant="outline" onClick={() => setPaying(r)}>
+            {t("payAction")}
+          </Button>
+        ),
+    },
   ];
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
+      <div className="flex justify-end">
+        <NewInvoiceDialog />
+      </div>
       <DataTable
         rows={data?.items}
         columns={columns}
@@ -82,6 +104,9 @@ export default function InvoicesPage() {
         totalPages={data?.totalPages ?? 1}
         onPageChange={setPage}
       />
+      {paying && (
+        <RecordPaymentDialog invoice={paying} onClose={() => setPaying(null)} />
+      )}
     </DashboardShell>
   );
 }

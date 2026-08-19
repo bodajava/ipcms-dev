@@ -7,11 +7,17 @@ import { getComplaints, type ComplaintRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import {
+  NewComplaintDialog,
+  ResolveComplaintDialog,
+} from "@/components/forms/complaint-dialogs";
+import { Button } from "@/components/ui/button";
 
 export default function ComplaintsPage() {
   const t = useTranslations("complaints");
   const locale = useLocale();
   const [page, setPage] = useState(1);
+  const [resolving, setResolving] = useState<ComplaintRow | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["complaints", page],
@@ -35,6 +41,20 @@ export default function ComplaintsPage() {
       className: "text-muted-foreground",
     },
     {
+      header: t("columns.action"),
+      align: "end",
+      // Only offered while the complaint is still open — §14 closes it once
+      // the root cause and corrective action are on record.
+      cell: (r) =>
+        r.status === "CLOSED" || r.status === "RESOLVED" ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          <Button size="sm" variant="outline" onClick={() => setResolving(r)}>
+            {t("resolveAction")}
+          </Button>
+        ),
+    },
+    {
       header: t("columns.raised"),
       cell: (r) =>
         new Date(r.createdAt).toLocaleDateString(locale, {
@@ -49,6 +69,9 @@ export default function ComplaintsPage() {
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
+      <div className="flex justify-end">
+        <NewComplaintDialog />
+      </div>
       <DataTable
         rows={data?.items}
         columns={columns}
@@ -59,6 +82,12 @@ export default function ComplaintsPage() {
         totalPages={data?.totalPages ?? 1}
         onPageChange={setPage}
       />
+      {resolving && (
+        <ResolveComplaintDialog
+          complaint={resolving}
+          onClose={() => setResolving(null)}
+        />
+      )}
     </DashboardShell>
   );
 }

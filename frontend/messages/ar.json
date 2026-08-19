@@ -356,6 +356,51 @@
       "onHand": "المتاح",
       "reorderLevel": "حد الطلب",
       "batches": "التشغيلات"
+    },
+    "receive": {
+      "trigger": "استلام بضاعة",
+      "title": "استلام بضاعة",
+      "description": "إضافة تشغيلة جديدة إلى المخزن.",
+      "fields": {
+        "product": "المنتج",
+        "warehouse": "المخزن",
+        "batchNo": "رقم التشغيلة",
+        "quantity": "الكمية",
+        "expiryDate": "تاريخ الانتهاء",
+        "supplier": "المورد"
+      },
+      "placeholders": {
+        "product": "اختر منتجًا",
+        "warehouse": "اختر مخزنًا"
+      },
+      "validation": {
+        "product": "اختر منتجًا.",
+        "warehouse": "اختر مخزنًا.",
+        "batchNo": "أدخل رقم التشغيلة.",
+        "quantity": "أدخل كمية أكبر من صفر."
+      }
+    },
+    "adjust": {
+      "trigger": "تسوية",
+      "title": "تسوية المخزون",
+      "current": "الحالي",
+      "description": "استخدم رقمًا سالبًا للخصم. السبب مطلوب.",
+      "fields": {
+        "batch": "التشغيلة",
+        "quantity": "التسوية",
+        "reason": "السبب"
+      },
+      "placeholders": {
+        "batch": "اختر تشغيلة",
+        "quantity": "مثال: -2.5",
+        "reason": "جرد، تلف، انتهاء صلاحية…"
+      },
+      "validation": {
+        "batch": "اختر تشغيلة.",
+        "quantity": "أدخل قيمة تسوية غير صفرية.",
+        "reason": "اذكر سبب التسوية.",
+        "tooMuch": "المتاح في التشغيلة {available} فقط."
+      }
     }
   },
   "complaints": {
@@ -368,7 +413,46 @@
       "severity": "الخطورة",
       "status": "الحالة",
       "assignedTo": "المسؤول",
-      "raised": "تاريخ الفتح"
+      "raised": "تاريخ الفتح",
+      "action": "إجراء"
+    },
+    "resolveAction": "حل الشكوى",
+    "form": {
+      "trigger": "شكوى جديدة",
+      "title": "شكوى جديدة",
+      "fields": {
+        "customer": "العميل",
+        "site": "الموقع",
+        "severity": "الخطورة",
+        "subject": "الموضوع",
+        "description": "الوصف"
+      },
+      "placeholders": {
+        "customer": "اختر عميلاً",
+        "site": "اختر موقعًا",
+        "siteDisabled": "اختر العميل أولاً"
+      },
+      "validation": {
+        "customer": "اختر عميلاً.",
+        "subject": "أدخل الموضوع.",
+        "description": "اشرح الشكوى."
+      }
+    },
+    "resolve": {
+      "title": "حل الشكوى",
+      "alsoClose": "إغلاق الشكوى أيضًا",
+      "fields": {
+        "rootCause": "السبب الجذري",
+        "correctiveAction": "الإجراء التصحيحي"
+      },
+      "placeholders": {
+        "rootCause": "لماذا حدثت",
+        "correctiveAction": "ما تم عمله"
+      },
+      "validation": {
+        "rootCause": "سجّل السبب الجذري.",
+        "correctiveAction": "سجّل الإجراء التصحيحي."
+      }
     }
   },
   "invoices": {
@@ -381,7 +465,55 @@
       "issued": "تاريخ الإصدار",
       "due": "الاستحقاق",
       "total": "الإجمالي (ج.م)",
-      "outstanding": "المتبقي"
+      "outstanding": "المتبقي",
+      "action": "إجراء"
+    },
+    "payAction": "تسجيل دفعة",
+    "form": {
+      "trigger": "فاتورة جديدة",
+      "title": "فاتورة جديدة",
+      "addLine": "إضافة بند",
+      "removeLine": "حذف البند",
+      "subtotal": "الإجمالي قبل الضريبة",
+      "tax": "الضريبة",
+      "total": "الإجمالي",
+      "issueNow": "إصدار فوري",
+      "fields": {
+        "customer": "العميل",
+        "contract": "العقد",
+        "lines": "البنود",
+        "quantity": "الكمية",
+        "unitPrice": "سعر الوحدة",
+        "lineTotal": "إجمالي البند",
+        "taxRate": "نسبة الضريبة (%)",
+        "dueDate": "تاريخ الاستحقاق"
+      },
+      "placeholders": {
+        "customer": "اختر عميلاً",
+        "contract": "اختياري",
+        "description": "الوصف"
+      },
+      "validation": {
+        "customer": "اختر عميلاً.",
+        "dueDate": "اختر تاريخ الاستحقاق.",
+        "lines": "أضف بندًا واحدًا على الأقل بسعر."
+      }
+    },
+    "payment": {
+      "title": "تسجيل دفعة",
+      "outstanding": "المتبقي",
+      "fields": {
+        "amount": "المبلغ",
+        "method": "طريقة الدفع",
+        "reference": "المرجع"
+      },
+      "placeholders": {
+        "reference": "رقم التحويل أو الشيك"
+      },
+      "validation": {
+        "amount": "أدخل مبلغًا أكبر من صفر.",
+        "tooMuch": "المبلغ أكبر من المتبقي ({outstanding})."
+      }
     }
   },
   "forms": {
@@ -556,5 +688,11 @@
       "done": "تم"
     },
     "acceptAction": "قبول"
+  },
+  "paymentMethod": {
+    "CASH": "نقدي",
+    "BANK_TRANSFER": "تحويل بنكي",
+    "CHEQUE": "شيك",
+    "CARD": "بطاقة"
   }
 }

@@ -16,6 +16,9 @@ import { StorageModule } from './storage/storage.module';
 import { MailModule } from './mail/mail.module';
 import { ReferenceDataModule } from './common/reference-data.module';
 import { CustomersModule } from './customers/customers.module';
+import { ProjectsModule } from './projects/projects.module';
+import { AssetsModule } from './assets/assets.module';
+import { TeamsModule } from './teams/teams.module';
 import { SitesModule } from './sites/sites.module';
 import { InspectionsModule } from './inspections/inspections.module';
 import { QuotesModule } from './quotes/quotes.module';
@@ -47,6 +50,9 @@ import { DashboardModule } from './dashboard/dashboard.module';
     // Business modules, in the order the manual's operating cycle runs.
     ReferenceDataModule,
     CustomersModule,
+    ProjectsModule,
+    AssetsModule,
+    TeamsModule,
     SitesModule,
     InspectionsModule,
     QuotesModule,
