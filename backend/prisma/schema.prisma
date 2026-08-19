@@ -63,6 +63,8 @@ model User {
   checklistAnswers   WorkOrderChecklistAnswer[] @relation("ChecklistAnswerer")
   incidentsReported  SafetyIncident[] @relation("IncidentReporter")
   incidentsInvolving SafetyIncident[] @relation("IncidentInvolved")
+  stockHeld          StockMovement[]  @relation("StockCustody")
+  credentials        StaffCredential[] @relation("StaffCredentials")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -673,11 +675,22 @@ model StockMovement {
 
   performedBy   User?    @relation("StockMovementBy", fields: [performedById], references: [id])
   performedById String?
+
+  // §11 "عهدة سيارة أو فني": who took the stock, as distinct from who keyed
+  // the movement in. A running holding is derived from these rather than
+  // stored, so the ledger stays the single source of truth — there is no
+  // second balance to drift out of step with it.
+  issuedTo     User?   @relation("StockCustody", fields: [issuedToId], references: [id])
+  issuedToId   String?
+  issuedToAsset Asset? @relation("StockCustodyAsset", fields: [issuedToAssetId], references: [id])
+  issuedToAssetId String?
+
   createdAt     DateTime @default(now())
 
   @@index([batchId])
   @@index([warehouseId])
   @@index([createdAt])
+  @@index([issuedToId])
 }
 
 // ---------------------------------------------------------------------------
@@ -718,6 +731,8 @@ model Asset {
 
   @@index([status])
   @@index([nextServiceAt])
+  stockHeld StockMovement[] @relation("StockCustodyAsset")
+
 }
 
 // ---------------------------------------------------------------------------
@@ -994,4 +1009,43 @@ model SafetyIncident {
 
   @@index([status])
   @@index([occurredAt])
+}
+
+// ---------------------------------------------------------------------------
+// Employee records (manual §13 التدريب والشهادات والمستندات)
+// ---------------------------------------------------------------------------
+
+enum CredentialKind {
+  TRAINING
+  CERTIFICATE
+  LICENCE
+  MEDICAL
+  DOCUMENT
+}
+
+// A qualification, licence or document held by a member of staff. Pest
+// control is a licensed trade: an expired pesticide-handling licence is not
+// paperwork, it is someone who must not be sent to a job today.
+model StaffCredential {
+  id     String         @id @default(uuid())
+  user   User           @relation("StaffCredentials", fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  kind   CredentialKind
+  name   String
+  issuer String?
+
+  issuedOn  DateTime
+  // Null means it does not expire. Absent is not the same as expired, and
+  // the two must not be conflated when deciding who can work.
+  expiresOn DateTime?
+
+  reference     String?
+  documentUrl   String?
+  notes         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([expiresOn])
 }

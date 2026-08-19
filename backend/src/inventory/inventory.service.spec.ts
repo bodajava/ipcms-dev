@@ -203,3 +203,56 @@ describe('AdjustStockDto — the contract the UI must meet', () => {
     expect(errorsFor({ ...valid, quantity: -2 })).toContain('quantity');
   });
 });
+
+/**
+ * Custody is derived, not stored (§11 العهدة).
+ *
+ * The ledger signs quantities from the warehouse's side — an issue is
+ * negative — so a holder's balance is the negation of their movements. Storing
+ * it separately would give two numbers that can disagree; these pin the
+ * derivation instead.
+ */
+describe('InventoryService — custody', () => {
+  const product = {
+    id: 'p1',
+    nameEn: 'Deltamethrin 2.5% EC',
+    unit: 'LITRE',
+  };
+
+  function serviceWith(quantities: string[]) {
+    const prisma = {
+      stockMovement: {
+        findMany: () =>
+          Promise.resolve(
+            quantities.map((q) => ({
+              quantity: new Prisma.Decimal(q),
+              issuedTo: { id: 'u1', fullName: 'Tech' },
+              batch: { product },
+            })),
+          ),
+      },
+    } as unknown as PrismaService;
+    return new InventoryService(prisma);
+  }
+
+  it('reports an issue as stock the person is holding', async () => {
+    // -3 in the ledger means 3 left the warehouse to this person.
+    const rows = await serviceWith(['-3']).custody();
+    expect(rows[0].items[0].quantity).toBe('3');
+  });
+
+  it('nets a partial return off the holding', async () => {
+    const rows = await serviceWith(['-3', '2']).custody();
+    expect(rows[0].items[0].quantity).toBe('1');
+  });
+
+  it('drops the holder once everything is returned', async () => {
+    // A zero balance is not a holding, and listing it would imply otherwise.
+    expect(await serviceWith(['-3', '3']).custody()).toEqual([]);
+  });
+
+  it('keeps fractional quantities exact', async () => {
+    const rows = await serviceWith(['-0.3', '0.1']).custody();
+    expect(rows[0].items[0].quantity).toBe('0.2');
+  });
+});

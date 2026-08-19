@@ -39,6 +39,7 @@ async function main() {
   await prisma.payment.deleteMany();
   await prisma.invoiceLine.deleteMany();
   await prisma.invoice.deleteMany();
+  await prisma.staffCredential.deleteMany();
   await prisma.workOrderChecklistAnswer.deleteMany();
   await prisma.checklistItem.deleteMany();
   await prisma.checklistTemplate.deleteMany();
@@ -540,6 +541,65 @@ async function main() {
       createdAt: daysFromNow(-3),
     },
   });
+
+
+  console.log('Staff credentials and custody…');
+  // A licensed trade: one licence deliberately lapses soon, so the expiry
+  // view has something real to show.
+  await prisma.staffCredential.createMany({
+    data: [
+      {
+        userId: technician.id,
+        kind: 'LICENCE',
+        name: 'Pesticide handling licence',
+        issuer: 'Ministry of Agriculture',
+        issuedOn: daysFromNow(-700),
+        expiresOn: daysFromNow(35),
+        reference: 'PHL-2024-8841',
+      },
+      {
+        userId: technician.id,
+        kind: 'TRAINING',
+        name: 'Integrated pest management, level 2',
+        issuer: 'In-house',
+        issuedOn: daysFromNow(-210),
+      },
+      {
+        userId: supervisor.id,
+        kind: 'CERTIFICATE',
+        name: 'Food safety awareness',
+        issuer: 'Egyptian Food Safety Authority',
+        issuedOn: daysFromNow(-400),
+        expiresOn: daysFromNow(330),
+      },
+      {
+        userId: warehouseUser.id,
+        kind: 'TRAINING',
+        name: 'Chemical storage and spill response',
+        issuer: 'In-house',
+        issuedOn: daysFromNow(-120),
+        expiresOn: daysFromNow(-10),
+      },
+    ],
+  });
+
+  // Stock booked out to a technician, so custody has something to report.
+  const custodyBatch = await prisma.productBatch.findFirst({
+    where: { batchNo: 'DL-2588' },
+  });
+  if (custodyBatch) {
+    await prisma.stockMovement.create({
+      data: {
+        batchId: custodyBatch.id,
+        warehouseId: custodyBatch.warehouseId,
+        kind: 'ISSUE',
+        quantity: new Prisma.Decimal(-3),
+        notes: 'Loaded to van for the week',
+        performedById: warehouseUser.id,
+        issuedToId: technician.id,
+      },
+    });
+  }
 
   console.log('Invoices and payments…');
   const invSubtotal = new Prisma.Decimal(2500);

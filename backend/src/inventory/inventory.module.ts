@@ -99,6 +99,16 @@ export class AdjustStockDto {
   @IsString()
   @MinLength(3)
   notes: string;
+  // §11 "عهدة سيارة أو فني": who is taking the stock. Only meaningful on an
+  // outbound movement; a receipt into the warehouse is held by nobody.
+  @ApiPropertyOptional({ description: 'Person taking custody' })
+  @IsUUID()
+  @IsOptional()
+  issuedToId?: string;
+  @ApiPropertyOptional({ description: 'Vehicle taking custody' })
+  @IsUUID()
+  @IsOptional()
+  issuedToAssetId?: string;
 }
 
 // Movements that take stock out. Everything else adds it back.
@@ -244,6 +254,8 @@ export class InventoryService {
           quantity: signed,
           notes: dto.notes,
           performedById: user.sub,
+          issuedToId: dto.issuedToId,
+          issuedToAssetId: dto.issuedToAssetId,
         },
       });
       return updated;
@@ -269,6 +281,67 @@ export class InventoryService {
   }
 
   // §11 alerts: what's running out, and what's about to expire.
+  /**
+   * What each person is currently holding (§11 العهدة).
+   *
+   * Derived from the ledger rather than stored: a second balance would drift
+   * out of step with the movements that produced it. The ledger signs
+   * quantities from the warehouse's side — an issue is negative — so custody
+   * is the negation of that sum.
+   */
+  async custody() {
+    const movements = await this.prisma.stockMovement.findMany({
+      where: { issuedToId: { not: null } },
+      include: {
+        issuedTo: { select: { id: true, fullName: true } },
+        batch: { include: { product: true } },
+      },
+    });
+
+    // Named, because `items: new Map()` in the fallback below infers
+    // Map<any, any> otherwise and every field read off it becomes unsafe.
+    type HeldItem = { nameEn: string; unit: string; qty: Prisma.Decimal };
+    type Holder = {
+      holderId: string;
+      holderName: string;
+      items: Map<string, HeldItem>;
+    };
+    const byHolder = new Map<string, Holder>();
+
+    for (const m of movements) {
+      if (!m.issuedTo) continue;
+      const holder: Holder = byHolder.get(m.issuedTo.id) ?? {
+        holderId: m.issuedTo.id,
+        holderName: m.issuedTo.fullName,
+        items: new Map<string, HeldItem>(),
+      };
+      const key = m.batch.product.id;
+      const item: HeldItem = holder.items.get(key) ?? {
+        nameEn: m.batch.product.nameEn,
+        unit: m.batch.product.unit,
+        qty: new Prisma.Decimal(0),
+      };
+      item.qty = item.qty.sub(m.quantity);
+      holder.items.set(key, item);
+      byHolder.set(m.issuedTo.id, holder);
+    }
+
+    return [...byHolder.values()]
+      .map((h) => ({
+        holderId: h.holderId,
+        holderName: h.holderName,
+        // A returned-in-full item nets to zero and is not being held.
+        items: [...h.items.values()]
+          .filter((i) => !i.qty.isZero())
+          .map((i) => ({
+            nameEn: i.nameEn,
+            unit: i.unit,
+            quantity: i.qty.toString(),
+          })),
+      }))
+      .filter((h) => h.items.length > 0);
+  }
+
   async alerts(expiryWindowDays = 60) {
     const horizon = new Date(Date.now() + expiryWindowDays * 86_400_000);
 
@@ -379,6 +452,13 @@ export class InventoryController {
   @Get('movements')
   movements(@Query() dto: PaginationDto, @Query('batchId') batchId?: string) {
     return this.service.movements(dto, batchId);
+  }
+
+  @Roles(...READ_ROLES)
+  @Get('custody')
+  @ApiOperation({ summary: 'What each person currently holds (§11 العهدة)' })
+  custody() {
+    return this.service.custody();
   }
 
   @Roles(...READ_ROLES)

@@ -18,6 +18,7 @@ import { ReferenceDataModule } from './common/reference-data.module';
 import { CustomersModule } from './customers/customers.module';
 import { ProjectsModule } from './projects/projects.module';
 import { AssetsModule } from './assets/assets.module';
+import { StaffModule } from './staff/staff.module';
 import { QualityModule } from './quality/quality.module';
 import { ReportsModule } from './reports/reports.module';
 import { SearchModule } from './search/search.module';
@@ -59,6 +60,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     SearchModule,
     ReportsModule,
     QualityModule,
+    StaffModule,
     SitesModule,
     InspectionsModule,
     QuotesModule,
