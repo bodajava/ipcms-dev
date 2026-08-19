@@ -160,12 +160,28 @@ export function ReceiveStockDialog() {
   );
 }
 
+// Which movements take stock out. Mirrors OUTBOUND in the backend's
+// inventory module — the kind decides the sign, so the quantity entered here
+// is always the positive magnitude.
+const OUTBOUND_KINDS = ['ISSUE', 'TRANSFER_OUT', 'DAMAGED', 'EXPIRED'] as const;
+const MOVEMENT_KINDS = [
+  'ISSUE',
+  'DAMAGED',
+  'EXPIRED',
+  'TRANSFER_OUT',
+  'TRANSFER_IN',
+  'RETURN',
+  'ADJUSTMENT',
+] as const;
+
 /**
  * Stock adjustment (§11 جرد وتسوية).
  *
- * The quantity is a delta, positive or negative, and a reason is required —
- * an unexplained correction to a controlled-pesticide balance is exactly what
- * the audit trail exists to prevent.
+ * The movement kind is the categorised reason and decides the direction; the
+ * quantity is always entered as a positive magnitude, matching what the
+ * server accepts. Notes are required — an unexplained correction to a
+ * controlled-pesticide balance is exactly what the audit trail exists to
+ * prevent, and the server now enforces it too.
  */
 export function AdjustStockDialog() {
   const t = useTranslations("inventory.adjust");
@@ -176,6 +192,7 @@ export function AdjustStockDialog() {
 
   const [open, setOpen] = useState(false);
   const [batchId, setBatchId] = useState("");
+  const [kind, setKind] = useState<string>("ISSUE");
   const [quantity, setQuantity] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -189,13 +206,15 @@ export function AdjustStockDialog() {
 
   const reset = () => {
     setBatchId("");
+    setKind("ISSUE");
     setQuantity("");
     setReason("");
     setError(null);
   };
 
   const mutation = useMutation({
-    mutationFn: () => adjustStock({ batchId, quantity: Number(quantity), reason }),
+    mutationFn: () =>
+      adjustStock({ batchId, kind, quantity: Number(quantity), notes: reason }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["products"] });
       queryClient.invalidateQueries({ queryKey: ["batches"] });
@@ -224,8 +243,13 @@ export function AdjustStockDialog() {
         setError(null);
         if (!batchId) return setError(t("validation.batch"));
         const qty = Number(quantity);
-        if (!qty) return setError(t("validation.quantity"));
-        if (batch && qty < 0 && Math.abs(qty) > Number(batch.quantity)) {
+        if (!qty || qty <= 0) return setError(t("validation.quantity"));
+        // Only an outbound movement can exceed what the batch holds.
+        if (
+          batch &&
+          (OUTBOUND_KINDS as readonly string[]).includes(kind) &&
+          qty > Number(batch.quantity)
+        ) {
           return setError(t("validation.tooMuch", { available: batch.quantity }));
         }
         if (reason.trim().length < 3) return setError(t("validation.reason"));
@@ -248,6 +272,21 @@ export function AdjustStockDialog() {
         </Select>
       </Field>
 
+      <Field label={t("fields.kind")}>
+        <Select value={kind} onValueChange={setKind}>
+          <SelectTrigger className="w-full min-w-0">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {MOVEMENT_KINDS.map((k) => (
+              <SelectItem key={k} value={k}>
+                {t(`kinds.${k}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+
       <Field
         label={
           batch
@@ -259,6 +298,7 @@ export function AdjustStockDialog() {
           type="number"
           inputMode="decimal"
           step="0.001"
+          min="0.001"
           placeholder={t("placeholders.quantity")}
           value={quantity}
           onChange={(e) => setQuantity(e.target.value)}

@@ -420,22 +420,32 @@
       "trigger": "Adjust",
       "title": "Stock adjustment",
       "current": "current",
-      "description": "Use a negative number to reduce. A reason is required.",
+      "description": "Choose why the balance is changing. The quantity is always positive.",
       "fields": {
         "batch": "Batch",
-        "quantity": "Adjustment",
+        "kind": "Movement",
+        "quantity": "Quantity",
         "reason": "Reason"
       },
       "placeholders": {
         "batch": "Choose a batch",
-        "quantity": "e.g. -2.5",
+        "quantity": "e.g. 2.5",
         "reason": "Stock count, damage, expiry…"
       },
       "validation": {
         "batch": "Choose a batch.",
-        "quantity": "Enter a non-zero adjustment.",
+        "quantity": "Enter a quantity above zero.",
         "reason": "Give a reason for the adjustment.",
         "tooMuch": "Only {available} in this batch."
+      },
+      "kinds": {
+        "ISSUE": "Issued to a job",
+        "DAMAGED": "Damaged",
+        "EXPIRED": "Expired",
+        "TRANSFER_OUT": "Transferred out",
+        "TRANSFER_IN": "Transferred in",
+        "RETURN": "Returned to store",
+        "ADJUSTMENT": "Stocktake correction"
       }
     }
   },

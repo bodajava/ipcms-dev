@@ -606,10 +606,14 @@ export const receiveStock = (input: {
   supplier?: string;
 }) => postJson<unknown>('/inventory/receive', input);
 
+// The movement kind decides the sign, so quantity is always positive — the
+// server rejects a negative one. `notes` is the required reason for the
+// correction, and must be at least 3 characters.
 export const adjustStock = (input: {
   batchId: string;
+  kind: string;
   quantity: number;
-  reason: string;
+  notes: string;
 }) => postJson<unknown>('/inventory/adjust', input);
 
 export interface WarehouseRow {

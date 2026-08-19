@@ -91,7 +91,14 @@ export class AdjustStockDto {
   @IsNumber()
   @Min(0.001)
   quantity: number;
-  @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
+  // Required, not optional: an unexplained correction to a controlled-
+  // pesticide balance is exactly what the audit trail exists to prevent.
+  // The UI has always demanded one; the API used to accept a movement
+  // without it, which left the register open to a silent correction.
+  @ApiProperty({ description: 'Why the balance is being corrected' })
+  @IsString()
+  @MinLength(3)
+  notes: string;
 }
 
 // Movements that take stock out. Everything else adds it back.

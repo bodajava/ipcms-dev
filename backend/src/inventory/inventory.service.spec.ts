@@ -1,7 +1,9 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import { StockMovementKind } from '../../generated/prisma/enums';
-import { InventoryService, type AdjustStockDto } from './inventory.module';
+import { validateSync } from 'class-validator';
+import { plainToInstance } from 'class-transformer';
+import { InventoryService, AdjustStockDto } from './inventory.module';
 import type { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -161,5 +163,43 @@ describe('InventoryService — oversell guard', () => {
         user,
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+/**
+ * The DTO is the contract the UI has to satisfy. The adjust dialog once sent
+ * {batchId, quantity, reason} with no `kind` at all, which the server
+ * rejected with a 400 the UI reported as a generic failure — so the whole
+ * feature was dead on arrival. These assert the shape, not the maths.
+ */
+describe('AdjustStockDto — the contract the UI must meet', () => {
+  const errorsFor = (payload: Record<string, unknown>) =>
+    validateSync(plainToInstance(AdjustStockDto, payload)).flatMap((e) =>
+      Object.keys(e.constraints ?? {}).map(() => e.property),
+    );
+
+  const valid = {
+    batchId: '3f8b2c1e-0000-4000-8000-000000000000',
+    kind: 'ISSUE',
+    quantity: 2,
+    notes: 'spillage during transfer',
+  };
+
+  it('accepts a complete adjustment', () => {
+    expect(errorsFor(valid)).toEqual([]);
+  });
+
+  it('requires the movement kind, which decides the direction', () => {
+    expect(errorsFor({ ...valid, kind: undefined })).toContain('kind');
+  });
+
+  it('requires a reason of real length, not an empty string', () => {
+    expect(errorsFor({ ...valid, notes: undefined })).toContain('notes');
+    expect(errorsFor({ ...valid, notes: '' })).toContain('notes');
+    expect(errorsFor({ ...valid, notes: 'ab' })).toContain('notes');
+  });
+
+  it('refuses a negative quantity — the kind carries the sign, not the number', () => {
+    expect(errorsFor({ ...valid, quantity: -2 })).toContain('quantity');
   });
 });
