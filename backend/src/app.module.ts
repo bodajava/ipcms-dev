@@ -18,6 +18,7 @@ import { ReferenceDataModule } from './common/reference-data.module';
 import { CustomersModule } from './customers/customers.module';
 import { ProjectsModule } from './projects/projects.module';
 import { AssetsModule } from './assets/assets.module';
+import { ReportsModule } from './reports/reports.module';
 import { SearchModule } from './search/search.module';
 import { TeamsModule } from './teams/teams.module';
 import { SitesModule } from './sites/sites.module';
@@ -55,6 +56,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     AssetsModule,
     TeamsModule,
     SearchModule,
+    ReportsModule,
     SitesModule,
     InspectionsModule,
     QuotesModule,

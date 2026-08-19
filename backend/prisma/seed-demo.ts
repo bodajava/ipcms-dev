@@ -461,6 +461,9 @@ async function main() {
       description: 'Guests noticed a lingering smell in one corridor.',
       rootCause: 'Ventilation was not restarted after the treatment window.',
       correctiveAction: 'Added a ventilation-restart step to the hospitality checklist.',
+      // createdAt has to be set too: it defaults to now(), which would leave
+      // this complaint resolved five days before it was raised.
+      createdAt: daysFromNow(-12),
       resolvedAt: daysFromNow(-5),
     },
   });

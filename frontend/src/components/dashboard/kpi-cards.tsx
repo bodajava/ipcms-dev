@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   ClipboardCheck,
   ClipboardList,
+  HardHat,
   FileWarning,
   MessageCircleWarning,
   PackageX,
@@ -43,6 +44,7 @@ const cards: {
   money?: boolean;
 }[] = [
   { key: "visitsToday", icon: CalendarCheck, tone: "default" },
+  { key: "techniciansOnDuty", icon: HardHat, tone: "default" },
   { key: "overdueVisits", icon: AlertTriangle, tone: "danger" },
   { key: "newInspections", icon: ClipboardList, tone: "default" },
   { key: "awaitingReview", icon: ClipboardCheck, tone: "warning" },

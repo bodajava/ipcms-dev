@@ -78,7 +78,8 @@
       "outstandingAmount": "Receivables (EGP)",
       "overdueAmount": "Overdue (EGP)",
       "loadError": "Could not load the dashboard figures.",
-      "forbidden": "Your role does not have access to the management dashboard."
+      "forbidden": "Your role does not have access to the management dashboard.",
+      "techniciansOnDuty": "Technicians on duty"
     },
     "recentVisits": {
       "title": "Recent visits",

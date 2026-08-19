@@ -36,6 +36,7 @@ export class DashboardService {
       receivables,
       expiringBatches,
       products,
+      techniciansOnDuty,
     ] = await Promise.all([
       this.prisma.visit.count({
         where: { scheduledAt: { gte: dayStart, lt: dayEnd } },
@@ -91,6 +92,19 @@ export class DashboardService {
         where: { isActive: true, reorderLevel: { gt: 0 } },
         select: { reorderLevel: true, batches: { select: { quantity: true } } },
       }),
+      // §18 "الفنيون والفرق في العمل": people with work actually under way
+      // right now, not everyone rostered. Counted distinctly, because one
+      // technician on three visits is one technician on duty.
+      this.prisma.visit
+        .findMany({
+          where: {
+            status: VisitStatus.IN_PROGRESS,
+            technicianId: { not: null },
+          },
+          select: { technicianId: true },
+          distinct: ['technicianId'],
+        })
+        .then((rows) => rows.length),
     ]);
 
     const outstanding = receivables.reduce(
@@ -122,6 +136,7 @@ export class DashboardService {
       overdueAmount,
       lowStockCount,
       expiringBatches,
+      techniciansOnDuty,
     };
   }
 

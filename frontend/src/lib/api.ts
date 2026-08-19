@@ -132,6 +132,7 @@ export interface DashboardSummary {
   outstandingAmount: string;
   overdueAmount: string;
   lowStockCount: number;
+  techniciansOnDuty: number;
   expiringBatches: number;
 }
 
