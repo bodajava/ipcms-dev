@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { execFileSync } from 'node:child_process';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, Prisma } from '../generated/prisma/client';
 
@@ -6,12 +7,32 @@ import { PrismaClient, Prisma } from '../generated/prisma/client';
 // inspections → quotes → contracts → visits → work orders → materials →
 // invoices. Dev only; safe to re-run (it clears the operational tables first,
 // but never touches users/roles).
+//
+// It needs the roles and users from seed.ts to exist — stock movements,
+// teams and assets are all attributed to someone. `prisma migrate reset`
+// does not run that seed here, so this script runs it itself rather than
+// failing a hundred lines later on an undefined user.
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });
 
 const day = 86_400_000;
 const daysFromNow = (n: number) => new Date(Date.now() + n * day);
+
+type SeededUser = Awaited<
+  ReturnType<typeof prisma.user.findMany<{ include: { role: true } }>>
+>[number];
+
+// Runs the base seed once if the users are not there yet, so a fresh
+// `prisma migrate reset` followed by this script is all it takes.
+async function ensureUsers(): Promise<SeededUser[]> {
+  const existing = await prisma.user.findMany({ include: { role: true } });
+  if (existing.length > 0) return existing;
+
+  console.log('No users found — running prisma/seed.ts first…');
+  execFileSync('npx', ['tsx', 'prisma/seed.ts'], { stdio: 'inherit' });
+  return prisma.user.findMany({ include: { role: true } });
+}
 
 async function main() {
   console.log('Clearing operational tables…');
@@ -43,8 +64,19 @@ async function main() {
   await prisma.serviceType.deleteMany();
   await prisma.pestType.deleteMany();
 
-  const users = await prisma.user.findMany({ include: { role: true } });
-  const byRole = (name: string) => users.find((u) => u.role.name === name)!;
+  const users = await ensureUsers();
+  // Throwing here names the missing role. The previous `!` assertion only
+  // silenced TypeScript, so an absent user surfaced much later as
+  // "Cannot read properties of undefined (reading 'id')".
+  const byRole = (name: string) => {
+    const user = users.find((u) => u.role.name === name);
+    if (!user) {
+      throw new Error(
+        `No ${name} user exists. Run \`pnpm prisma db seed\` to create the roles and users first.`,
+      );
+    }
+    return user;
+  };
   const technician = byRole('TECHNICIAN');
   const supervisor = byRole('SUPERVISOR');
   const warehouseUser = byRole('WAREHOUSE');
