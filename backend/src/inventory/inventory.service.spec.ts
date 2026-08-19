@@ -1,0 +1,165 @@
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '../../generated/prisma/client';
+import { StockMovementKind } from '../../generated/prisma/enums';
+import { InventoryService, type AdjustStockDto } from './inventory.module';
+import type { PrismaService } from '../prisma/prisma.service';
+
+/**
+ * Stock movement direction and the oversell guard.
+ *
+ * These products are controlled pesticides, so the sign of a movement is not
+ * cosmetic: an ISSUE recorded as an increment leaves the register claiming
+ * stock that has already been sprayed, and the physical count stops matching
+ * the books. Every kind is asserted explicitly rather than trusting the
+ * OUTBOUND list to be right by inspection.
+ */
+
+const dec = (v: string | number) => new Prisma.Decimal(v);
+
+function stubPrisma(batchQuantity = '100') {
+  const updates: { data: { quantity: { increment: Prisma.Decimal } } }[] = [];
+  const movements: { data: Record<string, unknown> }[] = [];
+
+  const batch = {
+    id: 'batch-1',
+    batchNo: 'B-001',
+    warehouseId: 'wh-1',
+    quantity: dec(batchQuantity),
+    product: { nameEn: 'Deltamethrin 2.5%' },
+  };
+
+  const prisma = {
+    productBatch: {
+      findUnique: () => Promise.resolve(batch),
+      update: (args: { data: { quantity: { increment: Prisma.Decimal } } }) => {
+        updates.push(args);
+        return Promise.resolve({ ...batch });
+      },
+    },
+    stockMovement: {
+      create: (args: { data: Record<string, unknown> }) => {
+        movements.push(args);
+        return Promise.resolve({});
+      },
+    },
+    $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
+  } as unknown as PrismaService;
+
+  return { prisma, updates, movements };
+}
+
+const user = { sub: 'user-1', email: 'a@b.c', role: 'WAREHOUSE' } as never;
+
+const adjust = (kind: StockMovementKind, quantity = 10): AdjustStockDto => ({
+  batchId: 'batch-1',
+  kind,
+  quantity,
+  notes: 'test',
+});
+
+describe('InventoryService — movement direction', () => {
+  const OUT = [
+    StockMovementKind.ISSUE,
+    StockMovementKind.TRANSFER_OUT,
+    StockMovementKind.DAMAGED,
+    StockMovementKind.EXPIRED,
+  ];
+  const IN = [
+    StockMovementKind.RECEIPT,
+    StockMovementKind.TRANSFER_IN,
+    StockMovementKind.RETURN,
+    StockMovementKind.ADJUSTMENT,
+  ];
+
+  it.each(OUT)('%s takes stock out of the batch', async (kind) => {
+    const { prisma, updates, movements } = stubPrisma();
+    await new InventoryService(prisma).adjust(adjust(kind), user);
+
+    expect(updates[0].data.quantity.increment.toString()).toBe('-10');
+    // The movement row must carry the same sign, or the ledger and the
+    // balance disagree and neither can be trusted.
+    expect((movements[0].data.quantity as Prisma.Decimal).toString()).toBe(
+      '-10',
+    );
+  });
+
+  it.each(IN)('%s puts stock back into the batch', async (kind) => {
+    const { prisma, updates, movements } = stubPrisma();
+    await new InventoryService(prisma).adjust(adjust(kind), user);
+
+    expect(updates[0].data.quantity.increment.toString()).toBe('10');
+    expect((movements[0].data.quantity as Prisma.Decimal).toString()).toBe(
+      '10',
+    );
+  });
+});
+
+describe('InventoryService — oversell guard', () => {
+  it('refuses to issue more than the batch holds', async () => {
+    const { prisma } = stubPrisma('5');
+    await expect(
+      new InventoryService(prisma).adjust(
+        adjust(StockMovementKind.ISSUE, 10),
+        user,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('names the product and batch so the error is actionable on the floor', async () => {
+    const { prisma } = stubPrisma('5');
+    await expect(
+      new InventoryService(prisma).adjust(
+        adjust(StockMovementKind.ISSUE, 10),
+        user,
+      ),
+    ).rejects.toThrow(/Only 5 of Deltamethrin 2\.5% left in batch B-001/);
+  });
+
+  it('allows issuing exactly what is left, emptying the batch', async () => {
+    const { prisma, updates } = stubPrisma('10');
+    await new InventoryService(prisma).adjust(
+      adjust(StockMovementKind.ISSUE, 10),
+      user,
+    );
+    // lessThan, not lessThanOrEqualTo — otherwise the last unit of every
+    // batch could never be issued.
+    expect(updates[0].data.quantity.increment.toString()).toBe('-10');
+  });
+
+  it('does not apply the guard to inbound movements', async () => {
+    // An empty batch can still receive a return.
+    const { prisma, updates } = stubPrisma('0');
+    await new InventoryService(prisma).adjust(
+      adjust(StockMovementKind.RETURN, 25),
+      user,
+    );
+    expect(updates[0].data.quantity.increment.toString()).toBe('25');
+  });
+
+  it('handles fractional quantities exactly', async () => {
+    const { prisma, updates } = stubPrisma('1');
+    await new InventoryService(prisma).adjust(
+      {
+        batchId: 'batch-1',
+        kind: StockMovementKind.ISSUE,
+        quantity: 0.3,
+      },
+      user,
+    );
+    expect(updates[0].data.quantity.increment.toString()).toBe('-0.3');
+  });
+
+  it('rejects an unknown batch rather than creating stock from nothing', async () => {
+    const { prisma } = stubPrisma();
+    (
+      prisma as unknown as { productBatch: { findUnique: () => unknown } }
+    ).productBatch.findUnique = () => Promise.resolve(null);
+
+    await expect(
+      new InventoryService(prisma).adjust(
+        adjust(StockMovementKind.ISSUE),
+        user,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
