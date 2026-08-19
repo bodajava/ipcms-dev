@@ -40,6 +40,27 @@ pnpm dev                  # http://localhost:3000
 Mailpit's inbox is at <http://localhost:8026> — every OTP email the app sends
 in development lands there and nothing leaves the machine.
 
+## Dev accounts
+
+Eight seeded accounts, one per role in the manual's §19 matrix, all on the
+password `ChangeMe123!` — `admin@`, `ops@`, `sales@`, `supervisor@`,
+`technician@`, `warehouse@`, `finance@`, `quality@` (all `@psases.dev`).
+
+Exercising the password-reset flow genuinely changes a password, so those
+accounts can drift from this list. To put them all back:
+
+```bash
+cd backend && npx tsx prisma/reset-dev-passwords.ts
+```
+
+`/auth/login` is rate limited to 10 attempts per minute per IP. Scripted
+testing trips it easily, and the symptom is a 429 that looks like a wrong
+password. Clear it with:
+
+```bash
+docker compose exec redis redis-cli --scan --pattern 'ratelimit:*' | xargs -r docker compose exec -T redis redis-cli DEL
+```
+
 ## File storage and email
 
 Both are configured entirely from env, so the same code runs locally and in
