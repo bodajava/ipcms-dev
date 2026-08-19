@@ -19,7 +19,8 @@
     "reports": "Reports",
     "projects": "Projects",
     "assets": "Assets",
-    "teams": "Teams"
+    "teams": "Teams",
+    "quality": "Quality & safety"
   },
   "theme": {
     "light": "Light",
@@ -150,7 +151,8 @@
     "ASSIGNED": "Assigned",
     "UNDER_MAINTENANCE": "Under maintenance",
     "RETIRED": "Retired",
-    "INACTIVE": "Inactive"
+    "INACTIVE": "Inactive",
+    "UNDER_INVESTIGATION": "Under investigation"
   },
   "severity": {
     "LOW": "Low",
@@ -869,6 +871,73 @@
       "complaints": "Complaint",
       "invoices": "Invoice",
       "products": "Product"
+    }
+  },
+  "incidentKind": {
+    "INJURY": "Injury",
+    "CHEMICAL_EXPOSURE": "Chemical exposure",
+    "SPILL": "Spill",
+    "VEHICLE": "Vehicle",
+    "EQUIPMENT_FAILURE": "Equipment failure",
+    "NEAR_MISS": "Near miss",
+    "OTHER": "Other"
+  },
+  "quality": {
+    "title": "Quality & safety",
+    "subtitle": "Incidents, near misses and the service checklists.",
+    "checklists": "Service checklists",
+    "critical": "Critical",
+    "closeAction": "Close",
+    "columns": {
+      "reference": "Ref",
+      "kind": "Type",
+      "description": "What happened",
+      "severity": "Severity",
+      "status": "Status",
+      "reportedBy": "Reported by",
+      "action": "Action",
+      "occurred": "Occurred"
+    },
+    "form": {
+      "trigger": "Report incident",
+      "title": "Report an incident",
+      "description": "Near misses count. They are the ones worth catching.",
+      "kind": "Type",
+      "severity": "Severity",
+      "occurredAt": "When it happened",
+      "site": "Site",
+      "sitePlaceholder": "Choose a site (optional)",
+      "location": "Where exactly",
+      "locationPlaceholder": "Loading bay, decanting bench…",
+      "descriptionLabel": "What happened",
+      "descriptionPlaceholder": "What happened, who was involved, what was done at the time.",
+      "kinds": {
+        "INJURY": "Injury",
+        "CHEMICAL_EXPOSURE": "Chemical exposure",
+        "SPILL": "Spill",
+        "VEHICLE": "Vehicle",
+        "EQUIPMENT_FAILURE": "Equipment failure",
+        "NEAR_MISS": "Near miss",
+        "OTHER": "Other"
+      },
+      "severities": {
+        "LOW": "Low",
+        "MEDIUM": "Medium",
+        "HIGH": "High",
+        "CRITICAL": "Critical"
+      },
+      "validation": {
+        "description": "Describe what happened in a sentence or more."
+      }
+    },
+    "close": {
+      "title": "Close incident",
+      "rootCause": "Root cause",
+      "rootCausePlaceholder": "Why it happened, not what happened.",
+      "correctiveAction": "Corrective action",
+      "correctiveActionPlaceholder": "What has changed so it does not happen again.",
+      "validation": "Record both the root cause and the corrective action.",
+      "submit": "Close incident"
     }
   }
 }

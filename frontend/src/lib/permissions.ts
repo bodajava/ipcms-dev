@@ -34,6 +34,16 @@ export const CAN = {
   manageProjects: [...MANAGEMENT] as Role[],
   manageAssets: [...MANAGEMENT, "WAREHOUSE"] as Role[],
   manageTeams: [...MANAGEMENT] as Role[],
+  // §15: anyone in the field can raise an incident — a register only the
+  // office can write to is a register that goes quiet.
+  reportIncident: [
+    ...MANAGEMENT,
+    "QUALITY_OFFICER",
+    "SUPERVISOR",
+    "TECHNICIAN",
+    "WAREHOUSE",
+  ] as Role[],
+  closeIncident: [...MANAGEMENT, "QUALITY_OFFICER", "SUPERVISOR"] as Role[],
 } as const;
 
 export function can(role: string | undefined, action: keyof typeof CAN): boolean {

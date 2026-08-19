@@ -794,6 +794,58 @@ export async function removeTeamMember(teamId: string, userId: string) {
   return res.json();
 }
 
+// --- quality and safety (§15) -----------------------------------------------
+
+export interface ChecklistTemplateRow {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  items: {
+    id: string;
+    order: number;
+    promptEn: string;
+    promptAr: string;
+    isCritical: boolean;
+  }[];
+}
+export const getChecklistTemplates = () =>
+  getJson<ChecklistTemplateRow[]>('/quality/checklist-templates');
+
+export interface IncidentRow {
+  id: string;
+  reference: string;
+  kind: string;
+  severity: string;
+  status: string;
+  occurredAt: string;
+  location: string | null;
+  description: string;
+  rootCause: string | null;
+  correctiveAction: string | null;
+  site: { id: string; name: string } | null;
+  involves: { id: string; fullName: string } | null;
+  reportedBy: { id: string; fullName: string };
+}
+export const getIncidents = (page = 1) =>
+  getJson<Paginated<IncidentRow>>(`/quality/incidents?page=${page}&pageSize=25`);
+
+export const createIncident = (input: {
+  kind: string;
+  occurredAt: string;
+  description: string;
+  severity?: string;
+  location?: string;
+  siteId?: string;
+}) => postJson<IncidentRow>('/quality/incidents', input);
+
+// Both are required by the server, which is the point: an incident register
+// that can be emptied without a cause records nothing.
+export const closeIncident = (
+  id: string,
+  input: { rootCause: string; correctiveAction: string },
+) => postJson<IncidentRow>(`/quality/incidents/${id}/close`, input);
+
 // --- global search ----------------------------------------------------------
 
 export interface SearchHit {

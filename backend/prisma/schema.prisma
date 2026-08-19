@@ -60,6 +60,9 @@ model User {
   assetsAssigned     Asset[]         @relation("AssetAssignee")
   complaintsAssigned Complaint[]     @relation("ComplaintAssignee")
   paymentsRecorded   Payment[]       @relation("PaymentRecordedBy")
+  checklistAnswers   WorkOrderChecklistAnswer[] @relation("ChecklistAnswerer")
+  incidentsReported  SafetyIncident[] @relation("IncidentReporter")
+  incidentsInvolving SafetyIncident[] @relation("IncidentInvolved")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -167,6 +170,7 @@ model Site {
   contracts   Contract[]
   visits      Visit[]
   complaints  Complaint[]
+  incidents   SafetyIncident[]
   projects    Project[]
 
   createdAt DateTime @default(now())
@@ -531,7 +535,8 @@ model WorkOrder {
   reviewedAt   DateTime?
   reviewNotes  String?
 
-  materials WorkOrderMaterial[]
+  materials       WorkOrderMaterial[]
+  checklistAnswers WorkOrderChecklistAnswer[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -870,4 +875,123 @@ model Project {
 
   @@index([customerId])
   @@index([status])
+}
+
+// ---------------------------------------------------------------------------
+// Quality and safety (manual §15 الجودة والسلامة)
+// ---------------------------------------------------------------------------
+
+// A named checklist the supervisor or quality officer works through when
+// reviewing a job. Templates are versioned by being deactivated rather than
+// edited: answers already recorded must keep meaning what they meant when
+// they were given.
+model ChecklistTemplate {
+  id       String  @id @default(uuid())
+  code     String  @unique
+  nameEn   String
+  nameAr   String
+  isActive Boolean @default(true)
+
+  items   ChecklistItem[]
+  answers WorkOrderChecklistAnswer[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ChecklistItem {
+  id         String            @id @default(uuid())
+  template   ChecklistTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  templateId String
+  order      Int
+  promptEn   String
+  promptAr   String
+  // A failed critical item is what stops a job being signed off; an ordinary
+  // one is recorded and moved past.
+  isCritical Boolean           @default(false)
+
+  answers WorkOrderChecklistAnswer[]
+
+  @@unique([templateId, order])
+  @@index([templateId])
+}
+
+enum ChecklistResult {
+  PASS
+  FAIL
+  NOT_APPLICABLE
+}
+
+model WorkOrderChecklistAnswer {
+  id          String            @id @default(uuid())
+  workOrder   WorkOrder         @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  workOrderId String
+  template    ChecklistTemplate @relation(fields: [templateId], references: [id])
+  templateId  String
+  item        ChecklistItem     @relation(fields: [itemId], references: [id])
+  itemId      String
+  result      ChecklistResult
+  note        String?
+
+  answeredBy   User     @relation("ChecklistAnswerer", fields: [answeredById], references: [id])
+  answeredById String
+  answeredAt   DateTime @default(now())
+
+  // One answer per item per work order; re-answering updates rather than
+  // appending a second, contradictory record.
+  @@unique([workOrderId, itemId])
+  @@index([workOrderId])
+}
+
+enum IncidentKind {
+  INJURY
+  CHEMICAL_EXPOSURE
+  SPILL
+  VEHICLE
+  EQUIPMENT_FAILURE
+  NEAR_MISS
+  OTHER
+}
+
+enum IncidentStatus {
+  OPEN
+  UNDER_INVESTIGATION
+  CLOSED
+}
+
+// §15: incidents and safety observations. Deliberately not tied to a work
+// order — a spill in the warehouse or a vehicle accident between sites is
+// still an incident, and forcing a job onto it would lose those.
+model SafetyIncident {
+  id        String         @id @default(uuid())
+  reference String         @unique
+  kind      IncidentKind
+  severity  SeverityLevel  @default(MEDIUM)
+  status    IncidentStatus @default(OPEN)
+
+  occurredAt  DateTime
+  location    String?
+  description String
+
+  site   Site?   @relation(fields: [siteId], references: [id])
+  siteId String?
+
+  // Who was involved, and who is looking into it. Both optional: an
+  // observation may name nobody.
+  involves     User?  @relation("IncidentInvolved", fields: [involvesId], references: [id])
+  involvesId   String?
+  reportedBy   User   @relation("IncidentReporter", fields: [reportedById], references: [id])
+  reportedById String
+
+  // §14 makes the same demand of complaints: closing without a cause and an
+  // action is what makes a register worthless.
+  rootCause        String?
+  correctiveAction String?
+  closedAt         DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([occurredAt])
 }

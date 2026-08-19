@@ -3,6 +3,7 @@
 import {
   BarChart3,
   Bug,
+  ShieldCheck,
   Briefcase,
   Truck,
   UsersRound,
@@ -35,6 +36,7 @@ const items = [
   { key: "assets", href: "/assets", icon: Truck },
   { key: "teams", href: "/teams", icon: UsersRound },
   { key: "complaints", href: "/complaints", icon: MessageCircleWarning },
+  { key: "quality", href: "/quality", icon: ShieldCheck },
   { key: "invoices", href: "/invoices", icon: Receipt },
   { key: "reports", href: "/reports", icon: BarChart3 },
 ] as const;

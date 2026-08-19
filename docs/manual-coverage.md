@@ -23,10 +23,10 @@ when the flow they describe is possible in the app, not by a screen of their own
 | 12 | إدارة المعدات والسيارات | **complete** | Custody, status, service dates. |
 | 13 | الموظفون والفنيون والفرق | **partial** | Teams, membership and assignment exist. **Training, certificates and employee documents do not.** |
 | 14 | الشكاوى وإعادة المعالجة | **partial** | Full complaint loop with mandatory root cause. **Re-treatment is not recorded as its own linked job with a cost.** |
-| 15 | الجودة والسلامة | **partial** | Supervisor review exists. **Service checklists, PPE tracking, incidents and training do not.** |
+| 15 | الجودة والسلامة | **partial** | Supervisor review, service checklists (answered per work order, critical items gate sign-off) and the incident register. **PPE custody and training records do not exist.** |
 | 16 | الفواتير والتحصيل | **complete** | Invoices, lines, tax, payments, outstanding and overdue. |
 | 17 | التقارير | **partial** | 8 of 15 — see below. |
-| 18 | لوحة الإدارة اليومية | **partial** | 10 of 11 tiles. **"الفنيون والفرق في العمل" is missing.** |
+| 18 | لوحة الإدارة اليومية | **complete** | All 11 tiles. |
 | 19 | الصلاحيات | **complete** | All 8 roles, enforced server-side and mirrored in the UI. |
 | 20 | السيناريو الكامل | **narrative** | The whole chain is walkable in the app. |
 | 21 | القيمة الإدارية | **narrative** | Consumption is tied to real work; site history is complete. |
@@ -59,11 +59,9 @@ when the flow they describe is possible in the app, not by a screen of their own
    and revenue-vs-expenses reports cannot be built, only faked. This is the single
    largest gap and it is a data-model decision, not a screen.
 2. **Quality and safety (§15)** — checklists, PPE, incidents, training records.
-3. **Employee records (§13)** — training, certificates, documents.
-4. **Seven §17 reports**, listed above.
-5. **Re-treatment (§14)** as a first-class linked job with its own cost.
-6. **IPM plan typing (§6)** — the six intervention categories as a structured plan.
-7. **One dashboard tile (§18)** — technicians and teams currently working.
+3. **Seven §17 reports**, listed above.
+4. **Re-treatment (§14)** as a first-class linked job with its own cost.
+5. **IPM plan typing (§6)** — the six intervention categories as a structured plan.
 
 None of these are blocked by anything. Items 1 and 5 need a decision from the owner
 about how cost is captured before they can be built.

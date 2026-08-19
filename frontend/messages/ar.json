@@ -19,7 +19,8 @@
     "reports": "التقارير",
     "projects": "المشاريع",
     "assets": "المعدات والسيارات",
-    "teams": "الفرق"
+    "teams": "الفرق",
+    "quality": "الجودة والسلامة"
   },
   "theme": {
     "light": "فاتح",
@@ -150,7 +151,8 @@
     "ASSIGNED": "في العهدة",
     "UNDER_MAINTENANCE": "تحت الصيانة",
     "RETIRED": "خارج الخدمة",
-    "INACTIVE": "غير نشط"
+    "INACTIVE": "غير نشط",
+    "UNDER_INVESTIGATION": "تحت التحقيق"
   },
   "severity": {
     "LOW": "منخفض",
@@ -869,6 +871,73 @@
       "complaints": "شكوى",
       "invoices": "فاتورة",
       "products": "منتج"
+    }
+  },
+  "incidentKind": {
+    "INJURY": "إصابة",
+    "CHEMICAL_EXPOSURE": "تعرض كيميائي",
+    "SPILL": "انسكاب",
+    "VEHICLE": "حادث سيارة",
+    "EQUIPMENT_FAILURE": "عطل معدات",
+    "NEAR_MISS": "حادث وشيك",
+    "OTHER": "أخرى"
+  },
+  "quality": {
+    "title": "الجودة والسلامة",
+    "subtitle": "الحوادث والحوادث الوشيكة وقوائم فحص الخدمة.",
+    "checklists": "قوائم فحص الخدمة",
+    "critical": "حرج",
+    "closeAction": "إغلاق",
+    "columns": {
+      "reference": "المرجع",
+      "kind": "النوع",
+      "description": "ما حدث",
+      "severity": "الخطورة",
+      "status": "الحالة",
+      "reportedBy": "المُبلِّغ",
+      "action": "إجراء",
+      "occurred": "تاريخ الحدوث"
+    },
+    "form": {
+      "trigger": "تسجيل حادث",
+      "title": "تسجيل حادث",
+      "description": "الحوادث الوشيكة تُسجَّل أيضًا — وهي الأهم في الرصد.",
+      "kind": "النوع",
+      "severity": "الخطورة",
+      "occurredAt": "تاريخ الحدوث",
+      "site": "الموقع",
+      "sitePlaceholder": "اختر الموقع (اختياري)",
+      "location": "المكان بالتحديد",
+      "locationPlaceholder": "منطقة التحميل، منضدة التعبئة…",
+      "descriptionLabel": "ما حدث",
+      "descriptionPlaceholder": "ما حدث، ومن كان موجودًا، وما تم عمله وقتها.",
+      "kinds": {
+        "INJURY": "إصابة",
+        "CHEMICAL_EXPOSURE": "تعرض كيميائي",
+        "SPILL": "انسكاب",
+        "VEHICLE": "حادث سيارة",
+        "EQUIPMENT_FAILURE": "عطل معدات",
+        "NEAR_MISS": "حادث وشيك",
+        "OTHER": "أخرى"
+      },
+      "severities": {
+        "LOW": "منخفضة",
+        "MEDIUM": "متوسطة",
+        "HIGH": "عالية",
+        "CRITICAL": "حرجة"
+      },
+      "validation": {
+        "description": "اكتب وصفًا لما حدث في جملة على الأقل."
+      }
+    },
+    "close": {
+      "title": "إغلاق الحادث",
+      "rootCause": "السبب الجذري",
+      "rootCausePlaceholder": "لماذا حدث، وليس ماذا حدث.",
+      "correctiveAction": "الإجراء التصحيحي",
+      "correctiveActionPlaceholder": "ما الذي تغيّر حتى لا يتكرر.",
+      "validation": "سجّل السبب الجذري والإجراء التصحيحي معًا.",
+      "submit": "إغلاق الحادث"
     }
   }
 }

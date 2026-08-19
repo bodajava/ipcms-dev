@@ -39,6 +39,10 @@ async function main() {
   await prisma.payment.deleteMany();
   await prisma.invoiceLine.deleteMany();
   await prisma.invoice.deleteMany();
+  await prisma.workOrderChecklistAnswer.deleteMany();
+  await prisma.checklistItem.deleteMany();
+  await prisma.checklistTemplate.deleteMany();
+  await prisma.safetyIncident.deleteMany();
   await prisma.workOrderMaterial.deleteMany();
   await prisma.workOrder.deleteMany();
   await prisma.visit.deleteMany();
@@ -465,6 +469,75 @@ async function main() {
       // this complaint resolved five days before it was raised.
       createdAt: daysFromNow(-12),
       resolvedAt: daysFromNow(-5),
+    },
+  });
+
+
+  console.log('Checklists and safety…');
+  // Two checklists rather than one: what a supervisor checks after a food
+  // premises treatment is not what they check after a rodent programme.
+  await prisma.checklistTemplate.create({
+    data: {
+      code: 'CHK-FOOD',
+      nameEn: 'Food premises service check',
+      nameAr: 'فحص خدمة المنشآت الغذائية',
+      items: {
+        create: [
+          { order: 1, promptEn: 'Food surfaces covered or cleared before treatment', promptAr: 'تغطية أو إخلاء أسطح الطعام قبل المعالجة', isCritical: true },
+          { order: 2, promptEn: 'Bait stations secured and labelled', promptAr: 'تأمين محطات الطعم ووضع بطاقات عليها', isCritical: true },
+          { order: 3, promptEn: 'Ventilation restarted after the treatment window', promptAr: 'إعادة تشغيل التهوية بعد فترة المعالجة' },
+          { order: 4, promptEn: 'Customer briefed on re-entry time', promptAr: 'إبلاغ العميل بموعد العودة للمكان', isCritical: true },
+          { order: 5, promptEn: 'Empty containers removed from site', promptAr: 'إخراج العبوات الفارغة من الموقع' },
+        ],
+      },
+    },
+  });
+
+  await prisma.checklistTemplate.create({
+    data: {
+      code: 'CHK-RODENT',
+      nameEn: 'Rodent programme check',
+      nameAr: 'فحص برنامج مكافحة القوارض',
+      items: {
+        create: [
+          { order: 1, promptEn: 'All stations on the plan located and inspected', promptAr: 'الوصول لكل المحطات في الخطة وفحصها', isCritical: true },
+          { order: 2, promptEn: 'Consumption recorded per station', promptAr: 'تسجيل الاستهلاك لكل محطة' },
+          { order: 3, promptEn: 'Entry points noted and reported to the customer', promptAr: 'رصد نقاط الدخول وإبلاغ العميل' },
+          { order: 4, promptEn: 'Dead rodents removed and disposed of', promptAr: 'إزالة القوارض النافقة والتخلص منها', isCritical: true },
+        ],
+      },
+    },
+  });
+
+  await prisma.safetyIncident.create({
+    data: {
+      reference: 'INC-2026-000001',
+      kind: 'SPILL',
+      severity: 'MEDIUM',
+      status: 'CLOSED',
+      occurredAt: daysFromNow(-20),
+      location: 'Main warehouse, decanting bench',
+      description: 'Around 200ml of concentrate spilled while decanting into a service container.',
+      rootCause: 'Decanting was done without the funnel, which was in the other van.',
+      correctiveAction: 'A funnel is now part of the standing van kit and is checked at load-out.',
+      closedAt: daysFromNow(-16),
+      reportedById: warehouseUser.id,
+      involvesId: technician.id,
+      createdAt: daysFromNow(-20),
+    },
+  });
+
+  await prisma.safetyIncident.create({
+    data: {
+      reference: 'INC-2026-000002',
+      kind: 'NEAR_MISS',
+      severity: 'LOW',
+      status: 'OPEN',
+      occurredAt: daysFromNow(-3),
+      location: 'Delta Foods — Plant 2, loading bay',
+      description: 'Forklift crossed the treatment area while it was still cordoned off. Nobody was hurt.',
+      reportedById: technician.id,
+      createdAt: daysFromNow(-3),
     },
   });
 

@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
+// Each member is the Prisma delegate name, because next() indexes the
+// client with it directly — 'incident' would compile and then fail at
+// runtime, because the model is SafetyIncident.
 type Counted =
   | 'inspection'
   | 'quote'
@@ -10,7 +13,8 @@ type Counted =
   | 'complaint'
   | 'invoice'
   | 'customer'
-  | 'project';
+  | 'project'
+  | 'safetyIncident';
 
 const PREFIX: Record<Counted, string> = {
   inspection: 'INS',
@@ -20,6 +24,7 @@ const PREFIX: Record<Counted, string> = {
   workOrder: 'WO',
   complaint: 'CMP',
   project: 'PRJ',
+  safetyIncident: 'INC',
   invoice: 'INV',
   customer: 'CUS',
 };

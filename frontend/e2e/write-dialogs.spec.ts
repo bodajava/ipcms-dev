@@ -200,4 +200,26 @@ test.describe("write dialogs actually submit", () => {
     expect((await write).status()).toBeLessThan(400);
     await expect(dialog).toBeHidden();
   });
+
+  test("reporting a safety incident saves it", async () => {
+    await openApp(page, "/en/quality");
+    await page.getByRole("button", { name: "Report incident" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+
+    // Kind and severity default sensibly; only the description is required.
+    await dialog
+      .getByRole("textbox")
+      .last()
+      .fill("E2E: cordon tape came loose during the treatment window.");
+
+    const write = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/quality/incidents") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    expect((await write).status()).toBeLessThan(400);
+    await expect(dialog).toBeHidden();
+  });
 });
