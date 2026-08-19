@@ -793,6 +793,19 @@ export async function removeTeamMember(teamId: string, userId: string) {
   return res.json();
 }
 
+// --- global search ----------------------------------------------------------
+
+export interface SearchHit {
+  group: string;
+  id: string;
+  label: string;
+  detail: string | null;
+}
+// The server returns only what the caller's role may open, so the palette
+// does not filter results itself.
+export const search = (q: string) =>
+  getJson<SearchHit[]>(`/search?q=${encodeURIComponent(q)}`);
+
 export interface EchoRequestPayload {
   fullName: string;
   phone: string;

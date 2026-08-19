@@ -853,5 +853,21 @@
       "memberPlaceholder": "اختر الشخص",
       "noneAvailable": "كل المتاحين أعضاء في هذا الفريق بالفعل."
     }
+  },
+  "search": {
+    "open": "بحث",
+    "title": "بحث",
+    "placeholder": "ابحث أو انتقل إلى…",
+    "hint": "اكتب حرفين على الأقل للبحث في السجلات.",
+    "empty": "لا نتائج لـ «{term}».",
+    "groups": {
+      "goTo": "انتقال",
+      "customers": "عميل",
+      "sites": "موقع",
+      "workOrders": "أمر عمل",
+      "complaints": "شكوى",
+      "invoices": "فاتورة",
+      "products": "منتج"
+    }
   }
 }

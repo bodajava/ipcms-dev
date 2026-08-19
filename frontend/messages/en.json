@@ -853,5 +853,21 @@
       "memberPlaceholder": "Choose a person",
       "noneAvailable": "Everyone available is already on this team."
     }
+  },
+  "search": {
+    "open": "Search",
+    "title": "Search",
+    "placeholder": "Search or jump to…",
+    "hint": "Type at least two characters to search records.",
+    "empty": "Nothing matches “{term}”.",
+    "groups": {
+      "goTo": "Go to",
+      "customers": "Customer",
+      "sites": "Site",
+      "workOrders": "Work order",
+      "complaints": "Complaint",
+      "invoices": "Invoice",
+      "products": "Product"
+    }
   }
 }

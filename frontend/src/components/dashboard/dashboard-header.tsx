@@ -1,3 +1,4 @@
+import { CommandPalette } from "@/components/dashboard/command-palette";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/auth/user-menu";
@@ -18,6 +19,7 @@ export function DashboardHeader({
         )}
       </div>
       <div className="flex shrink-0 items-center gap-2">
+        <CommandPalette />
         <LocaleSwitcher />
         <ThemeToggle />
         <UserMenu />

@@ -49,16 +49,29 @@ export function LoginForm({ onSuccess }: { onSuccess: (role: string) => void }) 
   };
 
   return (
-    <Card className="w-full max-w-sm">
-      <form onSubmit={handleSubmit((values) => mutation.mutate(values))}>
-        <CardHeader>
-          <span className="mb-2 flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Bug className="size-5" />
+    // The sign-in card is the front door and gets more room than the cards
+    // inside the app, which are dense by design.
+    <Card className="w-full max-w-sm [--card-spacing:--spacing(6)]">
+      {/* Card lays its children out as a flex column, but the form sits
+          between them — so the form has to carry that layout or the header
+          and content end up flush against each other. */}
+      <form
+        className="flex flex-col gap-(--card-spacing)"
+        onSubmit={handleSubmit((values) => mutation.mutate(values))}
+      >
+        <CardHeader className="gap-0">
+          {/* Mark and product name read as one lockup rather than an icon
+              floating above a heading. */}
+          <span className="mb-5 inline-flex items-center gap-2.5">
+            <span className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
+              <Bug className="size-5" />
+            </span>
+            <span className="text-sm font-medium tracking-tight">
+              {tApp("name")}
+            </span>
           </span>
-          <CardTitle>{t("title")}</CardTitle>
-          <CardDescription>
-            {tApp("name")} — {t("subtitle")}
-          </CardDescription>
+          <CardTitle className="text-xl tracking-tight">{t("title")}</CardTitle>
+          <CardDescription className="mt-1.5">{t("subtitle")}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
           <div className="grid gap-1.5">

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { LoginForm } from "@/components/auth/login-form";
+import { StationPlate } from "@/components/auth/station-plate";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useRouter } from "@/i18n/navigation";
@@ -20,13 +21,28 @@ export default function LoginPage() {
   }, [isLoading, user, router]);
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <div className="flex justify-end gap-2 p-4">
+    <div className="relative flex min-h-dvh flex-col overflow-hidden">
+      {/* The plan sits behind everything, bled off the trailing edge so it
+          reads as a fragment of a much larger drawing. Logical inset-inline
+          keeps it on the correct side when the page flips to RTL. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 end-0 hidden w-[58%] items-center justify-center text-foreground/70 lg:flex"
+      >
+        <div className="h-[min(78vh,640px)] w-full max-w-3xl opacity-[0.55] dark:opacity-40">
+          <StationPlate />
+        </div>
+      </div>
+
+      <div className="relative z-10 flex justify-end gap-2 p-4">
         <LocaleSwitcher />
         <ThemeToggle />
       </div>
-      <div className="flex flex-1 items-center justify-center p-6">
-        <LoginForm onSuccess={(role) => router.replace(landingPathFor(role))} />
+
+      <div className="relative z-10 flex flex-1 items-center justify-center p-6 lg:justify-start lg:ps-[8vw]">
+        <div className="w-full max-w-sm rise-in">
+          <LoginForm onSuccess={(role) => router.replace(landingPathFor(role))} />
+        </div>
       </div>
     </div>
   );

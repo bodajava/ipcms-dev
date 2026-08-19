@@ -161,3 +161,87 @@
     --font-sans: var(--font-arabic);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Motion
+   ---------------------------------------------------------------------------
+   One orchestrated moment on the sign-in screen, and a short settle for
+   content that has just arrived. Everything here is opt-in via a class, so no
+   element animates unless it asks to.
+
+   Every rule below is inside the reduced-motion guard. The fallback is not
+   "no animation" but "the finished state", which matters for the station
+   plate: its parts start invisible, so without this they would stay that way.
+   --------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The route is walked, not revealed: the line draws, then each station
+     checks in behind it. */
+  .station-plate .plate-outline {
+    stroke-dasharray: 1400;
+    stroke-dashoffset: 1400;
+    animation: plate-draw 1.6s ease-out 0.1s forwards;
+  }
+
+  .station-plate .route-line {
+    stroke-dasharray: 1200;
+    stroke-dashoffset: 1200;
+    animation: plate-draw 2.2s ease-in-out 0.5s forwards;
+  }
+
+  .station-plate .station {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    /* --i is the station's place on the route, so they land in walking order. */
+    animation: station-check-in 0.5s cubic-bezier(0.2, 0.8, 0.3, 1)
+      calc(0.85s + var(--i) * 0.16s) forwards;
+  }
+
+  /* Content that has just resolved. Short, once, no loop. */
+  .rise-in {
+    animation: rise-in 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+
+  .stagger > * {
+    animation: rise-in 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+  .stagger > *:nth-child(1)  { animation-delay: 0.02s; }
+  .stagger > *:nth-child(2)  { animation-delay: 0.06s; }
+  .stagger > *:nth-child(3)  { animation-delay: 0.10s; }
+  .stagger > *:nth-child(4)  { animation-delay: 0.14s; }
+  .stagger > *:nth-child(5)  { animation-delay: 0.18s; }
+  .stagger > *:nth-child(6)  { animation-delay: 0.22s; }
+  .stagger > *:nth-child(7)  { animation-delay: 0.26s; }
+  .stagger > *:nth-child(8)  { animation-delay: 0.30s; }
+  .stagger > *:nth-child(n + 9) { animation-delay: 0.34s; }
+}
+
+@keyframes plate-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes station-check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    /* Small: this is a settle, not an entrance. */
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
