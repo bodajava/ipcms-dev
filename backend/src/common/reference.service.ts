@@ -9,7 +9,8 @@ type Counted =
   | 'workOrder'
   | 'complaint'
   | 'invoice'
-  | 'customer';
+  | 'customer'
+  | 'project';
 
 const PREFIX: Record<Counted, string> = {
   inspection: 'INS',

@@ -76,7 +76,9 @@ export class AssetsService {
             OR: [
               { name: { contains: dto.q, mode: 'insensitive' as const } },
               { code: { contains: dto.q, mode: 'insensitive' as const } },
-              { plateNumber: { contains: dto.q, mode: 'insensitive' as const } },
+              {
+                plateNumber: { contains: dto.q, mode: 'insensitive' as const },
+              },
             ],
           }
         : {}),
@@ -145,7 +147,7 @@ export class AssetsService {
       where: { id },
       data: {
         assignedToId: dto.assignedToId ?? null,
-        status: dto.assignedToId ? AssetStatus.IN_USE : AssetStatus.AVAILABLE,
+        status: dto.assignedToId ? AssetStatus.ASSIGNED : AssetStatus.AVAILABLE,
       },
       include: { assignedTo: { select: { id: true, fullName: true } } },
     });
@@ -221,7 +223,9 @@ export class AssetsController {
 
   @Roles(...WRITE)
   @Post(':id/assign')
-  @ApiOperation({ summary: 'Hand the asset to someone, or return it to the pool' })
+  @ApiOperation({
+    summary: 'Hand the asset to someone, or return it to the pool',
+  })
   assign(@Param('id') id: string, @Body() dto: AssignAssetDto) {
     return this.service.assign(id, dto);
   }

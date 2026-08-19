@@ -18,7 +18,13 @@ import {
   ApiPropertyOptional,
   ApiTags,
 } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MinLength,
+} from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleName } from '../../generated/prisma/enums';
@@ -117,7 +123,8 @@ export class TeamsService {
     const existing = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId: dto.userId } },
     });
-    if (existing) throw new BadRequestException('Already a member of this team');
+    if (existing)
+      throw new BadRequestException('Already a member of this team');
 
     return this.prisma.teamMember.create({
       data: { teamId, userId: dto.userId },

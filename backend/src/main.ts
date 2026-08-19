@@ -4,7 +4,9 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { join } from 'path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { HttpAdapterHost } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { ErrorReportingFilter } from './common/error-reporting';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -44,6 +46,15 @@ async function bootstrap() {
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document);
+
+  // Reports 5xx faults; a 4xx is the caller's problem and is left alone.
+  app.useGlobalFilters(
+    new ErrorReportingFilter(app.get(HttpAdapterHost).httpAdapter),
+  );
+
+  // Lets Postgres/Redis connections close before the process exits, so an
+  // in-flight request is not cut mid-transaction on a rolling deploy.
+  app.enableShutdownHooks();
 
   await app.listen(process.env.PORT ?? 4000);
 }

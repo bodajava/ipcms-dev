@@ -151,7 +151,10 @@ export class ProjectsController {
 
   @Roles(...READ)
   @Get()
-  findAll(@Query() dto: PaginationDto, @Query('status') status?: ProjectStatus) {
+  findAll(
+    @Query() dto: PaginationDto,
+    @Query('status') status?: ProjectStatus,
+  ) {
     return this.service.findAll(dto, status);
   }
 
