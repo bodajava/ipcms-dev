@@ -1,4 +1,13 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CustomersService } from './customers.service';
 import { CreateCustomerDto, UpdateCustomerDto } from './customers.dto';
@@ -16,7 +25,11 @@ const READ_ROLES = [
   RoleName.FINANCE,
   RoleName.QUALITY_OFFICER,
 ];
-const WRITE_ROLES = [RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.SALES];
+const WRITE_ROLES = [
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.SALES,
+];
 
 @ApiTags('customers')
 @ApiBearerAuth()

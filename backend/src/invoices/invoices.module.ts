@@ -1,7 +1,35 @@
-import { BadRequestException, Body, Controller, Get, Injectable, Module, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Injectable,
+  Module,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiProperty,
+  ApiPropertyOptional,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsArray, IsDateString, IsEnum, IsNumber, IsOptional, IsString, IsUUID, Min, ValidateNested } from 'class-validator';
+import {
+  IsArray,
+  IsDateString,
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
@@ -9,28 +37,46 @@ import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
-import { InvoiceStatus, PaymentMethod, RoleName } from '../../generated/prisma/enums';
+import {
+  InvoiceStatus,
+  PaymentMethod,
+  RoleName,
+} from '../../generated/prisma/enums';
 
 export class InvoiceLineDto {
   @ApiProperty() @IsString() description: string;
   @ApiProperty() @Type(() => Number) @IsNumber() @Min(0) unitPrice: number;
-  @ApiPropertyOptional() @Type(() => Number) @IsNumber() @Min(0) @IsOptional() quantity?: number;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  quantity?: number;
 }
 
 export class CreateInvoiceDto {
   @ApiProperty() @IsUUID() customerId: string;
   @ApiProperty() @IsDateString() dueDate: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() contractId?: string;
-  @ApiPropertyOptional() @Type(() => Number) @IsNumber() @Min(0) @IsOptional() taxRate?: number;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  taxRate?: number;
 
   @ApiProperty({ type: [InvoiceLineDto] })
-  @IsArray() @ValidateNested({ each: true }) @Type(() => InvoiceLineDto)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => InvoiceLineDto)
   lines: InvoiceLineDto[];
 }
 
 export class RecordPaymentDto {
   @ApiProperty() @Type(() => Number) @IsNumber() @Min(0.01) amount: number;
-  @ApiProperty({ enum: PaymentMethod }) @IsEnum(PaymentMethod) method: PaymentMethod;
+  @ApiProperty({ enum: PaymentMethod })
+  @IsEnum(PaymentMethod)
+  method: PaymentMethod;
   @ApiPropertyOptional() @IsString() @IsOptional() reference?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
 }
@@ -42,13 +88,28 @@ export class InvoicesService {
     private readonly reference: ReferenceService,
   ) {}
 
-  async findAll(dto: PaginationDto, status?: InvoiceStatus, overdueOnly?: boolean) {
+  async findAll(
+    dto: PaginationDto,
+    status?: InvoiceStatus,
+    overdueOnly?: boolean,
+  ) {
     const where = {
       ...(status ? { status } : {}),
+      // OVERDUE has to be in this list. It is the status markOverdue() sets,
+      // so leaving it out made an invoice disappear from the overdue report
+      // the moment it was correctly flagged as overdue — while the dashboard,
+      // which computes from due date alone, still counted it. The two screens
+      // disagreed about the same invoice.
       ...(overdueOnly
         ? {
             dueDate: { lt: new Date() },
-            status: { in: [InvoiceStatus.ISSUED, InvoiceStatus.PARTIALLY_PAID] },
+            status: {
+              in: [
+                InvoiceStatus.ISSUED,
+                InvoiceStatus.PARTIALLY_PAID,
+                InvoiceStatus.OVERDUE,
+              ],
+            },
           }
         : {}),
     };
@@ -83,7 +144,8 @@ export class InvoicesService {
   }
 
   async create(dto: CreateInvoiceDto) {
-    if (!dto.lines.length) throw new BadRequestException('An invoice needs at least one line');
+    if (!dto.lines.length)
+      throw new BadRequestException('An invoice needs at least one line');
     const taxRate = new Prisma.Decimal(dto.taxRate ?? 0);
 
     const lines = dto.lines.map((l) => {
@@ -96,7 +158,10 @@ export class InvoicesService {
         lineTotal: quantity.mul(unitPrice),
       };
     });
-    const subtotal = lines.reduce((sum, l) => sum.add(l.lineTotal), new Prisma.Decimal(0));
+    const subtotal = lines.reduce(
+      (sum, l) => sum.add(l.lineTotal),
+      new Prisma.Decimal(0),
+    );
     const taxTotal = subtotal.mul(taxRate).div(100);
 
     return this.reference.withReference('invoice', (reference) =>
@@ -120,7 +185,9 @@ export class InvoicesService {
   async issue(id: string) {
     const invoice = await this.findOne(id);
     if (invoice.status !== InvoiceStatus.DRAFT) {
-      throw new BadRequestException(`Only a draft invoice can be issued (this one is ${invoice.status})`);
+      throw new BadRequestException(
+        `Only a draft invoice can be issued (this one is ${invoice.status})`,
+      );
     }
     return this.prisma.invoice.update({
       where: { id },
@@ -136,14 +203,16 @@ export class InvoicesService {
       throw new BadRequestException('This invoice was cancelled');
     }
     if (invoice.status === InvoiceStatus.DRAFT) {
-      throw new BadRequestException('Issue the invoice before recording payment against it');
+      throw new BadRequestException(
+        'Issue the invoice before recording payment against it',
+      );
     }
 
     const amount = new Prisma.Decimal(dto.amount);
     const outstanding = invoice.total.sub(invoice.amountPaid);
     if (amount.greaterThan(outstanding)) {
       throw new BadRequestException(
-        `That is more than the ${outstanding} still outstanding on this invoice`,
+        `That is more than the ${outstanding.toString()} still outstanding on this invoice`,
       );
     }
 
@@ -226,7 +295,9 @@ export class InvoicesController {
 
   @Roles(...FINANCE)
   @Post(':id/payments')
-  @ApiOperation({ summary: 'Record a payment; invoice status follows the balance' })
+  @ApiOperation({
+    summary: 'Record a payment; invoice status follows the balance',
+  })
   recordPayment(
     @Param('id') id: string,
     @Body() dto: RecordPaymentDto,

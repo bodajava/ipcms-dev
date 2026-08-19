@@ -14,7 +14,9 @@
     "inventory": "Inventory",
     "complaints": "Complaints",
     "invoices": "Invoices",
-    "myDay": "My day"
+    "myDay": "My day",
+    "quotes": "Quotes",
+    "reports": "Reports"
   },
   "theme": {
     "light": "Light",
@@ -428,7 +430,131 @@
         "quantity": "Enter a quantity greater than zero for each material.",
         "notEnough": "Only {available} left of {product}.",
         "generic": "Could not submit. Please try again."
-      }
+      },
+      "photos": "Photos"
+    },
+    "photos": {
+      "add": "Add photos",
+      "remove": "Remove photo",
+      "count": "{count} of {max} photos",
+      "failed": "Upload failed.",
+      "tooMany": "Only {max} photos can be attached."
     }
+  },
+  "reports": {
+    "title": "Reports",
+    "subtitle": "Operating and financial performance.",
+    "window": "Window:",
+    "lastDays": "Last {days} days",
+    "forbidden": "Your role does not have access to this report.",
+    "error": "Could not load this report.",
+    "empty": "Nothing to report.",
+    "revenue": {
+      "title": "Revenue and collection",
+      "invoiced": "Invoiced (EGP)",
+      "collected": "Collected (EGP)",
+      "collectionRate": "Collection rate",
+      "invoiceCount": "Invoices",
+      "completedVisits": "Completed visits"
+    },
+    "technicians": {
+      "title": "Technician performance",
+      "technician": "Technician",
+      "assigned": "Assigned",
+      "completed": "Completed",
+      "rate": "Completion",
+      "empty": "No visits assigned in this window."
+    },
+    "expiring": {
+      "title": "Contracts expiring soon",
+      "customer": "Customer",
+      "reference": "Ref",
+      "endsIn": "Ends",
+      "days": "{days} days",
+      "empty": "No contracts expiring in the next 60 days."
+    },
+    "overdue": {
+      "title": "Overdue receivables",
+      "customer": "Customer",
+      "status": "Status",
+      "outstanding": "Outstanding (EGP)",
+      "total": "Total outstanding",
+      "empty": "Nothing overdue."
+    },
+    "stock": {
+      "title": "Stock attention",
+      "lowStock": "Below reorder level",
+      "expiring": "Expiring soon",
+      "empty": "Stock levels are healthy."
+    }
+  },
+  "quotes": {
+    "title": "Quotes",
+    "subtitle": "Priced proposals and their conversion to contracts.",
+    "accept": {
+      "title": "Accept quote",
+      "description": "{reference} for {customer}",
+      "autoSchedule": "Generate the visit schedule from the contract frequency",
+      "doneTitle": "Contract created",
+      "doneBody": "Contract {reference} is now active.",
+      "doneVisits": "{count} visits were scheduled.",
+      "doneNoSchedule": "The visit schedule could not be generated automatically — generate it from the contract.",
+      "fields": {
+        "site": "Site",
+        "frequency": "Frequency",
+        "startDate": "Start date",
+        "endDate": "End date",
+        "scope": "Scope"
+      },
+      "placeholders": {
+        "site": "Choose a site"
+      },
+      "validation": {
+        "site": "Choose a site.",
+        "dates": "Pick a start and end date.",
+        "order": "The end date must be after the start date."
+      },
+      "done": "Done"
+    },
+    "columns": {
+      "reference": "Ref",
+      "customer": "Customer",
+      "status": "Status",
+      "subtotal": "Subtotal",
+      "tax": "Tax",
+      "total": "Total (EGP)",
+      "action": "Action"
+    },
+    "form": {
+      "trigger": "New quote",
+      "title": "New quote",
+      "description": "Totals are calculated from the lines below.",
+      "addLine": "Add line",
+      "removeLine": "Remove line",
+      "subtotal": "Subtotal",
+      "tax": "Tax",
+      "total": "Total",
+      "fields": {
+        "customer": "Customer",
+        "lines": "Service lines",
+        "quantity": "Qty",
+        "unitPrice": "Unit price",
+        "lineTotal": "Line total",
+        "taxRate": "Tax rate (%)",
+        "validUntil": "Valid until",
+        "terms": "Terms"
+      },
+      "placeholders": {
+        "customer": "Choose a customer",
+        "service": "Choose a service",
+        "description": "Description (optional)"
+      },
+      "validation": {
+        "customer": "Choose a customer.",
+        "lines": "Add at least one service line.",
+        "price": "Every line needs a unit price above zero."
+      }
+    },
+    "acceptAction": "Accept"
   }
 }

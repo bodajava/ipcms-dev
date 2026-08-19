@@ -17,7 +17,10 @@ export class HealthService {
   ) {}
 
   async check(): Promise<HealthStatus> {
-    const [postgres, redis] = await Promise.all([this.checkPostgres(), this.checkRedis()]);
+    const [postgres, redis] = await Promise.all([
+      this.checkPostgres(),
+      this.checkRedis(),
+    ]);
     return {
       status: postgres && redis ? 'ok' : 'degraded',
       postgres,

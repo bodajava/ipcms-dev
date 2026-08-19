@@ -8,7 +8,7 @@ export class RedisService extends Redis implements OnModuleDestroy {
     super(config.getOrThrow<string>('REDIS_URL'), { lazyConnect: false });
   }
 
-  async onModuleDestroy() {
+  onModuleDestroy() {
     this.disconnect();
   }
 }

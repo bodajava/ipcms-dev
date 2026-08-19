@@ -48,26 +48,44 @@ export class DashboardService {
         },
       }),
       this.prisma.inspection.count({
-        where: { status: { in: [InspectionStatus.SCHEDULED, InspectionStatus.IN_PROGRESS] } },
+        where: {
+          status: {
+            in: [InspectionStatus.SCHEDULED, InspectionStatus.IN_PROGRESS],
+          },
+        },
       }),
       this.prisma.contract.count({ where: { status: ContractStatus.ACTIVE } }),
       this.prisma.contract.count({
-        where: { status: ContractStatus.ACTIVE, endDate: { gte: now, lte: in30Days } },
+        where: {
+          status: ContractStatus.ACTIVE,
+          endDate: { gte: now, lte: in30Days },
+        },
       }),
       this.prisma.complaint.count({
-        where: { status: { notIn: [ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED] } },
+        where: {
+          status: { notIn: [ComplaintStatus.CLOSED, ComplaintStatus.RESOLVED] },
+        },
       }),
-      this.prisma.workOrder.count({ where: { status: WorkOrderStatus.AWAITING_REVIEW } }),
+      this.prisma.workOrder.count({
+        where: { status: WorkOrderStatus.AWAITING_REVIEW },
+      }),
       this.prisma.invoice.findMany({
         where: {
           status: {
-            in: [InvoiceStatus.ISSUED, InvoiceStatus.PARTIALLY_PAID, InvoiceStatus.OVERDUE],
+            in: [
+              InvoiceStatus.ISSUED,
+              InvoiceStatus.PARTIALLY_PAID,
+              InvoiceStatus.OVERDUE,
+            ],
           },
         },
         select: { total: true, amountPaid: true, dueDate: true },
       }),
       this.prisma.productBatch.count({
-        where: { quantity: { gt: 0 }, expiryDate: { not: null, lte: in60Days } },
+        where: {
+          quantity: { gt: 0 },
+          expiryDate: { not: null, lte: in60Days },
+        },
       }),
       this.prisma.product.findMany({
         where: { isActive: true, reorderLevel: { gt: 0 } },
@@ -81,7 +99,10 @@ export class DashboardService {
     );
     const overdueAmount = receivables
       .filter((i) => i.dueDate < now)
-      .reduce((sum, i) => sum.add(i.total.sub(i.amountPaid)), new Prisma.Decimal(0));
+      .reduce(
+        (sum, i) => sum.add(i.total.sub(i.amountPaid)),
+        new Prisma.Decimal(0),
+      );
 
     const lowStockCount = products.filter((p) =>
       p.batches
@@ -122,7 +143,10 @@ export class DashboardService {
     const since = new Date(Date.now() - days * 86_400_000);
     const [invoiced, collected, completedVisits] = await Promise.all([
       this.prisma.invoice.aggregate({
-        where: { issueDate: { gte: since }, status: { not: InvoiceStatus.CANCELLED } },
+        where: {
+          issueDate: { gte: since },
+          status: { not: InvoiceStatus.CANCELLED },
+        },
         _sum: { total: true },
         _count: true,
       }),
@@ -178,8 +202,12 @@ export class DashboardService {
 }
 
 const MANAGEMENT = [
-  RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER,
-  RoleName.SUPERVISOR, RoleName.QUALITY_OFFICER, RoleName.FINANCE, RoleName.SALES,
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.SUPERVISOR,
+  RoleName.QUALITY_OFFICER,
+  RoleName.FINANCE,
+  RoleName.SALES,
 ];
 
 @ApiTags('dashboard')
@@ -190,7 +218,7 @@ export class DashboardController {
 
   @Roles(...MANAGEMENT)
   @Get('summary')
-  @ApiOperation({ summary: "The daily management board (manual §18)" })
+  @ApiOperation({ summary: 'The daily management board (manual §18)' })
   summary() {
     return this.service.summary();
   }
@@ -201,13 +229,21 @@ export class DashboardController {
     return this.service.recentVisits(limit ? Number(limit) : undefined);
   }
 
-  @Roles(RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.FINANCE)
+  @Roles(
+    RoleName.SENIOR_MANAGEMENT,
+    RoleName.OPERATIONS_MANAGER,
+    RoleName.FINANCE,
+  )
   @Get('revenue')
   revenue(@Query('days') days?: string) {
     return this.service.revenue(days ? Number(days) : undefined);
   }
 
-  @Roles(RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.SUPERVISOR)
+  @Roles(
+    RoleName.SENIOR_MANAGEMENT,
+    RoleName.OPERATIONS_MANAGER,
+    RoleName.SUPERVISOR,
+  )
   @Get('technician-performance')
   technicianPerformance(@Query('days') days?: string) {
     return this.service.technicianPerformance(days ? Number(days) : undefined);

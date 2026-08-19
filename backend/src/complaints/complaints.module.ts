@@ -1,28 +1,63 @@
-import { BadRequestException, Body, Controller, Get, Injectable, Module, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
-import { IsEnum, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Injectable,
+  Module,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiProperty,
+  ApiPropertyOptional,
+  ApiTags,
+} from '@nestjs/swagger';
+import {
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MinLength,
+} from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { ComplaintStatus, RoleName, SeverityLevel } from '../../generated/prisma/enums';
+import {
+  ComplaintStatus,
+  RoleName,
+  SeverityLevel,
+} from '../../generated/prisma/enums';
 
 export class CreateComplaintDto {
   @ApiProperty() @IsUUID() customerId: string;
   @ApiProperty() @IsString() @MinLength(3) subject: string;
   @ApiProperty() @IsString() @MinLength(3) description: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() siteId?: string;
-  @ApiPropertyOptional({ enum: SeverityLevel }) @IsEnum(SeverityLevel) @IsOptional() severity?: SeverityLevel;
+  @ApiPropertyOptional({ enum: SeverityLevel })
+  @IsEnum(SeverityLevel)
+  @IsOptional()
+  severity?: SeverityLevel;
   @ApiPropertyOptional() @IsUUID() @IsOptional() assignedToId?: string;
 }
 
 export class ResolveComplaintDto {
-  @ApiProperty({ description: 'Required — a complaint cannot close without one' })
-  @IsString() @MinLength(3)
+  @ApiProperty({
+    description: 'Required — a complaint cannot close without one',
+  })
+  @IsString()
+  @MinLength(3)
   rootCause: string;
 
   @ApiProperty({ description: 'Required — what was actually done about it' })
-  @IsString() @MinLength(3)
+  @IsString()
+  @MinLength(3)
   correctiveAction: string;
 }
 
@@ -55,7 +90,11 @@ export class ComplaintsService {
   async findOne(id: string) {
     const complaint = await this.prisma.complaint.findUnique({
       where: { id },
-      include: { customer: true, site: true, assignedTo: { select: { id: true, fullName: true } } },
+      include: {
+        customer: true,
+        site: true,
+        assignedTo: { select: { id: true, fullName: true } },
+      },
     });
     if (!complaint) throw new NotFoundException('Complaint not found');
     return complaint;
@@ -111,12 +150,17 @@ export class ComplaintsService {
 }
 
 const READ = [
-  RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.QUALITY_OFFICER,
-  RoleName.SUPERVISOR, RoleName.SALES,
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.QUALITY_OFFICER,
+  RoleName.SUPERVISOR,
+  RoleName.SALES,
 ];
 const WRITE = [
-  RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER,
-  RoleName.QUALITY_OFFICER, RoleName.SALES,
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.QUALITY_OFFICER,
+  RoleName.SALES,
 ];
 
 @ApiTags('complaints')
@@ -127,7 +171,10 @@ export class ComplaintsController {
 
   @Roles(...READ)
   @Get()
-  findAll(@Query() dto: PaginationDto, @Query('status') status?: ComplaintStatus) {
+  findAll(
+    @Query() dto: PaginationDto,
+    @Query('status') status?: ComplaintStatus,
+  ) {
     return this.service.findAll(dto, status);
   }
 
@@ -149,14 +196,22 @@ export class ComplaintsController {
     return this.service.assign(id, userId);
   }
 
-  @Roles(RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.QUALITY_OFFICER)
+  @Roles(
+    RoleName.SENIOR_MANAGEMENT,
+    RoleName.OPERATIONS_MANAGER,
+    RoleName.QUALITY_OFFICER,
+  )
   @Post(':id/resolve')
   @ApiOperation({ summary: 'Record root cause and corrective action' })
   resolve(@Param('id') id: string, @Body() dto: ResolveComplaintDto) {
     return this.service.resolve(id, dto);
   }
 
-  @Roles(RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.QUALITY_OFFICER)
+  @Roles(
+    RoleName.SENIOR_MANAGEMENT,
+    RoleName.OPERATIONS_MANAGER,
+    RoleName.QUALITY_OFFICER,
+  )
   @Patch(':id/close')
   close(@Param('id') id: string) {
     return this.service.close(id);

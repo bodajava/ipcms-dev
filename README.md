@@ -20,7 +20,7 @@ password reset. None of the 15 business modules are built yet — see the roadma
 ## Running locally
 
 ```bash
-# 1. start Postgres + Redis
+# 1. start Postgres + Redis + Mailpit (local SMTP capture)
 docker compose up -d
 
 # 2. backend
@@ -36,6 +36,30 @@ cd frontend
 pnpm install
 pnpm dev                  # http://localhost:3000
 ```
+
+Mailpit's inbox is at <http://localhost:8026> — every OTP email the app sends
+in development lands there and nothing leaves the machine.
+
+## File storage and email
+
+Both are configured entirely from env, so the same code runs locally and in
+production.
+
+**Storage** (`STORAGE_DRIVER`)
+
+| Value | Behaviour |
+| --- | --- |
+| `local` (default) | Writes under `STORAGE_LOCAL_DIR`, served from `/uploads`. No account needed. |
+| `s3` | Any S3-compatible bucket. Set `S3_BUCKET`, `S3_REGION`, and `S3_ENDPOINT` for MinIO/R2/Spaces. Credentials come from the standard AWS chain. |
+
+Local disk is per-container and is lost on redeploy, so **any deployment
+running more than one instance must use `s3`** — the app logs a warning if it
+starts with `local` while `NODE_ENV=production`.
+
+**Email** (`MAIL_HOST`) — OTP delivery. Points at Mailpit by default; set it to
+SES, SendGrid, or any SMTP relay for production, with `MAIL_USER` /
+`MAIL_PASSWORD` if the relay authenticates. With `MAIL_HOST` unset the app does
+not pretend to send: it logs the code at `warn` and says so.
 
 `JWT_ACCESS_SECRET` must be set or login will fail. Generate one with:
 

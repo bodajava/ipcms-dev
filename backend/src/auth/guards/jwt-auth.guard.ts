@@ -9,6 +9,10 @@ import { Reflector } from '@nestjs/core';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { JwtPayload } from '../jwt-payload.interface';
+import type {
+  AuthenticatedRequest,
+  GqlContext,
+} from '../authenticated-request';
 
 // Registered globally (APP_GUARD) — every route requires a valid access
 // token unless it (or its controller) carries @Public(). GraphQL requests
@@ -42,7 +46,8 @@ export class JwtAuthGuard implements CanActivate {
 
     if (!token) throw new UnauthorizedException('Missing access token');
     const payload = await this.decode(token);
-    if (!payload) throw new UnauthorizedException('Invalid or expired access token');
+    if (!payload)
+      throw new UnauthorizedException('Invalid or expired access token');
     request.user = payload;
     return true;
   }
@@ -57,14 +62,14 @@ export class JwtAuthGuard implements CanActivate {
     }
   }
 
-  private getRequest(context: ExecutionContext) {
+  private getRequest(context: ExecutionContext): AuthenticatedRequest {
     if (context.getType<'graphql'>() === 'graphql') {
-      return GqlExecutionContext.create(context).getContext().req;
+      return GqlExecutionContext.create(context).getContext<GqlContext>().req;
     }
-    return context.switchToHttp().getRequest();
+    return context.switchToHttp().getRequest<AuthenticatedRequest>();
   }
 
-  private extractToken(request: { headers: Record<string, string | undefined> }) {
+  private extractToken(request: AuthenticatedRequest) {
     const header = request.headers.authorization;
     if (!header?.startsWith('Bearer ')) return undefined;
     return header.slice('Bearer '.length);

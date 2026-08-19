@@ -1,4 +1,9 @@
-import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
+import {
+  CallHandler,
+  ExecutionContext,
+  Injectable,
+  NestInterceptor,
+} from '@nestjs/common';
 import { Request } from 'express';
 import { Observable, tap, catchError, throwError } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
@@ -28,10 +33,15 @@ export class AuditInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (context.getType() !== 'http') return next.handle();
 
-    const request = context.switchToHttp().getRequest<Request & { user?: JwtPayload }>();
+    const request = context
+      .switchToHttp()
+      .getRequest<Request & { user?: JwtPayload }>();
     if (!MUTATING_METHODS.has(request.method)) return next.handle();
 
-    const write = (statusOutcome: 'success' | 'error', errorMessage?: string) => {
+    const write = (
+      statusOutcome: 'success' | 'error',
+      errorMessage?: string,
+    ) => {
       const [entity] = request.path.split('/').filter(Boolean);
       void this.prisma.auditLog
         .create({
@@ -53,8 +63,8 @@ export class AuditInterceptor implements NestInterceptor {
 
     return next.handle().pipe(
       tap(() => write('success')),
-      catchError((err) => {
-        write('error', err?.message);
+      catchError((err: unknown) => {
+        write('error', err instanceof Error ? err.message : String(err));
         return throwError(() => err);
       }),
     );

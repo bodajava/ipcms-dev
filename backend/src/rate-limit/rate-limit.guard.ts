@@ -1,4 +1,10 @@
-import { CanActivate, ExecutionContext, HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  HttpException,
+  HttpStatus,
+  Injectable,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 import { RedisService } from '../redis/redis.service';
@@ -12,10 +18,9 @@ export class RateLimitGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const options = this.reflector.getAllAndOverride<RateLimitOptions | undefined>(
-      RATE_LIMIT_KEY,
-      [context.getHandler(), context.getClass()],
-    );
+    const options = this.reflector.getAllAndOverride<
+      RateLimitOptions | undefined
+    >(RATE_LIMIT_KEY, [context.getHandler(), context.getClass()]);
     if (!options) return true;
 
     const request = context.switchToHttp().getRequest<Request>();
@@ -26,7 +31,10 @@ export class RateLimitGuard implements CanActivate {
       await this.redis.expire(key, options.windowSeconds);
     }
     if (count > options.limit) {
-      throw new HttpException('Too many requests — try again later', HttpStatus.TOO_MANY_REQUESTS);
+      throw new HttpException(
+        'Too many requests — try again later',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
     return true;
   }

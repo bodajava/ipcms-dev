@@ -12,6 +12,8 @@ import { AuthModule } from './auth/auth.module';
 import { AuditModule } from './audit/audit.module';
 import { AuditInterceptor } from './audit/audit.interceptor';
 import { CommonModule } from './common/common.module';
+import { StorageModule } from './storage/storage.module';
+import { MailModule } from './mail/mail.module';
 import { ReferenceDataModule } from './common/reference-data.module';
 import { CustomersModule } from './customers/customers.module';
 import { SitesModule } from './sites/sites.module';
@@ -36,6 +38,8 @@ import { DashboardModule } from './dashboard/dashboard.module';
     PrismaModule,
     RedisModule,
     CommonModule,
+    StorageModule,
+    MailModule,
     HealthModule,
     RealtimeModule,
     AuthModule,

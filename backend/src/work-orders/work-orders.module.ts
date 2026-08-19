@@ -1,7 +1,34 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Injectable, Module, NotFoundException, Param, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Injectable,
+  Module,
+  NotFoundException,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiProperty,
+  ApiPropertyOptional,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsNumber, IsOptional, IsString, IsUUID, Min, ValidateNested } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Min,
+  ValidateNested,
+} from 'class-validator';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
@@ -9,7 +36,12 @@ import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
-import { RoleName, StockMovementKind, VisitStatus, WorkOrderStatus } from '../../generated/prisma/enums';
+import {
+  RoleName,
+  StockMovementKind,
+  VisitStatus,
+  WorkOrderStatus,
+} from '../../generated/prisma/enums';
 
 export class MaterialUsedDto {
   @ApiProperty() @IsUUID() batchId: string;
@@ -20,13 +52,21 @@ export class MaterialUsedDto {
 export class CompleteWorkOrderDto {
   @ApiPropertyOptional() @IsString() @IsOptional() treatmentNotes?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() postServiceAdvice?: string;
-  @ApiPropertyOptional({ description: 'Data-URL or stored path of the captured signature' })
-  @IsString() @IsOptional()
+  @ApiPropertyOptional({
+    description: 'Data-URL or stored path of the captured signature',
+  })
+  @IsString()
+  @IsOptional()
   customerSignature?: string;
-  @ApiPropertyOptional({ type: [String] }) @IsArray() @IsOptional() photoUrls?: string[];
+  @ApiPropertyOptional({ type: [String] })
+  @IsArray()
+  @IsOptional()
+  photoUrls?: string[];
 
   @ApiProperty({ type: [MaterialUsedDto] })
-  @IsArray() @ValidateNested({ each: true }) @Type(() => MaterialUsedDto)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => MaterialUsedDto)
   materials: MaterialUsedDto[];
 }
 
@@ -57,7 +97,9 @@ export class WorkOrdersService {
         include: {
           visit: {
             include: {
-              site: { include: { customer: { select: { id: true, name: true } } } },
+              site: {
+                include: { customer: { select: { id: true, name: true } } },
+              },
               technician: { select: { id: true, fullName: true } },
             },
           },
@@ -105,7 +147,9 @@ export class WorkOrdersService {
       RoleName.SUPERVISOR,
     ];
     if (!isAssigned && !isManager.includes(user.role)) {
-      throw new ForbiddenException('This visit is assigned to another technician');
+      throw new ForbiddenException(
+        'This visit is assigned to another technician',
+      );
     }
 
     return this.reference.withReference('workOrder', (reference) =>
@@ -132,7 +176,10 @@ export class WorkOrdersService {
   // actual job, and stock that drifts from the ledger is worse than useless.
   async complete(id: string, dto: CompleteWorkOrderDto, user: JwtPayload) {
     const wo = await this.findOne(id);
-    if (wo.status === WorkOrderStatus.CLOSED || wo.status === WorkOrderStatus.APPROVED) {
+    if (
+      wo.status === WorkOrderStatus.CLOSED ||
+      wo.status === WorkOrderStatus.APPROVED
+    ) {
       throw new BadRequestException('This work order is already closed');
     }
     if (wo.visit.technicianId && wo.visit.technicianId !== user.sub) {
@@ -142,7 +189,9 @@ export class WorkOrdersService {
         RoleName.SUPERVISOR,
       ];
       if (!managers.includes(user.role)) {
-        throw new ForbiddenException('This work order belongs to another technician');
+        throw new ForbiddenException(
+          'This work order belongs to another technician',
+        );
       }
     }
 
@@ -154,10 +203,11 @@ export class WorkOrdersService {
     });
     for (const material of dto.materials) {
       const batch = batches.find((b) => b.id === material.batchId);
-      if (!batch) throw new NotFoundException(`Batch ${material.batchId} not found`);
+      if (!batch)
+        throw new NotFoundException(`Batch ${material.batchId} not found`);
       if (batch.quantity.lessThan(material.quantity)) {
         throw new BadRequestException(
-          `Not enough ${batch.product.nameEn} in batch ${batch.batchNo}: ${batch.quantity} available, ${material.quantity} requested`,
+          `Not enough ${batch.product.nameEn} in batch ${batch.batchNo}: ${batch.quantity.toString()} available, ${material.quantity} requested`,
         );
       }
     }
@@ -208,7 +258,9 @@ export class WorkOrdersService {
           completedAt: new Date(),
           status: WorkOrderStatus.AWAITING_REVIEW,
         },
-        include: { materials: { include: { batch: { include: { product: true } } } } },
+        include: {
+          materials: { include: { batch: { include: { product: true } } } },
+        },
       });
     });
   }
@@ -225,7 +277,9 @@ export class WorkOrdersService {
     return this.prisma.workOrder.update({
       where: { id },
       data: {
-        status: dto.approved ? WorkOrderStatus.APPROVED : WorkOrderStatus.REJECTED,
+        status: dto.approved
+          ? WorkOrderStatus.APPROVED
+          : WorkOrderStatus.REJECTED,
         reviewedById: user.sub,
         reviewedAt: new Date(),
         reviewNotes: dto.reviewNotes,
@@ -241,11 +295,16 @@ export class WorkOrdersController {
   constructor(private readonly service: WorkOrdersService) {}
 
   @Roles(
-    RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER,
-    RoleName.SUPERVISOR, RoleName.QUALITY_OFFICER,
+    RoleName.SENIOR_MANAGEMENT,
+    RoleName.OPERATIONS_MANAGER,
+    RoleName.SUPERVISOR,
+    RoleName.QUALITY_OFFICER,
   )
   @Get()
-  findAll(@Query() dto: PaginationDto, @Query('status') status?: WorkOrderStatus) {
+  findAll(
+    @Query() dto: PaginationDto,
+    @Query('status') status?: WorkOrderStatus,
+  ) {
     return this.service.findAll(dto, status);
   }
 
@@ -256,8 +315,10 @@ export class WorkOrdersController {
   }
 
   @Roles(
-    RoleName.TECHNICIAN, RoleName.SUPERVISOR,
-    RoleName.OPERATIONS_MANAGER, RoleName.SENIOR_MANAGEMENT,
+    RoleName.TECHNICIAN,
+    RoleName.SUPERVISOR,
+    RoleName.OPERATIONS_MANAGER,
+    RoleName.SENIOR_MANAGEMENT,
   )
   @Post('start/:visitId')
   @ApiOperation({ summary: 'Start the visit — creates its work order' })
@@ -266,11 +327,15 @@ export class WorkOrdersController {
   }
 
   @Roles(
-    RoleName.TECHNICIAN, RoleName.SUPERVISOR,
-    RoleName.OPERATIONS_MANAGER, RoleName.SENIOR_MANAGEMENT,
+    RoleName.TECHNICIAN,
+    RoleName.SUPERVISOR,
+    RoleName.OPERATIONS_MANAGER,
+    RoleName.SENIOR_MANAGEMENT,
   )
   @Post(':id/complete')
-  @ApiOperation({ summary: 'Record treatment, materials and signature; draws stock down' })
+  @ApiOperation({
+    summary: 'Record treatment, materials and signature; draws stock down',
+  })
   complete(
     @Param('id') id: string,
     @Body() dto: CompleteWorkOrderDto,
@@ -280,8 +345,10 @@ export class WorkOrdersController {
   }
 
   @Roles(
-    RoleName.SUPERVISOR, RoleName.QUALITY_OFFICER,
-    RoleName.OPERATIONS_MANAGER, RoleName.SENIOR_MANAGEMENT,
+    RoleName.SUPERVISOR,
+    RoleName.QUALITY_OFFICER,
+    RoleName.OPERATIONS_MANAGER,
+    RoleName.SENIOR_MANAGEMENT,
   )
   @Post(':id/review')
   @ApiOperation({ summary: 'Approve or reject the completed work' })

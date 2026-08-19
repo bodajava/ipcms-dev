@@ -31,6 +31,24 @@ services:
       timeout: 5s
       retries: 10
 
+  # Local SMTP sink: captures mail so the OTP path can be exercised for real.
+  # Lets the OTP delivery path be exercised for real without a third-party
+  # UI at http://localhost:8026. Development only — nothing leaves the machine.
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: psases-mailpit
+    restart: unless-stopped
+    # Host ports shifted: a stray Docker process on this machine already
+    # holds 1025/8025 (as it does 3000).
+    ports:
+      - "1026:1025"
+      - "8026:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   psases_postgres_data:
   psases_redis_data:

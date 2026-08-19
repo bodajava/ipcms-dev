@@ -1,7 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
-type Counted = 'inspection' | 'quote' | 'contract' | 'visit' | 'workOrder' | 'complaint' | 'invoice' | 'customer';
+type Counted =
+  | 'inspection'
+  | 'quote'
+  | 'contract'
+  | 'visit'
+  | 'workOrder'
+  | 'complaint'
+  | 'invoice'
+  | 'customer';
 
 const PREFIX: Record<Counted, string> = {
   inspection: 'INS',
@@ -25,14 +33,21 @@ export class ReferenceService {
   async next(kind: Counted): Promise<string> {
     const year = new Date().getFullYear();
     const start = new Date(year, 0, 1);
-    const delegate = this.prisma[kind] as { count: (args: unknown) => Promise<number> };
-    const count = await delegate.count({ where: { createdAt: { gte: start } } });
+    const delegate = this.prisma[kind] as {
+      count: (args: unknown) => Promise<number>;
+    };
+    const count = await delegate.count({
+      where: { createdAt: { gte: start } },
+    });
     return `${PREFIX[kind]}-${year}-${String(count + 1).padStart(6, '0')}`;
   }
 
   // Retries on the unique-constraint violation that two concurrent creates
   // would produce, rather than letting the request fail.
-  async withReference<T>(kind: Counted, create: (reference: string) => Promise<T>): Promise<T> {
+  async withReference<T>(
+    kind: Counted,
+    create: (reference: string) => Promise<T>,
+  ): Promise<T> {
     for (let attempt = 0; attempt < 5; attempt++) {
       const reference = await this.next(kind);
       try {

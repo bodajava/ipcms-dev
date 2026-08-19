@@ -24,14 +24,26 @@ export class ReferenceDataService {
   teams() {
     return this.prisma.team.findMany({
       where: { isActive: true },
-      include: { members: { include: { user: { select: { id: true, fullName: true } } } } },
+      include: {
+        members: {
+          include: { user: { select: { id: true, fullName: true } } },
+        },
+      },
     });
   }
 
   technicians() {
     return this.prisma.user.findMany({
-      where: { isActive: true, role: { name: { in: [RoleName.TECHNICIAN, RoleName.SUPERVISOR] } } },
-      select: { id: true, fullName: true, email: true, role: { select: { name: true } } },
+      where: {
+        isActive: true,
+        role: { name: { in: [RoleName.TECHNICIAN, RoleName.SUPERVISOR] } },
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        role: { select: { name: true } },
+      },
       orderBy: { fullName: 'asc' },
     });
   }

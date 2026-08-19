@@ -3,8 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, MapPin, Play, ClipboardCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { getMyDay, startWorkOrder, type MyDayVisit } from "@/lib/api";
+import { useToday } from "@/lib/use-today";
 import { useAuth } from "@/components/auth-provider";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { LocaleSwitcher } from "@/components/locale-switcher";
@@ -50,30 +51,23 @@ export default function MyDayPage() {
 }
 
 /**
- * Today's date, computed after mount.
- *
- * Reading `new Date()` during render would bake the build date into the
- * prerendered HTML — the page would keep claiming the day it was built.
- * Cache Components rejects the build outright for this, which is the point.
- * Rendering nothing on the server also keeps the header height stable, since
- * the line reserves its space either way.
+ * Today's date. Null until the client resolves it (see useToday), so the line
+ * reserves its height rather than shifting the header when it arrives.
  */
 function TodayLabel() {
   const locale = useLocale();
-  const [label, setLabel] = useState<string | null>(null);
-
-  useEffect(() => {
-    setLabel(
-      new Date().toLocaleDateString(locale, {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      }),
-    );
-  }, [locale]);
+  const today = useToday();
 
   return (
-    <p className="min-h-5 truncate text-sm text-muted-foreground">{label ?? ""}</p>
+    <p className="min-h-5 truncate text-sm text-muted-foreground">
+      {today
+        ? today.toLocaleDateString(locale, {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          })
+        : ""}
+    </p>
   );
 }
 

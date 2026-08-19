@@ -427,11 +427,131 @@ export interface CompleteWorkOrderInput {
   treatmentNotes?: string;
   postServiceAdvice?: string;
   customerSignature?: string;
+  photoUrls?: string[];
   materials: { batchId: string; quantity: number; dosageNote?: string }[];
 }
 
 export const completeWorkOrder = (id: string, input: CompleteWorkOrderInput) =>
   postJson<WorkOrderDetail>(`/work-orders/${id}/complete`, input);
+
+// --- reports (manual §17) ----------------------------------------------------
+
+export interface RevenueReport {
+  windowDays: number;
+  invoicedTotal: string;
+  invoiceCount: number;
+  collectedTotal: string;
+  paymentCount: number;
+  completedVisits: number;
+}
+
+export const getRevenue = (days = 30) =>
+  getJson<RevenueReport>(`/dashboard/revenue?days=${days}`);
+
+export interface TechnicianPerformance {
+  technicianId: string;
+  fullName: string;
+  completed: number;
+  total: number;
+}
+
+export const getTechnicianPerformance = (days = 30) =>
+  getJson<TechnicianPerformance[]>(`/dashboard/technician-performance?days=${days}`);
+
+export const getExpiringContracts = (days = 60) =>
+  getJson<Paginated<ContractRow>>(`/contracts?expiringInDays=${days}&pageSize=50`);
+
+export const getOverdueInvoices = () =>
+  getJson<Paginated<InvoiceRow>>(`/invoices?overdue=true&pageSize=50`);
+
+// --- uploads -----------------------------------------------------------------
+
+export interface UploadedPhoto {
+  key: string;
+  url: string;
+}
+
+// Multipart, so Content-Type must be left to the browser: setting it by hand
+// omits the multipart boundary and the server cannot parse the body.
+export async function uploadWorkOrderPhoto(file: File): Promise<UploadedPhoto> {
+  const body = new FormData();
+  body.append('file', file);
+
+  const headers = new Headers();
+  const token = getAccessToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  const res = await fetch(`${API_URL}/uploads/work-order-photo`, {
+    method: 'POST',
+    headers,
+    body,
+    credentials: 'include',
+  });
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.json();
+}
+
+// --- quotes and contracts ----------------------------------------------------
+
+export interface ServiceTypeRow {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  kind: string;
+}
+
+export const getServiceTypes = () => getJson<ServiceTypeRow[]>('/reference-data/service-types');
+
+export interface CreateQuoteInput {
+  customerId: string;
+  inspectionId?: string;
+  validUntil?: string;
+  taxRate?: number;
+  terms?: string;
+  notes?: string;
+  lines: {
+    serviceTypeId: string;
+    description?: string;
+    quantity?: number;
+    unitPrice: number;
+    areaSqm?: number;
+  }[];
+}
+
+export interface QuoteRow {
+  id: string;
+  reference: string;
+  status: string;
+  subtotal: string;
+  taxRate: string;
+  taxTotal: string;
+  total: string;
+  validUntil: string | null;
+  createdAt: string;
+  customer: { id: string; name: string };
+  _count?: { lines: number };
+}
+
+export const createQuote = (input: CreateQuoteInput) => postJson<QuoteRow>('/quotes', input);
+
+export const getQuotes = (page = 1) =>
+  getJson<Paginated<QuoteRow>>(`/quotes?page=${page}&pageSize=25`);
+
+export interface AcceptQuoteInput {
+  siteId: string;
+  frequency: string;
+  startDate: string;
+  endDate: string;
+  visitsPerPeriod?: number;
+  scope?: string;
+}
+
+export const acceptQuote = (quoteId: string, input: AcceptQuoteInput) =>
+  postJson<ContractRow>(`/quotes/${quoteId}/accept`, input);
+
+export const generateSchedule = (contractId: string) =>
+  postJson<{ created: number }>(`/contracts/${contractId}/generate-schedule`, {});
 
 export interface EchoRequestPayload {
   fullName: string;

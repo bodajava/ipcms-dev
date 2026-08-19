@@ -1,18 +1,50 @@
-import { Body, Controller, Get, Injectable, Module, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags, PartialType } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Injectable,
+  Module,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiProperty,
+  ApiPropertyOptional,
+  ApiTags,
+  PartialType,
+} from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsArray, IsDateString, IsEnum, IsOptional, IsString, IsUUID, ValidateNested } from 'class-validator';
+import {
+  IsArray,
+  IsDateString,
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUUID,
+  ValidateNested,
+} from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
-import { InspectionStatus, RoleName, SeverityLevel } from '../../generated/prisma/enums';
+import {
+  InspectionStatus,
+  RoleName,
+  SeverityLevel,
+} from '../../generated/prisma/enums';
 
 export class FindingDto {
   @ApiProperty() @IsUUID() pestTypeId: string;
-  @ApiProperty({ enum: SeverityLevel }) @IsEnum(SeverityLevel) severity: SeverityLevel;
+  @ApiProperty({ enum: SeverityLevel })
+  @IsEnum(SeverityLevel)
+  severity: SeverityLevel;
   @ApiPropertyOptional() @IsUUID() @IsOptional() areaId?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() evidence?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() locationNote?: string;
@@ -30,14 +62,18 @@ export class CreateInspectionDto {
 // The manual (§4/§5) treats the completed inspection as the decision record:
 // findings, overall risk, contributing factors and recommendations together.
 export class CompleteInspectionDto {
-  @ApiProperty({ enum: SeverityLevel }) @IsEnum(SeverityLevel) overallSeverity: SeverityLevel;
+  @ApiProperty({ enum: SeverityLevel })
+  @IsEnum(SeverityLevel)
+  overallSeverity: SeverityLevel;
   @ApiPropertyOptional() @IsString() @IsOptional() contributingFactors?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() recommendations?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() previousTreatment?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
 
   @ApiProperty({ type: [FindingDto] })
-  @IsArray() @ValidateNested({ each: true }) @Type(() => FindingDto)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => FindingDto)
   findings: FindingDto[];
 }
 
@@ -127,19 +163,29 @@ export class InspectionsService {
           completedAt: new Date(),
           inspectorId: user.sub,
         },
-        include: { findings: { include: { pestType: true } }, customer: true, site: true },
+        include: {
+          findings: { include: { pestType: true } },
+          customer: true,
+          site: true,
+        },
       });
     });
   }
 }
 
 const READ = [
-  RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.SALES,
-  RoleName.SUPERVISOR, RoleName.TECHNICIAN, RoleName.QUALITY_OFFICER,
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.SALES,
+  RoleName.SUPERVISOR,
+  RoleName.TECHNICIAN,
+  RoleName.QUALITY_OFFICER,
 ];
 const WRITE = [
-  RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES, RoleName.SUPERVISOR,
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.SALES,
+  RoleName.SUPERVISOR,
 ];
 
 @ApiTags('inspections')
@@ -150,7 +196,10 @@ export class InspectionsController {
 
   @Roles(...READ)
   @Get()
-  findAll(@Query() dto: PaginationDto, @Query('status') status?: InspectionStatus) {
+  findAll(
+    @Query() dto: PaginationDto,
+    @Query('status') status?: InspectionStatus,
+  ) {
     return this.service.findAll(dto, status);
   }
 
@@ -175,9 +224,16 @@ export class InspectionsController {
 
   // Technicians and supervisors carry out inspections in the field, so they
   // can complete one; sales cannot.
-  @Roles(RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.SUPERVISOR, RoleName.TECHNICIAN)
+  @Roles(
+    RoleName.SENIOR_MANAGEMENT,
+    RoleName.OPERATIONS_MANAGER,
+    RoleName.SUPERVISOR,
+    RoleName.TECHNICIAN,
+  )
   @Post(':id/complete')
-  @ApiOperation({ summary: 'Record findings and risk assessment, closing the inspection' })
+  @ApiOperation({
+    summary: 'Record findings and risk assessment, closing the inspection',
+  })
   complete(
     @Param('id') id: string,
     @Body() dto: CompleteInspectionDto,

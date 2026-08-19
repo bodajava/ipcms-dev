@@ -9,6 +9,7 @@ import {
   getBatches,
   type MyDayVisit,
   type BatchRow,
+  type UploadedPhoto,
 } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SignaturePad } from "@/components/field/signature-pad";
+import { PhotoCapture } from "@/components/field/photo-capture";
 
 interface MaterialLine {
   batchId: string;
@@ -55,6 +57,7 @@ export function CompleteVisitDialog({
   const [treatmentNotes, setTreatmentNotes] = useState("");
   const [advice, setAdvice] = useState("");
   const [signature, setSignature] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const { data: batches } = useQuery({
@@ -69,6 +72,7 @@ export function CompleteVisitDialog({
         treatmentNotes: treatmentNotes || undefined,
         postServiceAdvice: advice || undefined,
         customerSignature: signature ?? undefined,
+        photoUrls: photos.map((p) => p.url),
         materials: lines
           .filter((l) => l.batchId && Number(l.quantity) > 0)
           .map((l) => ({
@@ -233,6 +237,11 @@ export function CompleteVisitDialog({
               onChange={(e) => setAdvice(e.target.value)}
               placeholder={t("advicePlaceholder")}
             />
+          </section>
+
+          <section className="grid gap-1.5">
+            <label className="text-sm font-medium">{t("photos")}</label>
+            <PhotoCapture photos={photos} onChange={setPhotos} />
           </section>
 
           <section className="grid gap-1.5">

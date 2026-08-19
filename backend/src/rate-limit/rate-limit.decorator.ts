@@ -11,4 +11,7 @@ export interface RateLimitOptions {
 // there's no global default, since login/OTP need tighter limits than
 // ordinary traffic.
 export const RateLimit = (limit: number, windowSeconds: number) =>
-  SetMetadata(RATE_LIMIT_KEY, { limit, windowSeconds } satisfies RateLimitOptions);
+  SetMetadata(RATE_LIMIT_KEY, {
+    limit,
+    windowSeconds,
+  } satisfies RateLimitOptions);

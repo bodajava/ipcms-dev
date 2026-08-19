@@ -1,7 +1,32 @@
-import { Body, Controller, Get, Injectable, Module, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags, PartialType } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Injectable,
+  Module,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiProperty,
+  ApiPropertyOptional,
+  ApiTags,
+  PartialType,
+} from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsEnum, IsNumber, IsOptional, IsString, IsUUID, MinLength } from 'class-validator';
+import {
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MinLength,
+} from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -12,7 +37,11 @@ export class CreateSiteDto {
   @ApiProperty() @IsString() @MinLength(2) name: string;
   @ApiProperty() @IsString() address: string;
   @ApiProperty() @IsString() city: string;
-  @ApiPropertyOptional() @Type(() => Number) @IsNumber() @IsOptional() areaSqm?: number;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @IsOptional()
+  areaSqm?: number;
   @ApiPropertyOptional() @IsString() @IsOptional() accessNotes?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() riskNotes?: string;
 }
@@ -23,7 +52,11 @@ export class CreateSiteAreaDto {
   @ApiProperty({ enum: SiteAreaKind }) @IsEnum(SiteAreaKind) kind: SiteAreaKind;
   @ApiProperty() @IsString() @MinLength(1) name: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() parentId?: string;
-  @ApiPropertyOptional() @Type(() => Number) @IsNumber() @IsOptional() areaSqm?: number;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @IsOptional()
+  areaSqm?: number;
 }
 
 @Injectable()
@@ -33,7 +66,9 @@ export class SitesService {
   async findAll(dto: PaginationDto, customerId?: string) {
     const where = {
       ...(customerId ? { customerId } : {}),
-      ...(dto.q ? { name: { contains: dto.q, mode: 'insensitive' as const } } : {}),
+      ...(dto.q
+        ? { name: { contains: dto.q, mode: 'insensitive' as const } }
+        : {}),
     };
     const [items, total] = await Promise.all([
       this.prisma.site.findMany({
@@ -82,10 +117,18 @@ export class SitesService {
 }
 
 const READ = [
-  RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.SALES,
-  RoleName.SUPERVISOR, RoleName.TECHNICIAN, RoleName.QUALITY_OFFICER,
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.SALES,
+  RoleName.SUPERVISOR,
+  RoleName.TECHNICIAN,
+  RoleName.QUALITY_OFFICER,
 ];
-const WRITE = [RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.SALES];
+const WRITE = [
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.SALES,
+];
 
 @ApiTags('sites')
 @ApiBearerAuth()
@@ -96,13 +139,18 @@ export class SitesController {
   @Roles(...READ)
   @Get()
   @ApiOperation({ summary: 'List sites, optionally filtered by customer' })
-  findAll(@Query() dto: PaginationDto, @Query('customerId') customerId?: string) {
+  findAll(
+    @Query() dto: PaginationDto,
+    @Query('customerId') customerId?: string,
+  ) {
     return this.service.findAll(dto, customerId);
   }
 
   @Roles(...READ)
   @Get(':id')
-  @ApiOperation({ summary: 'Site with its area tree, contracts and visit history' })
+  @ApiOperation({
+    summary: 'Site with its area tree, contracts and visit history',
+  })
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }

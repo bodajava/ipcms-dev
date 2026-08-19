@@ -14,7 +14,9 @@
     "inventory": "المخازن",
     "complaints": "الشكاوى",
     "invoices": "الفواتير",
-    "myDay": "يومي"
+    "myDay": "يومي",
+    "quotes": "عروض الأسعار",
+    "reports": "التقارير"
   },
   "theme": {
     "light": "فاتح",
@@ -428,7 +430,131 @@
         "quantity": "أدخل كمية أكبر من صفر لكل خامة.",
         "notEnough": "المتبقي من {product} هو {available} فقط.",
         "generic": "تعذّر الإرسال. حاول مرة أخرى."
-      }
+      },
+      "photos": "الصور"
+    },
+    "photos": {
+      "add": "إضافة صور",
+      "remove": "حذف الصورة",
+      "count": "{count} من {max} صور",
+      "failed": "فشل الرفع.",
+      "tooMany": "الحد الأقصى {max} صور."
     }
+  },
+  "reports": {
+    "title": "التقارير",
+    "subtitle": "الأداء التشغيلي والمالي.",
+    "window": "الفترة:",
+    "lastDays": "آخر {days} يوم",
+    "forbidden": "دورك الوظيفي لا يملك صلاحية عرض هذا التقرير.",
+    "error": "تعذّر تحميل التقرير.",
+    "empty": "لا توجد بيانات.",
+    "revenue": {
+      "title": "الإيرادات والتحصيل",
+      "invoiced": "المفوتر (ج.م)",
+      "collected": "المحصّل (ج.م)",
+      "collectionRate": "نسبة التحصيل",
+      "invoiceCount": "عدد الفواتير",
+      "completedVisits": "الزيارات المنفذة"
+    },
+    "technicians": {
+      "title": "أداء الفنيين",
+      "technician": "الفني",
+      "assigned": "المسندة",
+      "completed": "المنفذة",
+      "rate": "نسبة الإنجاز",
+      "empty": "لا توجد زيارات مسندة في هذه الفترة."
+    },
+    "expiring": {
+      "title": "عقود قاربت على الانتهاء",
+      "customer": "العميل",
+      "reference": "المرجع",
+      "endsIn": "تنتهي",
+      "days": "{days} يوم",
+      "empty": "لا توجد عقود تنتهي خلال 60 يومًا."
+    },
+    "overdue": {
+      "title": "المتأخرات",
+      "customer": "العميل",
+      "status": "الحالة",
+      "outstanding": "المتبقي (ج.م)",
+      "total": "إجمالي المتأخر",
+      "empty": "لا توجد متأخرات."
+    },
+    "stock": {
+      "title": "تنبيهات المخزون",
+      "lowStock": "تحت حد إعادة الطلب",
+      "expiring": "قرب انتهاء الصلاحية",
+      "empty": "أرصدة المخزون سليمة."
+    }
+  },
+  "quotes": {
+    "title": "عروض الأسعار",
+    "subtitle": "العروض المسعّرة وتحويلها إلى عقود.",
+    "columns": {
+      "reference": "المرجع",
+      "customer": "العميل",
+      "status": "الحالة",
+      "subtotal": "الإجمالي قبل الضريبة",
+      "tax": "الضريبة",
+      "total": "الإجمالي (ج.م)",
+      "action": "إجراء"
+    },
+    "form": {
+      "trigger": "عرض سعر جديد",
+      "title": "عرض سعر جديد",
+      "description": "الإجماليات تُحسب من البنود أدناه.",
+      "addLine": "إضافة بند",
+      "removeLine": "حذف البند",
+      "subtotal": "الإجمالي قبل الضريبة",
+      "tax": "الضريبة",
+      "total": "الإجمالي",
+      "fields": {
+        "customer": "العميل",
+        "lines": "بنود الخدمة",
+        "quantity": "الكمية",
+        "unitPrice": "سعر الوحدة",
+        "lineTotal": "إجمالي البند",
+        "taxRate": "نسبة الضريبة (%)",
+        "validUntil": "صالح حتى",
+        "terms": "الشروط"
+      },
+      "placeholders": {
+        "customer": "اختر عميلاً",
+        "service": "اختر خدمة",
+        "description": "الوصف (اختياري)"
+      },
+      "validation": {
+        "customer": "اختر عميلاً.",
+        "lines": "أضف بند خدمة واحدًا على الأقل.",
+        "price": "كل بند يحتاج سعر وحدة أكبر من صفر."
+      }
+    },
+    "accept": {
+      "title": "قبول عرض السعر",
+      "description": "{reference} للعميل {customer}",
+      "autoSchedule": "إنشاء جدول الزيارات من تكرار العقد",
+      "doneTitle": "تم إنشاء العقد",
+      "doneBody": "العقد {reference} أصبح نشطًا.",
+      "doneVisits": "تم جدولة {count} زيارة.",
+      "doneNoSchedule": "تعذّر إنشاء جدول الزيارات تلقائيًا — أنشئه من صفحة العقد.",
+      "fields": {
+        "site": "الموقع",
+        "frequency": "التكرار",
+        "startDate": "تاريخ البداية",
+        "endDate": "تاريخ النهاية",
+        "scope": "نطاق العمل"
+      },
+      "placeholders": {
+        "site": "اختر موقعًا"
+      },
+      "validation": {
+        "site": "اختر موقعًا.",
+        "dates": "اختر تاريخ البداية والنهاية.",
+        "order": "تاريخ النهاية يجب أن يكون بعد البداية."
+      },
+      "done": "تم"
+    },
+    "acceptAction": "قبول"
   }
 }

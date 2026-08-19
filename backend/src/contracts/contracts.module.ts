@@ -1,16 +1,47 @@
-import { BadRequestException, Body, Controller, Get, Injectable, Module, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Injectable,
+  Module,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiProperty,
+  ApiPropertyOptional,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsDateString, IsEnum, IsInt, IsOptional, IsUUID, Min } from 'class-validator';
+import {
+  IsDateString,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsUUID,
+  Min,
+} from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { ContractFrequency, ContractStatus, RoleName, VisitKind } from '../../generated/prisma/enums';
+import {
+  ContractFrequency,
+  ContractStatus,
+  RoleName,
+  VisitKind,
+} from '../../generated/prisma/enums';
 
 export class GenerateScheduleDto {
   @ApiPropertyOptional({ description: 'Defaults to the contract start date' })
-  @IsDateString() @IsOptional()
+  @IsDateString()
+  @IsOptional()
   from?: string;
 
   @ApiPropertyOptional() @IsUUID() @IsOptional() teamId?: string;
@@ -20,8 +51,16 @@ export class GenerateScheduleDto {
 export class RenewContractDto {
   @ApiProperty() @IsDateString() startDate: string;
   @ApiProperty() @IsDateString() endDate: string;
-  @ApiPropertyOptional({ enum: ContractFrequency }) @IsEnum(ContractFrequency) @IsOptional() frequency?: ContractFrequency;
-  @ApiPropertyOptional() @Type(() => Number) @IsInt() @Min(1) @IsOptional() visitsPerPeriod?: number;
+  @ApiPropertyOptional({ enum: ContractFrequency })
+  @IsEnum(ContractFrequency)
+  @IsOptional()
+  frequency?: ContractFrequency;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @IsOptional()
+  visitsPerPeriod?: number;
 }
 
 // How many days apart consecutive visits fall, per frequency. CUSTOM and
@@ -41,7 +80,11 @@ export class ContractsService {
     private readonly reference: ReferenceService,
   ) {}
 
-  async findAll(dto: PaginationDto, status?: ContractStatus, expiringInDays?: number) {
+  async findAll(
+    dto: PaginationDto,
+    status?: ContractStatus,
+    expiringInDays?: number,
+  ) {
     const where = {
       ...(status ? { status } : {}),
       ...(expiringInDays
@@ -110,7 +153,11 @@ export class ContractsService {
     );
 
     const dates: Date[] = [];
-    for (let d = new Date(start); d <= end; d = new Date(d.getTime() + interval * 86_400_000)) {
+    for (
+      let d = new Date(start);
+      d <= end;
+      d = new Date(d.getTime() + interval * 86_400_000)
+    ) {
       for (let n = 0; n < contract.visitsPerPeriod; n++) {
         const date = new Date(d.getTime() + n * 86_400_000);
         if (date > end) break;
@@ -170,7 +217,9 @@ export class ContractsService {
             terms: contract.terms,
             renewedFromId: contract.id,
             services: {
-              create: contract.services.map((s) => ({ serviceTypeId: s.serviceTypeId })),
+              create: contract.services.map((s) => ({
+                serviceTypeId: s.serviceTypeId,
+              })),
             },
           },
           include: { services: { include: { serviceType: true } } },
@@ -186,10 +235,17 @@ export class ContractsService {
 }
 
 const READ = [
-  RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES, RoleName.SUPERVISOR, RoleName.FINANCE,
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.SALES,
+  RoleName.SUPERVISOR,
+  RoleName.FINANCE,
 ];
-const WRITE = [RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.SALES];
+const WRITE = [
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.SALES,
+];
 
 @ApiTags('contracts')
 @ApiBearerAuth()
@@ -199,7 +255,9 @@ export class ContractsController {
 
   @Roles(...READ)
   @Get()
-  @ApiOperation({ summary: 'List contracts; pass expiringInDays for the renewal queue' })
+  @ApiOperation({
+    summary: 'List contracts; pass expiringInDays for the renewal queue',
+  })
   findAll(
     @Query() dto: PaginationDto,
     @Query('status') status?: ContractStatus,
@@ -218,16 +276,24 @@ export class ContractsController {
     return this.service.findOne(id);
   }
 
-  @Roles(RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.SUPERVISOR)
+  @Roles(
+    RoleName.SENIOR_MANAGEMENT,
+    RoleName.OPERATIONS_MANAGER,
+    RoleName.SUPERVISOR,
+  )
   @Post(':id/generate-schedule')
-  @ApiOperation({ summary: 'Generate the visit schedule this contract implies' })
+  @ApiOperation({
+    summary: 'Generate the visit schedule this contract implies',
+  })
   generateSchedule(@Param('id') id: string, @Body() dto: GenerateScheduleDto) {
     return this.service.generateSchedule(id, dto);
   }
 
   @Roles(...WRITE)
   @Post(':id/renew')
-  @ApiOperation({ summary: 'Renew into a new contract, preserving the old one' })
+  @ApiOperation({
+    summary: 'Renew into a new contract, preserving the old one',
+  })
   renew(@Param('id') id: string, @Body() dto: RenewContractDto) {
     return this.service.renew(id, dto);
   }

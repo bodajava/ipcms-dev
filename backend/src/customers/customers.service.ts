@@ -77,6 +77,9 @@ export class CustomersService {
   // record the manual (§21) exists to preserve.
   async deactivate(id: string) {
     await this.findOne(id);
-    return this.prisma.customer.update({ where: { id }, data: { isActive: false } });
+    return this.prisma.customer.update({
+      where: { id },
+      data: { isActive: false },
+    });
   }
 }

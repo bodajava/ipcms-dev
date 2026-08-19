@@ -53,7 +53,9 @@ export class AuthService {
       // A revoked token being presented again means it was stolen and used
       // by someone else after the legitimate rotation — kill every session.
       await this.revokeAllForUser(record.userId);
-      throw new UnauthorizedException('Refresh token reuse detected — all sessions revoked');
+      throw new UnauthorizedException(
+        'Refresh token reuse detected — all sessions revoked',
+      );
     }
     if (record.expiresAt < new Date()) {
       throw new UnauthorizedException('Refresh token expired');
@@ -81,12 +83,18 @@ export class AuthService {
 
   async setPassword(userId: string, newPassword: string) {
     const passwordHash = await bcrypt.hash(newPassword, 12);
-    await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+    });
     await this.revokeAllForUser(userId);
   }
 
   private async issueSession(user: UserWithRole) {
-    const payload: JwtPayload = { sub: user.id, role: user.role.name as JwtPayload['role'] };
+    const payload: JwtPayload = {
+      sub: user.id,
+      role: user.role.name as JwtPayload['role'],
+    };
     const accessToken = await this.jwtService.signAsync(payload, {
       secret: process.env.JWT_ACCESS_SECRET,
       expiresIn: ACCESS_TOKEN_TTL,
@@ -106,7 +114,12 @@ export class AuthService {
       refreshToken: rawRefreshToken,
       refreshTokenId: created.id,
       refreshTokenMaxAgeMs: REFRESH_TOKEN_TTL_MS,
-      user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role.name },
+      user: {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role.name,
+      },
     };
   }
 

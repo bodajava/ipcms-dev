@@ -20,7 +20,8 @@ export class HealthController {
   @Public()
   @Post('echo')
   @ApiOperation({
-    summary: 'Phase-1 wiring proof: echoes the payload back with a server timestamp',
+    summary:
+      'Phase-1 wiring proof: echoes the payload back with a server timestamp',
   })
   echo(@Body() body: EchoRequestDto) {
     return { received: body, receivedAt: new Date().toISOString() };

@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  BarChart3,
   Bug,
+  FileSpreadsheet,
   CalendarClock,
   ClipboardList,
   FileText,
@@ -21,12 +23,14 @@ const items = [
   { key: "customers", href: "/customers", icon: Users },
   { key: "sites", href: "/sites", icon: MapPin },
   { key: "inspections", href: "/inspections", icon: ClipboardList },
+  { key: "quotes", href: "/quotes", icon: FileSpreadsheet },
   { key: "contracts", href: "/contracts", icon: FileText },
   { key: "schedule", href: "/schedule", icon: CalendarClock },
   { key: "workOrders", href: "/work-orders", icon: Wrench },
   { key: "inventory", href: "/inventory", icon: Package },
   { key: "complaints", href: "/complaints", icon: MessageCircleWarning },
   { key: "invoices", href: "/invoices", icon: Receipt },
+  { key: "reports", href: "/reports", icon: BarChart3 },
 ] as const;
 
 export function SidebarNav() {

@@ -1,6 +1,30 @@
-import { BadRequestException, Body, Controller, Get, Injectable, Module, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
-import { IsDateString, IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Injectable,
+  Module,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiProperty,
+  ApiPropertyOptional,
+  ApiTags,
+} from '@nestjs/swagger';
+import {
+  IsDateString,
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUUID,
+} from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
@@ -12,7 +36,10 @@ import { RoleName, VisitKind, VisitStatus } from '../../generated/prisma/enums';
 export class CreateVisitDto {
   @ApiProperty() @IsUUID() siteId: string;
   @ApiProperty() @IsDateString() scheduledAt: string;
-  @ApiPropertyOptional({ enum: VisitKind }) @IsEnum(VisitKind) @IsOptional() kind?: VisitKind;
+  @ApiPropertyOptional({ enum: VisitKind })
+  @IsEnum(VisitKind)
+  @IsOptional()
+  kind?: VisitKind;
   @ApiPropertyOptional() @IsUUID() @IsOptional() contractId?: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() serviceTypeId?: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() teamId?: string;
@@ -35,7 +62,12 @@ export class VisitsService {
 
   async findAll(
     dto: PaginationDto,
-    filters: { status?: VisitStatus; technicianId?: string; from?: string; to?: string } = {},
+    filters: {
+      status?: VisitStatus;
+      technicianId?: string;
+      from?: string;
+      to?: string;
+    } = {},
   ) {
     const where = {
       ...(filters.status ? { status: filters.status } : {}),
@@ -104,8 +136,18 @@ export class VisitsService {
         contract: true,
         serviceType: true,
         technician: { select: { id: true, fullName: true } },
-        team: { include: { members: { include: { user: { select: { id: true, fullName: true } } } } } },
-        workOrder: { include: { materials: { include: { batch: { include: { product: true } } } } } },
+        team: {
+          include: {
+            members: {
+              include: { user: { select: { id: true, fullName: true } } },
+            },
+          },
+        },
+        workOrder: {
+          include: {
+            materials: { include: { batch: { include: { product: true } } } },
+          },
+        },
       },
     });
     if (!visit) throw new NotFoundException('Visit not found');
@@ -143,10 +185,17 @@ export class VisitsService {
 }
 
 const READ = [
-  RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER,
-  RoleName.SUPERVISOR, RoleName.SALES, RoleName.QUALITY_OFFICER,
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.SUPERVISOR,
+  RoleName.SALES,
+  RoleName.QUALITY_OFFICER,
 ];
-const SCHEDULE = [RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.SUPERVISOR];
+const SCHEDULE = [
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.SUPERVISOR,
+];
 
 @ApiTags('visits')
 @ApiBearerAuth()
@@ -169,7 +218,9 @@ export class VisitsController {
   // Any authenticated user can read their own day — that's the technician's
   // home screen, and it is scoped to the caller by the token, not a param.
   @Get('my-day')
-  @ApiOperation({ summary: "The signed-in technician's visits for a given day" })
+  @ApiOperation({
+    summary: "The signed-in technician's visits for a given day",
+  })
   myDay(@CurrentUser() user: JwtPayload, @Query('date') date?: string) {
     return this.service.myDay(user, date);
   }

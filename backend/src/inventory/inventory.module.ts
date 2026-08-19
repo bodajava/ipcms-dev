@@ -1,32 +1,73 @@
-import { BadRequestException, Body, Controller, Get, Injectable, Module, NotFoundException, Param, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Injectable,
+  Module,
+  NotFoundException,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiProperty,
+  ApiPropertyOptional,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsDateString, IsEnum, IsNumber, IsOptional, IsString, IsUUID, Min, MinLength } from 'class-validator';
+import {
+  IsDateString,
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Min,
+  MinLength,
+} from 'class-validator';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
-import { ProductKind, RoleName, StockMovementKind, UnitOfMeasure, WarehouseKind } from '../../generated/prisma/enums';
+import {
+  ProductKind,
+  RoleName,
+  StockMovementKind,
+  UnitOfMeasure,
+  WarehouseKind,
+} from '../../generated/prisma/enums';
 
 export class CreateProductDto {
   @ApiProperty() @IsString() @MinLength(2) code: string;
   @ApiProperty() @IsString() nameEn: string;
   @ApiProperty() @IsString() nameAr: string;
   @ApiProperty({ enum: ProductKind }) @IsEnum(ProductKind) kind: ProductKind;
-  @ApiProperty({ enum: UnitOfMeasure }) @IsEnum(UnitOfMeasure) unit: UnitOfMeasure;
+  @ApiProperty({ enum: UnitOfMeasure })
+  @IsEnum(UnitOfMeasure)
+  unit: UnitOfMeasure;
   @ApiPropertyOptional() @IsString() @IsOptional() activeIngredient?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() registrationNo?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() supplier?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() safetyDataSheetUrl?: string;
-  @ApiPropertyOptional() @Type(() => Number) @IsNumber() @Min(0) @IsOptional() reorderLevel?: number;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  reorderLevel?: number;
 }
 
 export class CreateWarehouseDto {
   @ApiProperty() @IsString() code: string;
   @ApiProperty() @IsString() name: string;
-  @ApiPropertyOptional({ enum: WarehouseKind }) @IsEnum(WarehouseKind) @IsOptional() kind?: WarehouseKind;
+  @ApiPropertyOptional({ enum: WarehouseKind })
+  @IsEnum(WarehouseKind)
+  @IsOptional()
+  kind?: WarehouseKind;
 }
 
 export class ReceiveStockDto {
@@ -40,9 +81,15 @@ export class ReceiveStockDto {
 
 export class AdjustStockDto {
   @ApiProperty() @IsUUID() batchId: string;
-  @ApiProperty({ enum: StockMovementKind }) @IsEnum(StockMovementKind) kind: StockMovementKind;
-  @ApiProperty({ description: 'Always positive; the movement kind decides the sign' })
-  @Type(() => Number) @IsNumber() @Min(0.001)
+  @ApiProperty({ enum: StockMovementKind })
+  @IsEnum(StockMovementKind)
+  kind: StockMovementKind;
+  @ApiProperty({
+    description: 'Always positive; the movement kind decides the sign',
+  })
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0.001)
   quantity: number;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
 }
@@ -83,7 +130,10 @@ export class InventoryService {
     // Roll the batch balances up so a list row can show total on hand.
     const withTotals = items.map(({ batches, ...p }) => ({
       ...p,
-      onHand: batches.reduce((sum, b) => sum.add(b.quantity), new Prisma.Decimal(0)),
+      onHand: batches.reduce(
+        (sum, b) => sum.add(b.quantity),
+        new Prisma.Decimal(0),
+      ),
       batchCount: batches.length,
     }));
     return paginated(withTotals, total, dto);
@@ -111,7 +161,10 @@ export class InventoryService {
         quantity: { gt: 0 },
       },
       orderBy: [{ expiryDate: 'asc' }],
-      include: { product: true, warehouse: { select: { id: true, name: true } } },
+      include: {
+        product: true,
+        warehouse: { select: { id: true, name: true } },
+      },
     });
   }
 
@@ -166,7 +219,7 @@ export class InventoryService {
     const outbound = OUTBOUND.includes(dto.kind);
     if (outbound && batch.quantity.lessThan(magnitude)) {
       throw new BadRequestException(
-        `Only ${batch.quantity} of ${batch.product.nameEn} left in batch ${batch.batchNo}`,
+        `Only ${batch.quantity.toString()} of ${batch.product.nameEn} left in batch ${batch.batchNo}`,
       );
     }
     const signed = outbound ? magnitude.negated() : magnitude;
@@ -197,7 +250,11 @@ export class InventoryService {
       take: dto.pageSize,
       orderBy: { createdAt: 'desc' },
       include: {
-        batch: { include: { product: { select: { nameEn: true, nameAr: true, unit: true } } } },
+        batch: {
+          include: {
+            product: { select: { nameEn: true, nameAr: true, unit: true } },
+          },
+        },
         warehouse: { select: { name: true } },
         performedBy: { select: { fullName: true } },
       },
@@ -228,18 +285,32 @@ export class InventoryService {
         nameAr: p.nameAr,
         unit: p.unit,
         reorderLevel: p.reorderLevel,
-        onHand: p.batches.reduce((sum, b) => sum.add(b.quantity), new Prisma.Decimal(0)),
+        onHand: p.batches.reduce(
+          (sum, b) => sum.add(b.quantity),
+          new Prisma.Decimal(0),
+        ),
       }))
-      .filter((p) => p.reorderLevel.greaterThan(0) && p.onHand.lessThanOrEqualTo(p.reorderLevel));
+      .filter(
+        (p) =>
+          p.reorderLevel.greaterThan(0) &&
+          p.onHand.lessThanOrEqualTo(p.reorderLevel),
+      );
 
     return { lowStock, expiring };
   }
 }
 
 const STOCK_ROLES = [
-  RoleName.WAREHOUSE, RoleName.OPERATIONS_MANAGER, RoleName.SENIOR_MANAGEMENT,
+  RoleName.WAREHOUSE,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.SENIOR_MANAGEMENT,
 ];
-const READ_ROLES = [...STOCK_ROLES, RoleName.SUPERVISOR, RoleName.TECHNICIAN, RoleName.QUALITY_OFFICER];
+const READ_ROLES = [
+  ...STOCK_ROLES,
+  RoleName.SUPERVISOR,
+  RoleName.TECHNICIAN,
+  RoleName.QUALITY_OFFICER,
+];
 
 @ApiTags('inventory')
 @ApiBearerAuth()
@@ -290,7 +361,9 @@ export class InventoryController {
 
   @Roles(...STOCK_ROLES)
   @Post('adjust')
-  @ApiOperation({ summary: 'Transfer, return, write off damaged/expired, or correct a count' })
+  @ApiOperation({
+    summary: 'Transfer, return, write off damaged/expired, or correct a count',
+  })
   adjust(@Body() dto: AdjustStockDto, @CurrentUser() user: JwtPayload) {
     return this.service.adjust(dto, user);
   }
