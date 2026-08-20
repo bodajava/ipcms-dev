@@ -34,6 +34,16 @@ async function ensureUsers(): Promise<SeededUser[]> {
   return prisma.user.findMany({ include: { role: true } });
 }
 
+// Seeding a real deployment would create eight accounts on a password that is
+// printed in the README. reset-dev-passwords.ts already refuses to run in
+// production; there is no reason this should not.
+if (process.env.NODE_ENV === 'production') {
+  console.error(
+    'Refusing to seed with NODE_ENV=production. These are development accounts.',
+  );
+  process.exit(1);
+}
+
 async function main() {
   console.log('Clearing operational tables…');
   await prisma.payment.deleteMany();

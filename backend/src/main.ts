@@ -2,6 +2,8 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import compression from 'compression';
 import { join } from 'path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { HttpAdapterHost } from '@nestjs/core';
@@ -11,6 +13,21 @@ import { ErrorReportingFilter } from './common/error-reporting';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
+  // Security headers. The API serves JSON and, with the local storage
+  // driver, uploaded images — never HTML — so the restrictive defaults are
+  // right. crossOriginResourcePolicy is relaxed to same-site because the
+  // frontend runs on a different port in development and a different
+  // subdomain in production, and would otherwise be refused those images.
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'same-site' },
+      // Swagger UI at /api/docs is HTML and loads its own assets; the default
+      // CSP blocks it outright.
+      contentSecurityPolicy:
+        process.env.NODE_ENV === 'production' ? undefined : false,
+    }),
+  );
+  app.use(compression());
   app.use(cookieParser());
 
   // Local storage driver only: with STORAGE_DRIVER=s3 the bucket serves these.
