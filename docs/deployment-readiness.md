@@ -18,16 +18,11 @@ below was checked against the code or by running something.
 | Tests | 77 backend, 12 E2E including every write dialog |
 | CI | Lint, typecheck, build, test, and E2E against real Postgres and Redis |
 | Backups | `scripts/backup-db.sh`, verifies the dump is non-trivial before keeping it |
+| Backend image | Builds (286 MB) and runs: starts under `NODE_ENV=production`, connects to Postgres and Redis, `/health` returns ok |
 
 ## Blocking — must be settled before going live
 
-1. **The production images have never been built successfully.** The
-   Dockerfiles exist and their entrypoint was corrected after being wrong,
-   but `docker build` has not completed once: the machine ran out of disk
-   both times it was attempted. Until an image builds and starts, treat the
-   deployment story as unproven.
-
-2. **No deployment target exists.** No host, no domain, no TLS, no registry.
+1. **No deployment target exists.** No host, no domain, no TLS, no registry.
    `compose.prod.yml` is written and validated by reading, never run.
 
 3. **The eight seeded accounts share one password**, printed in the README.
