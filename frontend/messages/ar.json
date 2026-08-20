@@ -366,6 +366,37 @@
         "HIGH": "عالية",
         "CRITICAL": "حرجة"
       }
+    },
+    "planAction": "الخطة",
+    "plan": {
+      "title": "خطة المكافحة والمعالجة",
+      "agreedOn": "تم الاتفاق {date}",
+      "summary": "الملخص",
+      "summaryHint": "ما الذي تعالجه الخطة، ولماذا لا تكفي المعالجة الكيميائية وحدها.",
+      "interventions": "الإجراءات",
+      "split": "{company} علينا · {customer} على العميل",
+      "descriptionHint": "ما الذي يُنفَّذ، وأين",
+      "frequencyHint": "التكرار — مثلًا: كل زيارة، شهريًا، قبل التوريد",
+      "addItem": "إضافة إجراء",
+      "removeItem": "حذف الإجراء",
+      "markAgreed": "تسجيل الموافقة",
+      "savePlan": "حفظ الخطة",
+      "validation": {
+        "description": "كل إجراء يحتاج وصفًا."
+      },
+      "kinds": {
+        "CHEMICAL": "معالجة كيميائية",
+        "BAIT_AND_TRAPS": "مصائد وطُعم",
+        "MECHANICAL": "إجراءات ميكانيكية",
+        "PROOFING": "إجراءات وقائية ومنع دخول",
+        "SANITATION": "تحسين النظافة والتخزين",
+        "MONITORING": "مراقبة دورية",
+        "FOLLOW_UP": "متابعة وإعادة معالجة"
+      },
+      "owners": {
+        "COMPANY": "على الشركة",
+        "CUSTOMER": "على العميل"
+      }
     }
   },
   "contracts": {

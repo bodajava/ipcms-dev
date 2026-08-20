@@ -9,6 +9,7 @@ import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { NewInspectionDialog } from "@/components/forms/new-inspection-dialog";
 import { InspectionFindingsDialog } from "@/components/forms/inspection-findings-dialog";
+import { TreatmentPlanDialog } from "@/components/forms/treatment-plan-dialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
@@ -18,6 +19,7 @@ export default function InspectionsPage() {
   const locale = useLocale();
   const [page, setPage] = useState(1);
   const [recording, setRecording] = useState<InspectionRow | null>(null);
+  const [planning, setPlanning] = useState<InspectionRow | null>(null);
   const { user } = useAuth();
   const mayRecord = can(user?.role, "completeInspection");
 
@@ -48,12 +50,23 @@ export default function InspectionsPage() {
       // Findings close the inspection, so the action disappears once it is
       // completed or cancelled — there is nothing left to record.
       cell: (r) =>
-        !mayRecord || r.status === "COMPLETED" || r.status === "CANCELLED" ? (
+        r.status === "CANCELLED" ? (
           <span className="text-muted-foreground">—</span>
         ) : (
-          <Button size="sm" variant="outline" onClick={() => setRecording(r)}>
-            {t("recordAction")}
-          </Button>
+          <div className="flex justify-end gap-2">
+            {mayRecord && r.status !== "COMPLETED" && (
+              <Button size="sm" variant="outline" onClick={() => setRecording(r)}>
+                {t("recordAction")}
+              </Button>
+            )}
+            {/* The plan follows from the findings, so it is offered once the
+                inspection has been completed and not before. */}
+            {r.status === "COMPLETED" && (
+              <Button size="sm" variant="outline" onClick={() => setPlanning(r)}>
+                {t("planAction")}
+              </Button>
+            )}
+          </div>
         ),
     },
     {
@@ -88,6 +101,12 @@ export default function InspectionsPage() {
         <InspectionFindingsDialog
           inspection={recording}
           onClose={() => setRecording(null)}
+        />
+      )}
+      {planning && (
+        <TreatmentPlanDialog
+          inspection={planning}
+          onClose={() => setPlanning(null)}
         />
       )}
     </DashboardShell>

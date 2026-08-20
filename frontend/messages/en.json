@@ -366,6 +366,37 @@
         "HIGH": "High",
         "CRITICAL": "Critical"
       }
+    },
+    "planAction": "Plan",
+    "plan": {
+      "title": "Treatment plan",
+      "agreedOn": "agreed {date}",
+      "summary": "Summary",
+      "summaryHint": "What the plan is addressing, and why chemical work alone will not hold.",
+      "interventions": "Interventions",
+      "split": "{company} ours · {customer} the customer's",
+      "descriptionHint": "What is done, and where",
+      "frequencyHint": "How often — e.g. every visit, monthly, before deliveries",
+      "addItem": "Add intervention",
+      "removeItem": "Remove intervention",
+      "markAgreed": "Mark agreed",
+      "savePlan": "Save plan",
+      "validation": {
+        "description": "Every intervention needs a description."
+      },
+      "kinds": {
+        "CHEMICAL": "Chemical treatment",
+        "BAIT_AND_TRAPS": "Bait and traps",
+        "MECHANICAL": "Mechanical",
+        "PROOFING": "Proofing and exclusion",
+        "SANITATION": "Hygiene and storage",
+        "MONITORING": "Monitoring",
+        "FOLLOW_UP": "Follow-up and re-treatment"
+      },
+      "owners": {
+        "COMPANY": "We do this",
+        "CUSTOMER": "The customer does this"
+      }
     }
   },
   "contracts": {

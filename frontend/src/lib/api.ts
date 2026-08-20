@@ -854,6 +854,50 @@ export const getStockPosition = () =>
 export const getMaterialConsumption = () =>
   getJson<MaterialConsumption>('/reports/material-consumption');
 
+// --- treatment plans (§6) ---------------------------------------------------
+
+export interface PlanItem {
+  id: string;
+  order: number;
+  kind: string;
+  owner: 'COMPANY' | 'CUSTOMER';
+  description: string;
+  frequency: string | null;
+  pestType: { id: string; nameEn: string; nameAr: string } | null;
+}
+export interface TreatmentPlan {
+  id: string;
+  reference: string;
+  summary: string | null;
+  agreedAt: string | null;
+  items: PlanItem[];
+  inspection: {
+    reference: string;
+    site: { name: string };
+    customer: { name: string };
+  };
+}
+// Returns null when the inspection has no plan yet — an inspection without a
+// plan is an ordinary state, not an error.
+export const getTreatmentPlan = (inspectionId: string) =>
+  getJson<TreatmentPlan | null>(`/inspections/${inspectionId}/plan`);
+
+export const savePlan = (
+  inspectionId: string,
+  input: {
+    summary?: string;
+    items: {
+      kind: string;
+      description: string;
+      owner?: string;
+      frequency?: string;
+    }[];
+  },
+) => postJson<TreatmentPlan>(`/inspections/${inspectionId}/plan`, input);
+
+export const agreePlan = (inspectionId: string) =>
+  postJson<TreatmentPlan>(`/inspections/${inspectionId}/plan/agree`, {});
+
 // --- staff and custody (§13, §11) -------------------------------------------
 
 export interface StaffCredential {
