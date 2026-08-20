@@ -104,6 +104,32 @@
       "none": "لا يوجد ما يستدعي الانتباه.",
       "onHand": "المتاح",
       "reorderAt": "حد الطلب"
+    },
+    "hero": {
+      "owed": "المستحقات (ج.م)",
+      "overdueShare": "{percent}% متأخرة",
+      "collected": "حُصّل {collected} من {invoiced} مفوترة خلال آخر {days} يومًا"
+    },
+    "collection": {
+      "title": "التحصيل خلال آخر {days} يومًا",
+      "rate": "تم تحصيل {percent}%",
+      "nothingInvoiced": "لا توجد فواتير بعد",
+      "collected": "محصّل",
+      "outstanding": "متبقٍ"
+    },
+    "consumption": {
+      "title": "الخامات المستهلكة",
+      "window": "آخر 90 يومًا، من أوامر العمل المكتملة",
+      "loading": "جارٍ التحميل…",
+      "empty": "لم يُسجَّل استهلاك على أي أمر عمل بعد.",
+      "jobs": "{count, plural, zero {لا أوامر} one {أمر واحد} two {أمران} few {# أوامر} many {# أمرًا} other {# أمر}}"
+    },
+    "technicians": {
+      "title": "إنجاز الفنيين",
+      "window": "آخر 30 يومًا",
+      "loading": "جارٍ التحميل…",
+      "empty": "لا زيارات مُسندة في هذه الفترة.",
+      "outOf": "{completed} من {total}"
     }
   },
   "visitStatus": {

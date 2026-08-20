@@ -2,16 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
-  AlertTriangle,
   CalendarCheck,
   ClipboardCheck,
   ClipboardList,
-  HardHat,
   FileWarning,
   MessageCircleWarning,
   PackageX,
   ShieldCheck,
-  Wallet,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { getDashboardSummary, type DashboardSummary } from "@/lib/api";
@@ -43,17 +40,14 @@ const cards: {
   tone: Tone;
   money?: boolean;
 }[] = [
-  { key: "visitsToday", icon: CalendarCheck, tone: "default" },
-  { key: "techniciansOnDuty", icon: HardHat, tone: "default" },
-  { key: "overdueVisits", icon: AlertTriangle, tone: "danger" },
+  // Today's figures and the money live in the hero band above; repeating
+  // them here would put the same number on screen twice.
   { key: "newInspections", icon: ClipboardList, tone: "default" },
   { key: "awaitingReview", icon: ClipboardCheck, tone: "warning" },
   { key: "activeContracts", icon: ShieldCheck, tone: "success" },
   { key: "expiringContracts", icon: FileWarning, tone: "warning" },
   { key: "openComplaints", icon: MessageCircleWarning, tone: "danger" },
   { key: "lowStockCount", icon: PackageX, tone: "warning" },
-  { key: "outstandingAmount", icon: Wallet, tone: "default", money: true },
-  { key: "overdueAmount", icon: Wallet, tone: "danger", money: true },
 ];
 
 /**

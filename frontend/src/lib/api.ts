@@ -796,6 +796,22 @@ export async function removeTeamMember(teamId: string, userId: string) {
   return res.json();
 }
 
+export interface MaterialConsumption {
+  from: string;
+  to: string;
+  items: {
+    productId: string;
+    code: string;
+    nameEn: string;
+    nameAr: string;
+    unit: string;
+    quantity: string;
+    workOrderCount: number;
+  }[];
+}
+export const getMaterialConsumption = () =>
+  getJson<MaterialConsumption>('/reports/material-consumption');
+
 // --- staff and custody (§13, §11) -------------------------------------------
 
 export interface StaffCredential {

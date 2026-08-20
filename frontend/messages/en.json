@@ -104,6 +104,32 @@
       "none": "Nothing needs attention.",
       "onHand": "on hand",
       "reorderAt": "reorder at"
+    },
+    "hero": {
+      "owed": "Outstanding (EGP)",
+      "overdueShare": "{percent}% overdue",
+      "collected": "Collected {collected} of {invoiced} invoiced in the last {days} days"
+    },
+    "collection": {
+      "title": "Collection, last {days} days",
+      "rate": "{percent}% collected",
+      "nothingInvoiced": "Nothing invoiced yet",
+      "collected": "Collected",
+      "outstanding": "Still out"
+    },
+    "consumption": {
+      "title": "Materials used",
+      "window": "Last 90 days, from completed work orders",
+      "loading": "Loading…",
+      "empty": "Nothing recorded against a work order yet.",
+      "jobs": "{count, plural, one {# job} other {# jobs}}"
+    },
+    "technicians": {
+      "title": "Technician completion",
+      "window": "Last 30 days",
+      "loading": "Loading…",
+      "empty": "No visits assigned in this window.",
+      "outOf": "{completed} of {total}"
     }
   },
   "visitStatus": {
