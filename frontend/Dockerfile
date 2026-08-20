@@ -6,6 +6,12 @@ RUN corepack enable
 # ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY, because there is no terminal to
 # ask on. The backend Dockerfile needed the same and got it first.
 ENV CI=true
+# Next's standalone output traces a flat node_modules. pnpm's default
+# symlinked store leaves Next resolving @swc/helpers through its own nested
+# .pnpm path, which the trace does not carry — the built image started and
+# immediately died on MODULE_NOT_FOUND. Hoisting only inside the image keeps
+# local development on pnpm's normal layout.
+ENV NPM_CONFIG_NODE_LINKER=hoisted
 WORKDIR /app
 
 # ---- dependencies -----------------------------------------------------------

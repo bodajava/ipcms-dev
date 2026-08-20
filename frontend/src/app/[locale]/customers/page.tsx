@@ -5,6 +5,10 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { getCustomers, type CustomerRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
+import { ProfitabilityDialog } from "@/components/dashboard/profitability-dialog";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { Input } from "@/components/ui/input";
 import { NewCustomerDialog } from "@/components/forms/new-customer-dialog";
@@ -21,6 +25,11 @@ export default function CustomersPage() {
     placeholderData: keepPreviousData,
   });
 
+  const [profiling, setProfiling] = useState<CustomerRow | null>(null);
+  const { user } = useAuth();
+  // Cost and margin are finance's to see, not everyone's.
+  const mayseeMoney = can(user?.role, "seeProfitability");
+
   const columns: Column<CustomerRow>[] = [
     { header: t("columns.code"), cell: (r) => r.code, className: "font-mono text-xs" },
     { header: t("columns.name"), cell: (r) => r.name, className: "font-medium" },
@@ -32,6 +41,19 @@ export default function CustomersPage() {
     },
     { header: t("columns.sites"), cell: (r) => r._count.sites, align: "end" },
     { header: t("columns.contracts"), cell: (r) => r._count.contracts, align: "end" },
+    ...(mayseeMoney
+      ? [
+          {
+            header: t("columns.action"),
+            align: "end" as const,
+            cell: (r: CustomerRow) => (
+              <Button size="sm" variant="outline" onClick={() => setProfiling(r)}>
+                {t("profitabilityAction")}
+              </Button>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -58,6 +80,12 @@ export default function CustomersPage() {
         totalPages={data?.totalPages ?? 1}
         onPageChange={setPage}
       />
+      {profiling && (
+        <ProfitabilityDialog
+          customer={profiling}
+          onClose={() => setProfiling(null)}
+        />
+      )}
     </DashboardShell>
   );
 }

@@ -239,7 +239,8 @@
       "type": "Type",
       "contact": "Contact",
       "sites": "Sites",
-      "contracts": "Contracts"
+      "contracts": "Contracts",
+      "action": "Action"
     },
     "form": {
       "trigger": "New customer",
@@ -263,6 +264,17 @@
         "contactName": "Enter a contact name.",
         "contactPhone": "Enter a valid phone number."
       }
+    },
+    "profitabilityAction": "Margin",
+    "profitability": {
+      "title": "Revenue and cost to serve",
+      "revenue": "Revenue (EGP)",
+      "cost": "Cost to serve (EGP)",
+      "contribution": "Contribution margin (EGP)",
+      "beforeOverhead": "Before overhead. Vehicles, premises and idle time are not allocated to jobs.",
+      "jobsCosted": "{count, plural, =0 {No jobs costed} one {# job costed} other {# jobs costed}}",
+      "incomplete": "A floor, not a total — these jobs had inputs with no cost on file: {refs}",
+      "close": "Close"
     }
   },
   "sites": {

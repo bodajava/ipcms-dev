@@ -45,6 +45,8 @@ export const CAN = {
   ] as Role[],
   closeIncident: [...MANAGEMENT, "QUALITY_OFFICER", "SUPERVISOR"] as Role[],
   manageStaff: [...MANAGEMENT] as Role[],
+  // Mirrors the @Roles on /reports/customer-profitability.
+  seeProfitability: ["SENIOR_MANAGEMENT", "FINANCE"] as Role[],
 } as const;
 
 export function can(role: string | undefined, action: keyof typeof CAN): boolean {
