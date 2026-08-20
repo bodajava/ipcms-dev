@@ -809,6 +809,48 @@ export interface MaterialConsumption {
     workOrderCount: number;
   }[];
 }
+export interface ActivityReport {
+  from: string;
+  to: string;
+  visitsCompleted: number;
+  visitsMissed: number;
+  inspectionsCompleted: number;
+  workOrdersReviewed: number;
+  complaintsRaised: number;
+  invoicesIssued: number;
+  paymentsRecorded: number;
+  collected: string;
+}
+export const getActivity = (from?: string, to?: string) => {
+  const q = new URLSearchParams();
+  if (from) q.set('from', from);
+  if (to) q.set('to', to);
+  const qs = q.toString();
+  return getJson<ActivityReport>(`/reports/activity${qs ? `?${qs}` : ''}`);
+};
+
+export interface StockPositionRow {
+  id: string;
+  code: string;
+  nameEn: string;
+  nameAr: string;
+  kind: string;
+  unit: string;
+  onHand: string;
+  reorderLevel: string;
+  belowReorder: boolean;
+  batches: {
+    batchNo: string;
+    quantity: string;
+    expiryDate: string | null;
+    expired: boolean;
+    expiringSoon: boolean;
+    warehouse: string;
+  }[];
+}
+export const getStockPosition = () =>
+  getJson<StockPositionRow[]>('/reports/stock-position');
+
 export const getMaterialConsumption = () =>
   getJson<MaterialConsumption>('/reports/material-consumption');
 

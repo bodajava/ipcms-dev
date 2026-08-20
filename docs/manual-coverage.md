@@ -25,7 +25,7 @@ when the flow they describe is possible in the app, not by a screen of their own
 | 14 | الشكاوى وإعادة المعالجة | **partial** | Full complaint loop with mandatory root cause. **Re-treatment is not recorded as its own linked job with a cost.** |
 | 15 | الجودة والسلامة | **complete** | Supervisor review, service checklists (answered per work order, critical items gate sign-off), the incident register, PPE custody via the stock ledger, and training records. |
 | 16 | الفواتير والتحصيل | **complete** | Invoices, lines, tax, payments, outstanding and overdue. |
-| 17 | التقارير | **partial** | 8 of 15 — see below. |
+| 17 | التقارير | **partial** | 14 of 15 — only profitability is missing, and it needs a cost model. |
 | 18 | لوحة الإدارة اليومية | **complete** | All 11 tiles. |
 | 19 | الصلاحيات | **complete** | All 8 roles, enforced server-side and mirrored in the UI. |
 | 20 | السيناريو الكامل | **narrative** | The whole chain is walkable in the app. |
@@ -34,24 +34,24 @@ when the flow they describe is possible in the app, not by a screen of their own
 | 23 | التوسع المستقبلي | **out of scope** | Explicitly future: customer portal, native field app, WhatsApp, online payment, accounting integration, maps, AI, multi-branch, SaaS. |
 | 24 | الخلاصة | **narrative** | — |
 
-## §17 reports: 8 of 15
+## §17 reports: 14 of 15
 
 | Report | State |
 |---|---|
-| تقرير المعاينة الأولية | ❌ not built |
-| تقرير الخدمة والمعالجة | ❌ not built |
-| تقرير تاريخ العميل | ❌ not built |
+| تقرير المعاينة الأولية | ✅ `/reports/inspection/:id` |
+| تقرير الخدمة والمعالجة | ✅ `/reports/service/:workOrderId` |
+| تقرير تاريخ العميل | ✅ `/reports/customer-history/:id` |
 | تقرير تاريخ الموقع | ✅ `/reports/site-history/:siteId` |
-| تقرير زيارات العقد | ❌ not built |
+| تقرير زيارات العقد | ✅ `/reports/contract-visits/:id` |
 | تقرير استهلاك المبيدات والخامات | ✅ `/reports/material-consumption` |
-| تقرير المخزون والمخازن | ⚠️ low-stock and expiry alerts only |
+| تقرير المخزون والمخازن | ✅ `/reports/stock-position` |
 | تقرير أداء الفنيين | ✅ `/dashboard/technician-performance` |
 | تقرير الشكاوى وإعادة المعالجة | ✅ `/reports/complaints` |
 | تقرير العقود التي ستنتهي قريبًا | ✅ on the reports page |
 | تقرير المبالغ المستحقة | ✅ on the reports page |
 | تقرير الإيرادات والمصروفات | ⚠️ revenue only — **expenses are not modelled anywhere** |
 | تقرير ربحية العميل/العقد/المشروع | ❌ not built — needs cost, which does not exist |
-| تقرير الأعمال اليومية والشهرية | ❌ not built |
+| تقرير الأعمال اليومية والشهرية | ✅ `/reports/activity` |
 
 ## What is genuinely missing, in order of size
 

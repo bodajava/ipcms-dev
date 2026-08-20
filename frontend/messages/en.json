@@ -696,6 +696,25 @@
       "lowStock": "Below reorder level",
       "expiring": "Expiring soon",
       "empty": "Stock levels are healthy."
+    },
+    "activity": {
+      "title": "Work done",
+      "empty": "Nothing recorded in this window.",
+      "visitsCompleted": "Visits completed",
+      "visitsMissed": "Visits missed",
+      "inspectionsCompleted": "Inspections done",
+      "workOrdersReviewed": "Jobs reviewed",
+      "complaintsRaised": "Complaints raised",
+      "invoicesIssued": "Invoices issued",
+      "collected": "Collected (EGP)"
+    },
+    "stockPosition": {
+      "title": "Stock position",
+      "empty": "No products on file.",
+      "product": "Product",
+      "onHand": "On hand",
+      "reorderAt": "Reorder at",
+      "batches": "Batches"
     }
   },
   "quotes": {

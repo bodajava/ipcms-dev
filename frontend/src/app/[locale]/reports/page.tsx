@@ -2,8 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
+  getActivity,
+  getStockPosition,
   getExpiringContracts,
   getInventoryAlerts,
   getOverdueInvoices,
@@ -47,6 +49,7 @@ export default function ReportsPage() {
         ))}
       </div>
 
+      <ActivityReport days={days} />
       <RevenueReport days={days} />
       <TechnicianReport days={days} />
       <div className="grid gap-6 xl:grid-cols-2">
@@ -54,6 +57,7 @@ export default function ReportsPage() {
         <OverdueInvoicesReport />
       </div>
       <ConsumptionReport />
+      <StockPositionReport />
     </DashboardShell>
   );
 }
@@ -362,6 +366,157 @@ function ConsumptionReport() {
           </ul>
         </section>
       </div>
+    </Panel>
+  );
+}
+
+/**
+ * §17 تقرير الأعمال اليومية والشهرية — work done in the window.
+ *
+ * Counts of work carried out, not of records created: a visit booked today
+ * and served next week belongs to next week.
+ */
+function ActivityReport({ days }: { days: number }) {
+  const t = useTranslations("reports.activity");
+  const locale = useLocale();
+
+  const from = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - days);
+    return d.toISOString();
+  }, [days]);
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["reports", "activity", days],
+    queryFn: () => getActivity(from),
+  });
+
+  const rows: { key: keyof typeof FIELDS; value: number | string }[] = data
+    ? [
+        { key: "visitsCompleted", value: data.visitsCompleted },
+        { key: "visitsMissed", value: data.visitsMissed },
+        { key: "inspectionsCompleted", value: data.inspectionsCompleted },
+        { key: "workOrdersReviewed", value: data.workOrdersReviewed },
+        { key: "complaintsRaised", value: data.complaintsRaised },
+        { key: "invoicesIssued", value: data.invoicesIssued },
+      ]
+    : [];
+
+  return (
+    <Panel
+      title={t("title")}
+      isLoading={isLoading}
+      error={error}
+      isEmpty={!data}
+      emptyLabel={t("empty")}
+    >
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
+        {rows.map((row) => (
+          <div key={row.key} className="grid gap-1">
+            <span className="text-xs text-muted-foreground">{t(row.key)}</span>
+            <span className="text-xl font-bold tabular-nums">{row.value}</span>
+          </div>
+        ))}
+        {data && (
+          <div className="grid gap-1">
+            <span className="text-xs text-muted-foreground">{t("collected")}</span>
+            <span className="text-xl font-bold tabular-nums">
+              {new Intl.NumberFormat(locale, {
+                maximumFractionDigits: 0,
+              }).format(Number(data.collected))}
+            </span>
+          </div>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+// Only used to key the labels above; the values come from the API.
+const FIELDS = {
+  visitsCompleted: 0,
+  visitsMissed: 0,
+  inspectionsCompleted: 0,
+  workOrdersReviewed: 0,
+  complaintsRaised: 0,
+  invoicesIssued: 0,
+};
+
+/** §17 تقرير المخزون والمخازن — the full position, batch by batch. */
+function StockPositionReport() {
+  const t = useTranslations("reports.stockPosition");
+  const locale = useLocale();
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["reports", "stock-position"],
+    queryFn: getStockPosition,
+  });
+
+  return (
+    <Panel
+      title={t("title")}
+      isLoading={isLoading}
+      error={error}
+      isEmpty={!data || data.length === 0}
+      emptyLabel={t("empty")}
+    >
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("product")}</TableHead>
+            <TableHead className="text-end">{t("onHand")}</TableHead>
+            <TableHead className="text-end">{t("reorderAt")}</TableHead>
+            <TableHead>{t("batches")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {data?.map((p) => (
+            <TableRow key={p.id}>
+              <TableCell>
+                <span className="font-medium">
+                  {locale === "ar" ? p.nameAr : p.nameEn}
+                </span>
+                <span className="ms-2 font-mono text-xs text-muted-foreground">
+                  {p.code}
+                </span>
+              </TableCell>
+              <TableCell className="text-end tabular-nums">
+                <span className={p.belowReorder ? "font-medium text-destructive" : ""}>
+                  {p.onHand}
+                </span>
+                <span className="ms-1 text-xs text-muted-foreground">
+                  {p.unit.toLowerCase()}
+                </span>
+              </TableCell>
+              <TableCell className="text-end tabular-nums text-muted-foreground">
+                {p.reorderLevel}
+              </TableCell>
+              <TableCell>
+                {p.batches.length === 0 ? (
+                  <span className="text-muted-foreground">—</span>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {p.batches.map((b) => (
+                      <Badge
+                        key={b.batchNo}
+                        variant={
+                          b.expired
+                            ? "destructive"
+                            : b.expiringSoon
+                              ? "secondary"
+                              : "outline"
+                        }
+                      >
+                        {b.batchNo} · {b.quantity}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </Panel>
   );
 }

@@ -696,6 +696,25 @@
       "lowStock": "تحت حد إعادة الطلب",
       "expiring": "قرب انتهاء الصلاحية",
       "empty": "أرصدة المخزون سليمة."
+    },
+    "activity": {
+      "title": "الأعمال المنفذة",
+      "empty": "لا يوجد نشاط في هذه الفترة.",
+      "visitsCompleted": "زيارات منفذة",
+      "visitsMissed": "زيارات فائتة",
+      "inspectionsCompleted": "معاينات منتهية",
+      "workOrdersReviewed": "أوامر تمت مراجعتها",
+      "complaintsRaised": "شكاوى جديدة",
+      "invoicesIssued": "فواتير صادرة",
+      "collected": "المحصّل (ج.م)"
+    },
+    "stockPosition": {
+      "title": "موقف المخزون",
+      "empty": "لا توجد منتجات.",
+      "product": "المنتج",
+      "onHand": "المتاح",
+      "reorderAt": "حد الطلب",
+      "batches": "التشغيلات"
     }
   },
   "quotes": {
