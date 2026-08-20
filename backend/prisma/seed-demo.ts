@@ -39,6 +39,8 @@ async function main() {
   await prisma.payment.deleteMany();
   await prisma.invoiceLine.deleteMany();
   await prisma.invoice.deleteMany();
+  await prisma.treatmentPlanItem.deleteMany();
+  await prisma.treatmentPlan.deleteMany();
   await prisma.staffCredential.deleteMany();
   await prisma.workOrderChecklistAnswer.deleteMany();
   await prisma.checklistItem.deleteMany();
@@ -605,6 +607,57 @@ async function main() {
         notes: 'Loaded to van for the week',
         performedById: warehouseUser.id,
         issuedToId: technician.id,
+      },
+    });
+  }
+
+
+  console.log('Costs and treatment plan…');
+  // Standard costs so job costing has something to work with. Roughly the
+  // Egyptian trade prices these products go for; they are demo figures.
+  const costs: Record<string, number> = {
+    'PRD-DELTA': 420,
+    'PRD-BROMA': 260,
+    'PRD-FIPRO': 0.9,
+    'PRD-IMIDA': 510,
+    'PRD-TRAP': 12,
+    'PRD-MASK': 35,
+  };
+  for (const [code, unitCost] of Object.entries(costs)) {
+    await prisma.product.updateMany({
+      where: { code },
+      data: { unitCost: new Prisma.Decimal(unitCost) },
+    });
+  }
+  await prisma.user.update({
+    where: { id: technician.id },
+    data: { hourlyRate: new Prisma.Decimal(45) },
+  });
+
+  // §6: a plan is not a spraying schedule. Two of these are the customer's
+  // to carry out, which is the whole point of integrated pest management.
+  const plannedInspection = await prisma.inspection.findFirst({
+    where: { status: 'COMPLETED' },
+    orderBy: { createdAt: 'asc' },
+  });
+  if (plannedInspection) {
+    await prisma.treatmentPlan.create({
+      data: {
+        reference: 'PLN-2026-000001',
+        inspectionId: plannedInspection.id,
+        summary:
+          'Rodent pressure from the loading bay, with cockroach activity around the drains. Chemical work alone will not hold without the proofing and housekeeping items.',
+        agreedAt: daysFromNow(-25),
+        items: {
+          create: [
+            { order: 1, kind: 'BAIT_AND_TRAPS', owner: 'COMPANY', description: 'External bait stations on the perimeter, 8 points to the site plan', frequency: 'Checked every visit' },
+            { order: 2, kind: 'CHEMICAL', owner: 'COMPANY', description: 'Residual treatment to drain runs and wall/floor junctions', frequency: 'Monthly' },
+            { order: 3, kind: 'PROOFING', owner: 'CUSTOMER', description: 'Fit brush seals to both loading-bay doors and close the gap under the raw store door' },
+            { order: 4, kind: 'SANITATION', owner: 'CUSTOMER', description: 'Move waste to lidded bins and stop overnight open storage near the raw material store', frequency: 'Daily' },
+            { order: 5, kind: 'MONITORING', owner: 'COMPANY', description: 'Insect monitors in the production hall, read and recorded each visit', frequency: 'Every visit' },
+            { order: 6, kind: 'FOLLOW_UP', owner: 'COMPANY', description: 'Re-treat at no charge if activity persists 14 days after a treatment' },
+          ],
+        },
       },
     });
   }

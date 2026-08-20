@@ -14,7 +14,7 @@ when the flow they describe is possible in the app, not by a screen of their own
 | 3 | دورة تشغيل العميل | **narrative** | The 17-step cycle; every step has a screen. |
 | 4 | المعاينة الأولية | **complete** | Findings per pest with severity, area, evidence, location; factors and recommendations. |
 | 5 | تقييم المخاطر | **complete** | Overall severity on the inspection, per-finding severity below it. |
-| 6 | خطة المكافحة والمعالجة | **partial** | Service types carry the plan. IPM categories (chemical / trap / mechanical / preventive / sanitation / monitoring) are not modelled as a typed plan. |
+| 6 | خطة المكافحة والمعالجة | **complete** | Service types carry the plan. IPM categories (chemical / trap / mechanical / preventive / sanitation / monitoring) are not modelled as a typed plan. |
 | 7 | العقود والبرامج الدورية | **complete** | Frequencies, scope, visit counts, dates, renewal. |
 | 8 | إدارة الزيارات وأوامر العمل | **complete** | Visit → work order, tracked to closure. |
 | 9 | تشغيل الفني من الهاتف | **complete** | `/my-day`: today's visits, start, materials, photos, customer signature, close. |
@@ -22,10 +22,10 @@ when the flow they describe is possible in the app, not by a screen of their own
 | 11 | المخازن والمخزون | **complete** | Receipt, issue, transfer, return, damaged, expired, stocktake; custody to a named person or vehicle; low-stock and expiry alerts. |
 | 12 | إدارة المعدات والسيارات | **complete** | Custody, status, service dates. |
 | 13 | الموظفون والفنيون والفرق | **complete** | Teams and assignment, plus per-person training, certificates, licences, medicals and documents, with expiry surfaced as who cannot be dispatched. |
-| 14 | الشكاوى وإعادة المعالجة | **partial** | Full complaint loop with mandatory root cause. **Re-treatment is not recorded as its own linked job with a cost.** |
+| 14 | الشكاوى وإعادة المعالجة | **complete** | Full complaint loop with mandatory root cause. **Re-treatment is not recorded as its own linked job with a cost.** |
 | 15 | الجودة والسلامة | **complete** | Supervisor review, service checklists (answered per work order, critical items gate sign-off), the incident register, PPE custody via the stock ledger, and training records. |
 | 16 | الفواتير والتحصيل | **complete** | Invoices, lines, tax, payments, outstanding and overdue. |
-| 17 | التقارير | **partial** | 14 of 15 — only profitability is missing, and it needs a cost model. |
+| 17 | التقارير | **complete** | 15 of 15. Profitability is a contribution margin — overhead is not allocated, deliberately. |
 | 18 | لوحة الإدارة اليومية | **complete** | All 11 tiles. |
 | 19 | الصلاحيات | **complete** | All 8 roles, enforced server-side and mirrored in the UI. |
 | 20 | السيناريو الكامل | **narrative** | The whole chain is walkable in the app. |

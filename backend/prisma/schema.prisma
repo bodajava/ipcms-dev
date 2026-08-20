@@ -68,6 +68,10 @@ model User {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  // Labour cost per hour for field staff. Null for anyone whose time is not
+  // charged to a job.
+  hourlyRate Decimal? @db.Decimal(10, 2)
+
 }
 
 // Refresh tokens are stored hashed (never the raw token) and rotated on
@@ -222,6 +226,8 @@ model PestType {
   findings InspectionFinding[]
 
   @@index([nameEn])
+  planItems TreatmentPlanItem[]
+
 }
 
 enum SeverityLevel {
@@ -269,6 +275,8 @@ model Inspection {
   @@index([siteId])
   @@index([status])
   @@index([scheduledAt])
+  treatmentPlan TreatmentPlan?
+
 }
 
 model InspectionFinding {
@@ -493,6 +501,18 @@ model Visit {
   scheduledAt   DateTime
   notes         String?
 
+  // §14: a re-treatment is not a visit that merely happens to be second. It
+  // points at the job being redone and at the complaint that triggered it, so
+  // rework can be counted and costed rather than blending into routine work.
+  retreatmentOf   Visit?  @relation("Retreatment", fields: [retreatmentOfId], references: [id])
+  retreatmentOfId String?
+  retreatments    Visit[] @relation("Retreatment")
+
+  causedByComplaint   Complaint? @relation("ComplaintRetreatment", fields: [causedByComplaintId], references: [id])
+  causedByComplaintId String?
+
+  retreatmentReason String?
+
   workOrder WorkOrder?
   project   Project?   @relation(fields: [projectId], references: [id])
   projectId String?
@@ -596,6 +616,8 @@ model Product {
   unit               UnitOfMeasure
   safetyDataSheetUrl String?
   reorderLevel       Decimal       @default(0) @db.Decimal(10, 3)
+  // Standard cost per unit, used when a batch does not carry its own.
+  unitCost           Decimal?      @db.Decimal(12, 4)
   isActive           Boolean       @default(true)
 
   batches ProductBatch[]
@@ -628,6 +650,11 @@ model ProductBatch {
   @@unique([productId, batchNo, warehouseId])
   @@index([expiryDate])
   @@index([warehouseId])
+  // What this batch actually cost, which is not always the standard cost —
+  // purchase prices move. Job costing uses this and falls back to the
+  // product's standard cost.
+  unitCost Decimal? @db.Decimal(12, 4)
+
 }
 
 enum WarehouseKind {
@@ -772,6 +799,8 @@ model Complaint {
 
   @@index([customerId])
   @@index([status])
+  retreatments Visit[] @relation("ComplaintRetreatment")
+
 }
 
 // ---------------------------------------------------------------------------
@@ -1048,4 +1077,69 @@ model StaffCredential {
 
   @@index([userId])
   @@index([expiresOn])
+}
+
+// ---------------------------------------------------------------------------
+// Treatment plan (manual §6 خطة المكافحة والمعالجة)
+// ---------------------------------------------------------------------------
+
+// §6's seven categories, verbatim. Kept separate from ServiceKind, which
+// describes something the company sells: a plan item may be an action the
+// customer has to take, and that is not a service line.
+enum InterventionKind {
+  CHEMICAL
+  BAIT_AND_TRAPS
+  MECHANICAL
+  PROOFING
+  SANITATION
+  MONITORING
+  FOLLOW_UP
+}
+
+// Who carries the item out. The distinction is the whole point of integrated
+// pest management: sealing a gap or covering waste is the customer's to do,
+// and a plan that silently drops those reduces to a spraying schedule.
+enum InterventionOwner {
+  COMPANY
+  CUSTOMER
+}
+
+model TreatmentPlan {
+  id           String     @id @default(uuid())
+  reference    String     @unique
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  inspectionId String     @unique
+
+  summary String?
+  // Set when the customer accepts the plan, so an agreed plan can be told
+  // apart from a proposed one.
+  agreedAt DateTime?
+
+  items TreatmentPlanItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TreatmentPlanItem {
+  id     String        @id @default(uuid())
+  plan   TreatmentPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  planId String
+  order  Int
+
+  kind  InterventionKind
+  owner InterventionOwner @default(COMPANY)
+
+  description String
+  // Free text rather than an enum: "before every delivery" and "weekly" are
+  // both real answers and neither is a schedule the system runs.
+  frequency   String?
+
+  // The pest this addresses, when it addresses one. Monitoring and hygiene
+  // items usually do not.
+  pestType   PestType? @relation(fields: [pestTypeId], references: [id])
+  pestTypeId String?
+
+  @@unique([planId, order])
+  @@index([planId])
 }
