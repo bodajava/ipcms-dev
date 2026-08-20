@@ -562,6 +562,20 @@
         "rootCause": "Record the root cause.",
         "correctiveAction": "Record the corrective action."
       }
+    },
+    "retreatAction": "Re-treat",
+    "retreatment": {
+      "title": "Book a re-treatment",
+      "visit": "Which visit is being redone",
+      "visitPlaceholder": "Choose the visit",
+      "noVisits": "No completed visits at this site to redo.",
+      "reason": "Why",
+      "reasonHint": "What came back, and how long after the treatment.",
+      "book": "Book re-treatment",
+      "validation": {
+        "visit": "Choose the visit being redone.",
+        "reason": "Say why the work is being redone."
+      }
     }
   },
   "invoices": {

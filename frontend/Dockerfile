@@ -2,6 +2,10 @@
 
 FROM node:22-alpine AS base
 RUN corepack enable
+# Without this, pnpm asks before purging node_modules and aborts with
+# ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY, because there is no terminal to
+# ask on. The backend Dockerfile needed the same and got it first.
+ENV CI=true
 WORKDIR /app
 
 # ---- dependencies -----------------------------------------------------------

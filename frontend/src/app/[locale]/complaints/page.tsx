@@ -11,6 +11,7 @@ import {
   NewComplaintDialog,
   ResolveComplaintDialog,
 } from "@/components/forms/complaint-dialogs";
+import { RetreatmentDialog } from "@/components/forms/retreatment-dialog";
 import { Button } from "@/components/ui/button";
 
 export default function ComplaintsPage() {
@@ -18,6 +19,7 @@ export default function ComplaintsPage() {
   const locale = useLocale();
   const [page, setPage] = useState(1);
   const [resolving, setResolving] = useState<ComplaintRow | null>(null);
+  const [retreating, setRetreating] = useState<ComplaintRow | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["complaints", page],
@@ -45,14 +47,20 @@ export default function ComplaintsPage() {
       align: "end",
       // Only offered while the complaint is still open — §14 closes it once
       // the root cause and corrective action are on record.
-      cell: (r) =>
-        r.status === "CLOSED" || r.status === "RESOLVED" ? (
-          <span className="text-muted-foreground">—</span>
-        ) : (
-          <Button size="sm" variant="outline" onClick={() => setResolving(r)}>
-            {t("resolveAction")}
+      cell: (r) => (
+        <div className="flex justify-end gap-2">
+          {r.status !== "CLOSED" && r.status !== "RESOLVED" && (
+            <Button size="sm" variant="outline" onClick={() => setResolving(r)}>
+              {t("resolveAction")}
+            </Button>
+          )}
+          {/* Rework can be booked at any point in a complaint's life,
+              including after it is closed: a customer can call back. */}
+          <Button size="sm" variant="ghost" onClick={() => setRetreating(r)}>
+            {t("retreatAction")}
           </Button>
-        ),
+        </div>
+      ),
     },
     {
       header: t("columns.raised"),
@@ -86,6 +94,12 @@ export default function ComplaintsPage() {
         <ResolveComplaintDialog
           complaint={resolving}
           onClose={() => setResolving(null)}
+        />
+      )}
+      {retreating && (
+        <RetreatmentDialog
+          complaint={retreating}
+          onClose={() => setRetreating(null)}
         />
       )}
     </DashboardShell>

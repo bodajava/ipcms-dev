@@ -854,6 +854,43 @@ export const getStockPosition = () =>
 export const getMaterialConsumption = () =>
   getJson<MaterialConsumption>('/reports/material-consumption');
 
+// --- re-treatment and costing (§14, §17) ------------------------------------
+
+export const createRetreatment = (input: {
+  visitId: string;
+  reason: string;
+  complaintId?: string;
+  technicianId?: string;
+}) => postJson<{ id: string; reference: string }>('/retreatments', input);
+
+export interface RetreatmentRow {
+  reference: string;
+  status: string;
+  scheduledAt: string;
+  customer: string;
+  site: string;
+  redoing: string | null;
+  complaint: string | null;
+  reason: string | null;
+  cost: string | null;
+  // True when an input had no cost on file, so the figure is a floor.
+  costIncomplete: boolean;
+}
+export const getRetreatments = () =>
+  getJson<RetreatmentRow[]>('/reports/retreatments');
+
+export interface CustomerProfitability {
+  customer: { id: string; name: string; code: string };
+  revenue: string;
+  cost: string;
+  contributionMargin: string;
+  marginPercent: number | null;
+  jobsCosted: number;
+  jobsWithMissingCosts: string[];
+}
+export const getCustomerProfitability = (customerId: string) =>
+  getJson<CustomerProfitability>(`/reports/customer-profitability/${customerId}`);
+
 // --- treatment plans (§6) ---------------------------------------------------
 
 export interface PlanItem {
