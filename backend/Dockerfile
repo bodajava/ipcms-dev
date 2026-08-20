@@ -4,6 +4,10 @@
 # output, so the image does not ship the toolchain or the source.
 FROM node:22-alpine AS base
 RUN corepack enable
+# Without this, pnpm asks before purging node_modules and aborts with
+# ERR_PNPM_ABORTED_REMOVE_MODULES_DIR_NO_TTY, because there is no terminal to
+# ask on. It is what made the image fail to build at all.
+ENV CI=true
 WORKDIR /app
 
 # ---- dependencies -----------------------------------------------------------

@@ -2,10 +2,12 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { join } from 'path';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
+import { RateLimitModule } from './rate-limit/rate-limit.module';
+import { RateLimitGuard } from './rate-limit/rate-limit.guard';
 import { HealthModule } from './health/health.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { AuthModule } from './auth/auth.module';
@@ -45,6 +47,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     }),
     PrismaModule,
     RedisModule,
+    RateLimitModule,
     CommonModule,
     StorageModule,
     MailModule,
@@ -74,6 +77,13 @@ import { DashboardModule } from './dashboard/dashboard.module';
     InvoicesModule,
     DashboardModule,
   ],
-  providers: [{ provide: APP_INTERCEPTOR, useClass: AuditInterceptor }],
+  providers: [
+    { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
+    // Global, so undecorated endpoints get the default ceiling. Registered
+    // here rather than per-controller: applied both globally and with
+    // @UseGuards it would run twice on the same request and count each one
+    // twice, quietly halving the tight limits on auth.
+    { provide: APP_GUARD, useClass: RateLimitGuard },
+  ],
 })
 export class AppModule {}

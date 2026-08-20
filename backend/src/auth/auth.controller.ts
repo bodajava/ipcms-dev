@@ -19,7 +19,6 @@ import { CurrentUser } from './decorators/current-user.decorator';
 import type { JwtPayload } from './jwt-payload.interface';
 import { readCookie } from './authenticated-request';
 import { PrismaService } from '../prisma/prisma.service';
-import { RateLimitGuard } from '../rate-limit/rate-limit.guard';
 import { RateLimit } from '../rate-limit/rate-limit.decorator';
 import { OtpService } from './otp/otp.service';
 import { Roles } from './decorators/roles.decorator';
@@ -35,7 +34,6 @@ export class AuthController {
   ) {}
 
   @Public()
-  @UseGuards(RateLimitGuard)
   @RateLimit(10, 60)
   @Post('login')
   @ApiOperation({
@@ -88,7 +86,6 @@ export class AuthController {
   }
 
   @Public()
-  @UseGuards(RateLimitGuard)
   @RateLimit(3, 15 * 60)
   @Post('password-reset/request')
   @ApiOperation({
@@ -114,7 +111,6 @@ export class AuthController {
   }
 
   @Public()
-  @UseGuards(RateLimitGuard)
   @RateLimit(10, 15 * 60)
   @Post('password-reset/confirm')
   @ApiOperation({
