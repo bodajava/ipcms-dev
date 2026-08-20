@@ -410,11 +410,19 @@ async function main() {
       },
     });
 
-    for (const [batch, qty] of [[deltaBatch, 1.5], [baitBatch, 2]] as const) {
+    // The dosage note belongs to the product: a concentrate is diluted, bait
+    // blocks are placed. One note for both read as "2 kg of bait blocks at
+    // 25 ml/L", which is not a thing.
+    const materials = [
+      [deltaBatch, 1.5, '25 ml/L, applied as a coarse spray'],
+      [baitBatch, 2, '2 blocks per station, 8 stations'],
+    ] as const;
+
+    for (const [batch, qty, dosageNote] of materials) {
       if (!batch) continue;
       const quantity = new Prisma.Decimal(qty);
       await prisma.workOrderMaterial.create({
-        data: { workOrderId: wo.id, batchId: batch.id, quantity, dosageNote: '25 ml/L' },
+        data: { workOrderId: wo.id, batchId: batch.id, quantity, dosageNote },
       });
       await prisma.productBatch.update({
         where: { id: batch.id },

@@ -265,6 +265,360 @@ export class ReportsService {
       })),
     };
   }
+
+  /**
+   * §17 تقرير المعاينة الأولية — the inspection as a document.
+   *
+   * This is what the customer is shown to justify the plan, so it carries the
+   * findings in the order they were recorded along with the risk assessment
+   * and recommendations, not a summary of them.
+   */
+  async inspectionReport(inspectionId: string) {
+    const inspection = await this.prisma.inspection.findUnique({
+      where: { id: inspectionId },
+      include: {
+        customer: { select: { id: true, name: true, code: true } },
+        site: { select: { id: true, name: true, city: true, address: true } },
+        inspector: { select: { id: true, fullName: true } },
+        findings: {
+          include: { pestType: true, area: { select: { name: true } } },
+        },
+      },
+    });
+    if (!inspection) return null;
+
+    return {
+      reference: inspection.reference,
+      status: inspection.status,
+      scheduledAt: inspection.scheduledAt,
+      completedAt: inspection.completedAt,
+      customer: inspection.customer,
+      site: inspection.site,
+      inspector: inspection.inspector,
+      overallSeverity: inspection.overallSeverity,
+      contributingFactors: inspection.contributingFactors,
+      recommendations: inspection.recommendations,
+      previousTreatment: inspection.previousTreatment,
+      notes: inspection.notes,
+      findings: inspection.findings.map((f) => ({
+        pestEn: f.pestType.nameEn,
+        pestAr: f.pestType.nameAr,
+        severity: f.severity,
+        area: f.area?.name ?? null,
+        locationNote: f.locationNote,
+        evidence: f.evidence,
+      })),
+    };
+  }
+
+  /**
+   * §17 تقرير الخدمة والمعالجة — what was done on one visit.
+   *
+   * The materials carry their dosage note: "2 litres of X" and "2 litres of X
+   * at 5ml/L" are different records, and only the second one can be checked
+   * against the label.
+   */
+  async serviceReport(workOrderId: string) {
+    const workOrder = await this.prisma.workOrder.findUnique({
+      where: { id: workOrderId },
+      include: {
+        visit: {
+          include: {
+            site: {
+              select: {
+                id: true,
+                name: true,
+                city: true,
+                customer: { select: { id: true, name: true } },
+              },
+            },
+            serviceType: { select: { nameEn: true, nameAr: true } },
+            technician: { select: { id: true, fullName: true } },
+          },
+        },
+        materials: { include: { batch: { include: { product: true } } } },
+        reviewedBy: { select: { id: true, fullName: true } },
+        checklistAnswers: {
+          include: { item: true, template: true },
+          orderBy: { item: { order: 'asc' } },
+        },
+      },
+    });
+    if (!workOrder) return null;
+
+    return {
+      reference: workOrder.reference,
+      status: workOrder.status,
+      startedAt: workOrder.startedAt,
+      completedAt: workOrder.completedAt,
+      customer: workOrder.visit.site.customer,
+      site: {
+        id: workOrder.visit.site.id,
+        name: workOrder.visit.site.name,
+        city: workOrder.visit.site.city,
+      },
+      service: workOrder.visit.serviceType,
+      technician: workOrder.visit.technician,
+      treatmentNotes: workOrder.treatmentNotes,
+      postServiceAdvice: workOrder.postServiceAdvice,
+      photoCount: workOrder.photoUrls.length,
+      signed: Boolean(workOrder.customerSignature),
+      materials: workOrder.materials.map((m) => ({
+        product: m.batch.product.nameEn,
+        productAr: m.batch.product.nameAr,
+        batchNo: m.batch.batchNo,
+        quantity: m.quantity.toString(),
+        unit: m.batch.product.unit,
+        dosageNote: m.dosageNote,
+      })),
+      review: {
+        reviewedBy: workOrder.reviewedBy,
+        reviewedAt: workOrder.reviewedAt,
+        notes: workOrder.reviewNotes,
+      },
+      checklist: workOrder.checklistAnswers.map((a) => ({
+        prompt: a.item.promptEn,
+        promptAr: a.item.promptAr,
+        isCritical: a.item.isCritical,
+        result: a.result,
+        note: a.note,
+      })),
+    };
+  }
+
+  /**
+   * §17 تقرير تاريخ العميل — every site, contract and visit under one
+   * customer, with the totals that make the relationship legible.
+   */
+  async customerHistory(customerId: string) {
+    const customer = await this.prisma.customer.findUnique({
+      where: { id: customerId },
+      include: {
+        sites: {
+          include: {
+            _count: { select: { visits: true, inspections: true } },
+          },
+        },
+        contracts: {
+          orderBy: { startDate: 'desc' },
+          include: { _count: { select: { visits: true } } },
+        },
+        complaints: { orderBy: { createdAt: 'desc' } },
+        invoices: { orderBy: { dueDate: 'desc' } },
+      },
+    });
+    if (!customer) return null;
+
+    const invoiced = customer.invoices.reduce(
+      (sum, i) => sum.add(i.total),
+      new Prisma.Decimal(0),
+    );
+    const paid = customer.invoices.reduce(
+      (sum, i) => sum.add(i.amountPaid),
+      new Prisma.Decimal(0),
+    );
+
+    return {
+      customer: {
+        id: customer.id,
+        code: customer.code,
+        name: customer.name,
+        type: customer.type,
+      },
+      totals: {
+        sites: customer.sites.length,
+        contracts: customer.contracts.length,
+        complaints: customer.complaints.length,
+        invoiced: invoiced.toString(),
+        paid: paid.toString(),
+        outstanding: invoiced.sub(paid).toString(),
+      },
+      sites: customer.sites.map((s) => ({
+        id: s.id,
+        name: s.name,
+        city: s.city,
+        visits: s._count.visits,
+        inspections: s._count.inspections,
+      })),
+      contracts: customer.contracts.map((c) => ({
+        id: c.id,
+        reference: c.reference,
+        status: c.status,
+        startDate: c.startDate,
+        endDate: c.endDate,
+        visits: c._count.visits,
+      })),
+      complaints: customer.complaints.map((c) => ({
+        reference: c.reference,
+        status: c.status,
+        subject: c.subject,
+        createdAt: c.createdAt,
+      })),
+    };
+  }
+
+  /** §17 تقرير زيارات العقد — was the contract actually served. */
+  async contractVisits(contractId: string) {
+    const contract = await this.prisma.contract.findUnique({
+      where: { id: contractId },
+      include: {
+        customer: { select: { id: true, name: true } },
+        site: { select: { id: true, name: true } },
+        visits: {
+          orderBy: { scheduledAt: 'asc' },
+          include: {
+            technician: { select: { fullName: true } },
+            serviceType: { select: { nameEn: true } },
+            workOrder: { select: { completedAt: true, reviewedAt: true } },
+          },
+        },
+      },
+    });
+    if (!contract) return null;
+
+    const completed = contract.visits.filter(
+      (v) => v.status === 'COMPLETED',
+    ).length;
+    const missed = contract.visits.filter((v) => v.status === 'MISSED').length;
+
+    return {
+      contract: {
+        id: contract.id,
+        reference: contract.reference,
+        status: contract.status,
+        startDate: contract.startDate,
+        endDate: contract.endDate,
+        customer: contract.customer,
+        site: contract.site,
+      },
+      totals: {
+        scheduled: contract.visits.length,
+        completed,
+        missed,
+        // Against what was scheduled, not against the contract's promised
+        // count — a visit never put on the calendar is a scheduling failure,
+        // and this report is about service delivery.
+        completionRate:
+          contract.visits.length > 0
+            ? Math.round((completed / contract.visits.length) * 100)
+            : null,
+      },
+      visits: contract.visits.map((v) => ({
+        reference: v.reference,
+        status: v.status,
+        kind: v.kind,
+        scheduledAt: v.scheduledAt,
+        completedAt: v.workOrder?.completedAt ?? null,
+        reviewedAt: v.workOrder?.reviewedAt ?? null,
+        technician: v.technician?.fullName ?? null,
+        service: v.serviceType?.nameEn ?? null,
+      })),
+    };
+  }
+
+  /**
+   * §17 تقرير الأعمال اليومية والشهرية — what happened in a window.
+   *
+   * Counts of work actually done, not of records created: a visit scheduled
+   * today and carried out next week belongs to next week.
+   */
+  async activity(from?: string, to?: string) {
+    const { start, end } = range(from, to);
+    const window = { gte: start, lte: end };
+
+    const [
+      visitsCompleted,
+      visitsMissed,
+      inspectionsCompleted,
+      workOrdersReviewed,
+      complaintsRaised,
+      invoicesIssued,
+      payments,
+    ] = await Promise.all([
+      this.prisma.visit.count({
+        where: { status: 'COMPLETED', workOrder: { completedAt: window } },
+      }),
+      this.prisma.visit.count({
+        where: { status: 'MISSED', scheduledAt: window },
+      }),
+      this.prisma.inspection.count({
+        where: { status: 'COMPLETED', completedAt: window },
+      }),
+      this.prisma.workOrder.count({ where: { reviewedAt: window } }),
+      this.prisma.complaint.count({ where: { createdAt: window } }),
+      this.prisma.invoice.count({ where: { issueDate: window } }),
+      this.prisma.payment.findMany({
+        where: { createdAt: window },
+        select: { amount: true },
+      }),
+    ]);
+
+    const collected = payments.reduce(
+      (sum, p) => sum.add(p.amount),
+      new Prisma.Decimal(0),
+    );
+
+    return {
+      from: start.toISOString(),
+      to: end.toISOString(),
+      visitsCompleted,
+      visitsMissed,
+      inspectionsCompleted,
+      workOrdersReviewed,
+      complaintsRaised,
+      invoicesIssued,
+      paymentsRecorded: payments.length,
+      collected: collected.toString(),
+    };
+  }
+
+  /** §17 تقرير المخزون والمخازن — the full position, not just the alerts. */
+  async stockPosition() {
+    const products = await this.prisma.product.findMany({
+      where: { isActive: true },
+      orderBy: { nameEn: 'asc' },
+      include: {
+        batches: {
+          include: { warehouse: { select: { id: true, name: true } } },
+        },
+      },
+    });
+
+    const now = new Date();
+    const soon = new Date(now.getTime() + 60 * 86_400_000);
+
+    return products.map((p) => {
+      const onHand = p.batches.reduce(
+        (sum, b) => sum.add(b.quantity),
+        new Prisma.Decimal(0),
+      );
+      return {
+        id: p.id,
+        code: p.code,
+        nameEn: p.nameEn,
+        nameAr: p.nameAr,
+        kind: p.kind,
+        unit: p.unit,
+        onHand: onHand.toString(),
+        reorderLevel: p.reorderLevel.toString(),
+        belowReorder: onHand.lessThanOrEqualTo(p.reorderLevel),
+        batches: p.batches
+          .filter((b) => b.quantity.greaterThan(0))
+          .map((b) => ({
+            batchNo: b.batchNo,
+            quantity: b.quantity.toString(),
+            expiryDate: b.expiryDate,
+            // Expired and expiring are different states and are reported as
+            // such; collapsing them hides stock that must be pulled today.
+            expired: b.expiryDate ? b.expiryDate < now : false,
+            expiringSoon: b.expiryDate
+              ? b.expiryDate >= now && b.expiryDate <= soon
+              : false,
+            warehouse: b.warehouse.name,
+          })),
+      };
+    });
+  }
 }
 
 const MANAGEMENT = [
@@ -297,6 +651,60 @@ export class ReportsController {
   @ApiOperation({ summary: 'Complaint resolution and root causes (§17)' })
   complaints(@Query('from') from?: string, @Query('to') to?: string) {
     return this.service.complaints(from, to);
+  }
+
+  // The inspection is what justifies the plan to the customer, so sales can
+  // read it as well as the field roles.
+  @Roles(
+    ...MANAGEMENT,
+    RoleName.SUPERVISOR,
+    RoleName.SALES,
+    RoleName.TECHNICIAN,
+  )
+  @Get('inspection/:id')
+  @ApiOperation({ summary: 'The inspection as a document (§17)' })
+  inspectionReport(@Param('id') id: string) {
+    return this.service.inspectionReport(id);
+  }
+
+  @Roles(
+    ...MANAGEMENT,
+    RoleName.SUPERVISOR,
+    RoleName.QUALITY_OFFICER,
+    RoleName.TECHNICIAN,
+  )
+  @Get('service/:workOrderId')
+  @ApiOperation({ summary: 'What was done on one visit (§17)' })
+  serviceReport(@Param('workOrderId') workOrderId: string) {
+    return this.service.serviceReport(workOrderId);
+  }
+
+  @Roles(...MANAGEMENT, RoleName.SALES, RoleName.FINANCE, RoleName.SUPERVISOR)
+  @Get('customer-history/:customerId')
+  @ApiOperation({ summary: 'Everything under one customer (§17)' })
+  customerHistory(@Param('customerId') customerId: string) {
+    return this.service.customerHistory(customerId);
+  }
+
+  @Roles(...MANAGEMENT, RoleName.SALES, RoleName.SUPERVISOR)
+  @Get('contract-visits/:contractId')
+  @ApiOperation({ summary: 'Was the contract actually served (§17)' })
+  contractVisits(@Param('contractId') contractId: string) {
+    return this.service.contractVisits(contractId);
+  }
+
+  @Roles(...MANAGEMENT, RoleName.SUPERVISOR, RoleName.FINANCE)
+  @Get('activity')
+  @ApiOperation({ summary: 'Daily and monthly activity (§17)' })
+  activity(@Query('from') from?: string, @Query('to') to?: string) {
+    return this.service.activity(from, to);
+  }
+
+  @Roles(...MANAGEMENT, RoleName.WAREHOUSE, RoleName.SUPERVISOR)
+  @Get('stock-position')
+  @ApiOperation({ summary: 'Full stock position by product (§17)' })
+  stockPosition() {
+    return this.service.stockPosition();
   }
 }
 
