@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock, MapPin, Play, ClipboardCheck } from "lucide-react";
+import { Navigation, Clock, MapPin, Play, ClipboardCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getMyDay, startWorkOrder, type MyDayVisit } from "@/lib/api";
@@ -160,11 +160,26 @@ function VisitCard({ visit }: { visit: MyDayVisit }) {
           </p>
           <p className="flex items-start gap-2">
             <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            <span>
+            <span className="min-w-0">
               {visit.site.name}
               <span className="block text-muted-foreground">
                 {visit.site.address}, {visit.site.city}
               </span>
+              {/* §9 lists getting to the site as a step of the technician's
+                  day. The Google Maps search URL hands off to whichever maps
+                  app the phone has, so this works on iOS and Android without
+                  detecting either. */}
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                  `${visit.site.address}, ${visit.site.city}`,
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1.5 text-xs font-medium text-[var(--accent-text)]"
+              >
+                <Navigation className="size-3.5" />
+                {t("directions")}
+              </a>
             </span>
           </p>
         </div>

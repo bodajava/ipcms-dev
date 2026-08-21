@@ -691,7 +691,8 @@
       "start": "Start visit",
       "starting": "Starting…",
       "startError": "Could not start this visit.",
-      "complete": "Record the work"
+      "complete": "Record the work",
+      "directions": "Directions"
     },
     "signature": {
       "label": "Customer signature",

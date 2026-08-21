@@ -691,7 +691,8 @@
       "start": "بدء الزيارة",
       "starting": "جارٍ البدء…",
       "startError": "تعذّر بدء الزيارة.",
-      "complete": "تسجيل العمل"
+      "complete": "تسجيل العمل",
+      "directions": "الاتجاهات"
     },
     "signature": {
       "label": "توقيع العميل",
