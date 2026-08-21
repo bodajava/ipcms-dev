@@ -19,6 +19,7 @@ below was checked against the code or by running something.
 | CI | Lint, typecheck, build, test, and E2E against real Postgres and Redis |
 | Backups | `scripts/backup-db.sh`, verifies the dump is non-trivial before keeping it |
 | Backend image | Builds (286 MB) and runs: starts under `NODE_ENV=production`, connects to Postgres and Redis, `/health` returns ok |
+| Frontend image | Builds (1.1 GB) and runs: serves `/en/login` and `/ar/login` with their real titles, reports healthy, and has the build-time API URL inlined into its bundles. Large because it ships real `node_modules` — Next's standalone output does not survive pnpm's symlinked store |
 
 ## Blocking — must be settled before going live
 
