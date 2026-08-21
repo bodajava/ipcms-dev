@@ -119,3 +119,16 @@ contributing factors are all recorded, and assessment at building or area
 level works through findings attached to a SiteArea of that kind.
 
 All 24 sections have now been read clause by clause against the code.
+
+### Full re-read of the manual, cover to cover
+
+| § | What was missing |
+| --- | --- |
+| 2, 17 | المصروفات. Both sections ask for a revenue **and expenses** report; only revenue existed. Expenses are now recorded by category and §17's report has both halves. Deliberately not folded into job costing — that would count the same materials twice, once as a purchase and again as the cost of the job they went onto. |
+| 2, 12 | الفخاخ/المصائد are listed under equipment in both sections, and AssetKind had no TRAP. Consumable glue traps remain stock; a reusable bait station is equipment that gets serviced and held in custody. |
+| 9 | تسجيل الآفة. The technician could write notes but could not name the pest seen on the visit. VisitObservation records pest and severity per work order — kept separate from InspectionFinding, because a survey that produces a plan and an observation made while carrying it out answer different questions, and keeping them apart is what makes "is it getting better?" answerable. |
+| 17 | تقرير تاريخ الموقع had an endpoint and no way in. |
+
+Checked and found already present, having been doubted: §2's quote line
+carries المساحات (`areaSqm`), alongside الأسعار, المدة (`validUntil`) and
+الشروط (`terms`).

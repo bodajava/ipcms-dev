@@ -20,6 +20,7 @@ import { ReferenceDataModule } from './common/reference-data.module';
 import { CustomersModule } from './customers/customers.module';
 import { ProjectsModule } from './projects/projects.module';
 import { AssetsModule } from './assets/assets.module';
+import { ExpensesModule } from './expenses/expenses.module';
 import { PlanningModule } from './planning/planning.module';
 import { StaffModule } from './staff/staff.module';
 import { QualityModule } from './quality/quality.module';
@@ -66,6 +67,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     QualityModule,
     StaffModule,
     PlanningModule,
+    ExpensesModule,
     SitesModule,
     InspectionsModule,
     QuotesModule,

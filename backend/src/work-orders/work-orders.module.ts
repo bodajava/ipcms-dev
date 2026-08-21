@@ -27,6 +27,7 @@ import {
   IsString,
   IsUUID,
   Min,
+  IsEnum,
   ValidateNested,
 } from 'class-validator';
 import { Prisma } from '../../generated/prisma/client';
@@ -38,6 +39,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import {
   RoleName,
+  SeverityLevel,
   StockMovementKind,
   VisitStatus,
   WorkOrderStatus,
@@ -49,7 +51,25 @@ export class MaterialUsedDto {
   @ApiPropertyOptional() @IsString() @IsOptional() dosageNote?: string;
 }
 
+// §9 asks the technician to record the pest, not only a paragraph of notes.
+// A named pest with a severity is what makes "is it getting better?"
+// answerable across visits; free text is not.
+export class ObservationDto {
+  @ApiProperty() @IsUUID() pestTypeId: string;
+  @ApiProperty({ enum: SeverityLevel })
+  @IsEnum(SeverityLevel)
+  severity: SeverityLevel;
+  @ApiPropertyOptional() @IsString() @IsOptional() locationNote?: string;
+  @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
+}
+
 export class CompleteWorkOrderDto {
+  @ApiPropertyOptional({ type: [ObservationDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ObservationDto)
+  @IsOptional()
+  observations?: ObservationDto[];
   @ApiPropertyOptional() @IsString() @IsOptional() treatmentNotes?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() postServiceAdvice?: string;
   @ApiPropertyOptional({
@@ -214,6 +234,13 @@ export class WorkOrdersService {
 
     return this.prisma.$transaction(async (tx) => {
       await tx.workOrderMaterial.deleteMany({ where: { workOrderId: id } });
+      await tx.visitObservation.deleteMany({ where: { workOrderId: id } });
+
+      if (dto.observations?.length) {
+        await tx.visitObservation.createMany({
+          data: dto.observations.map((o) => ({ ...o, workOrderId: id })),
+        });
+      }
 
       for (const material of dto.materials) {
         const batch = batches.find((b) => b.id === material.batchId)!;

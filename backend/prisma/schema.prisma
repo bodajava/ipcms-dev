@@ -63,6 +63,7 @@ model User {
   checklistAnswers   WorkOrderChecklistAnswer[] @relation("ChecklistAnswerer")
   incidentsReported  SafetyIncident[] @relation("IncidentReporter")
   incidentsInvolving SafetyIncident[] @relation("IncidentInvolved")
+  expensesRecorded   Expense[]        @relation("ExpenseRecorder")
   stockHeld          StockMovement[]  @relation("StockCustody")
   credentials        StaffCredential[] @relation("StaffCredentials")
   attendance         Attendance[]      @relation("StaffAttendance")
@@ -248,6 +249,7 @@ model PestType {
 
   @@index([nameEn])
   planItems TreatmentPlanItem[]
+  visitObservations VisitObservation[]
 
 }
 
@@ -611,6 +613,8 @@ model WorkOrder {
   updatedAt DateTime @updatedAt
 
   @@index([status])
+  observations VisitObservation[]
+
 }
 
 model WorkOrderMaterial {
@@ -781,6 +785,11 @@ enum AssetKind {
   SPRAYER
   FOGGER
   MONITORING_DEVICE
+  // §2 and §12 both list المصائد/الفخاخ under equipment. Consumable glue
+  // traps are stock (ProductKind.TRAP); a reusable bait station or live trap
+  // is equipment that gets serviced and held in someone's custody, and that
+  // is what this is for.
+  TRAP
   VEHICLE
   OTHER
 }
@@ -812,6 +821,7 @@ model Asset {
   @@index([status])
   @@index([nextServiceAt])
   stockHeld StockMovement[] @relation("StockCustodyAsset")
+  expenses Expense[]
 
 }
 
@@ -982,6 +992,7 @@ model Project {
   @@index([customerId])
   @@index([status])
   invoices Invoice[]
+  expenses Expense[]
 
 }
 
@@ -1246,4 +1257,76 @@ model Attendance {
 
   @@unique([userId, date])
   @@index([date])
+}
+
+// ---------------------------------------------------------------------------
+// What the technician found on the visit (manual §9 تسجيل الآفة والملاحظات)
+// ---------------------------------------------------------------------------
+
+// Distinct from InspectionFinding: an inspection is a survey that produces a
+// plan, a visit observation is what was actually seen while carrying that
+// plan out. Keeping them apart is what lets "is it getting better?" be
+// answered — the same pest, observed on the survey and then on each visit.
+model VisitObservation {
+  id          String    @id @default(uuid())
+  workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  workOrderId String
+
+  pestType   PestType      @relation(fields: [pestTypeId], references: [id])
+  pestTypeId String
+  severity   SeverityLevel
+  // Where on the site, in the technician's words.
+  locationNote String?
+  notes        String?
+
+  createdAt DateTime @default(now())
+
+  @@index([workOrderId])
+  @@index([pestTypeId])
+}
+
+// ---------------------------------------------------------------------------
+// Operating expenses (manual §2 and §17 "الإيرادات والمصروفات التشغيلية")
+// ---------------------------------------------------------------------------
+
+enum ExpenseCategory {
+  FUEL
+  VEHICLE_MAINTENANCE
+  EQUIPMENT
+  MATERIALS_PURCHASE
+  SALARIES
+  RENT
+  UTILITIES
+  LICENCES
+  OTHER
+}
+
+// A cost the company incurred, recorded so §17's revenue-and-expenses report
+// has both halves. Deliberately not allocated to jobs: how a company spreads
+// rent and idle time across visits is an accounting policy, and job costing
+// stays materials plus labour. An expense can name a project or an asset when
+// it plainly belongs to one — fuel for a van, a part for a sprayer — without
+// that becoming an allocation rule.
+model Expense {
+  id       String          @id @default(uuid())
+  category ExpenseCategory
+  amount   Decimal         @db.Decimal(12, 2)
+  incurredOn DateTime
+  description String
+
+  asset     Asset?  @relation(fields: [assetId], references: [id])
+  assetId   String?
+  project   Project? @relation(fields: [projectId], references: [id])
+  projectId String?
+
+  reference String?
+
+  recordedBy   User   @relation("ExpenseRecorder", fields: [recordedById], references: [id])
+  recordedById String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([incurredOn])
+  @@index([category])
 }

@@ -89,7 +89,22 @@ test.describe("write dialogs actually submit", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
 
-    await chooseFromSelect(page, 0); // batch
+    // Pick the batch with the most in it, rather than whichever happens to be
+    // first: an issue larger than the balance is blocked in the browser, so a
+    // drained fixture would stop the request ever being made and the test
+    // would fail looking like a broken dialog.
+    await page.getByRole("dialog").getByRole("combobox").first().click();
+    const options = page.getByRole("option");
+    const quantities = await options.allInnerTexts();
+    const fullest = quantities.reduce(
+      (best, text, i) => {
+        const qty = Number(text.match(/—\s*([\d.]+)/)?.[1] ?? 0);
+        return qty > best.qty ? { qty, i } : best;
+      },
+      { qty: -1, i: 0 },
+    );
+    await options.nth(fullest.i).click();
+
     await chooseFromSelect(page, 1); // movement kind
 
     await dialog.getByRole("spinbutton").fill("1");
