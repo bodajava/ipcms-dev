@@ -31,7 +31,12 @@ import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
-import { RoleName, VisitKind, VisitStatus } from '../../generated/prisma/enums';
+import {
+  RoleName,
+  VisitKind,
+  VisitPriority,
+  VisitStatus,
+} from '../../generated/prisma/enums';
 
 export class CreateVisitDto {
   @ApiProperty() @IsUUID() siteId: string;
@@ -44,6 +49,10 @@ export class CreateVisitDto {
   @ApiPropertyOptional() @IsUUID() @IsOptional() serviceTypeId?: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() teamId?: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() technicianId?: string;
+  @ApiPropertyOptional({ enum: VisitPriority })
+  @IsEnum(VisitPriority)
+  @IsOptional()
+  priority?: VisitPriority;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
 }
 

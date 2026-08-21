@@ -103,3 +103,19 @@ Verified rather than assumed on this pass:
 - §3's seventeen steps each have an endpoint, and `scripts/cycle-check.mjs`
   now walks all of them against a running server — §20's own worked example,
   from a new customer through to collection.
+
+### Third pass — §5, §8, §16
+
+The last three sections that had not been re-audited against the manual's own
+wording.
+
+| § | What was missing |
+| --- | --- |
+| 8 | الأولوية. The manual lists priority among the eight things a work order must state. VisitKind carried EMERGENCY, but urgency is a separate axis — a routine visit can become urgent without ceasing to be routine. |
+| 16 | The manual allows an invoice to hang off "العقد أو المشروع أو الزيارات". Only the contract link existed. An invoice can now reference a project, and a line can name the visit it charges for. |
+
+§5 was checked and needs nothing: the risk level, its priorities and the
+contributing factors are all recorded, and assessment at building or area
+level works through findings attached to a SiteArea of that kind.
+
+All 24 sections have now been read clause by clause against the code.

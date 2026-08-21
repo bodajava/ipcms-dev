@@ -501,6 +501,16 @@ model TeamMember {
   @@unique([teamId, userId])
 }
 
+// §8 lists الأولوية among what a work order must state. Emergency work and a
+// routine monthly call are both VisitKind values, but urgency is a separate
+// axis: a routine visit can become urgent without ceasing to be routine.
+enum VisitPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
 enum VisitKind {
   INSPECTION
   ROUTINE
@@ -530,8 +540,9 @@ model Visit {
   teamId        String?
   technician    User?        @relation("VisitTechnician", fields: [technicianId], references: [id])
   technicianId  String?
-  kind          VisitKind    @default(ROUTINE)
-  status        VisitStatus  @default(SCHEDULED)
+  kind          VisitKind     @default(ROUTINE)
+  priority      VisitPriority @default(NORMAL)
+  status        VisitStatus   @default(SCHEDULED)
   scheduledAt   DateTime
   notes         String?
 
@@ -558,6 +569,8 @@ model Visit {
   @@index([status])
   @@index([scheduledAt])
   @@index([technicianId])
+  invoiceLines InvoiceLine[]
+
 }
 
 enum WorkOrderStatus {
@@ -863,6 +876,11 @@ model Invoice {
   customerId String
   contract   Contract?     @relation(fields: [contractId], references: [id])
   contractId String?
+  // §16 allows an invoice to hang off a contract, a project, or specific
+  // visits. A project is billed as one job; the visits are named on the
+  // lines, since that is where "the call on 12 August" belongs.
+  project   Project? @relation(fields: [projectId], references: [id])
+  projectId String?
   status     InvoiceStatus @default(DRAFT)
   issueDate  DateTime      @default(now())
   dueDate    DateTime
@@ -894,6 +912,10 @@ model InvoiceLine {
   lineTotal   Decimal @db.Decimal(12, 2)
 
   @@index([invoiceId])
+  // The visit this line is charging for, when the line is for one.
+  visit   Visit?  @relation(fields: [visitId], references: [id])
+  visitId String?
+
 }
 
 enum PaymentMethod {
@@ -959,6 +981,8 @@ model Project {
 
   @@index([customerId])
   @@index([status])
+  invoices Invoice[]
+
 }
 
 // ---------------------------------------------------------------------------

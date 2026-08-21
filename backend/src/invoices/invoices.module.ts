@@ -46,6 +46,8 @@ import {
 export class InvoiceLineDto {
   @ApiProperty() @IsString() description: string;
   @ApiProperty() @Type(() => Number) @IsNumber() @Min(0) unitPrice: number;
+  // §16: the visit this line is charging for, when it is for one.
+  @ApiPropertyOptional() @IsUUID() @IsOptional() visitId?: string;
   @ApiPropertyOptional()
   @Type(() => Number)
   @IsNumber()
@@ -58,6 +60,8 @@ export class CreateInvoiceDto {
   @ApiProperty() @IsUUID() customerId: string;
   @ApiProperty() @IsDateString() dueDate: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() contractId?: string;
+  // §16: an invoice can hang off a project as readily as a contract.
+  @ApiPropertyOptional() @IsUUID() @IsOptional() projectId?: string;
   @ApiPropertyOptional()
   @Type(() => Number)
   @IsNumber()
@@ -153,6 +157,7 @@ export class InvoicesService {
       const unitPrice = new Prisma.Decimal(l.unitPrice);
       return {
         description: l.description,
+        visitId: l.visitId,
         quantity,
         unitPrice,
         lineTotal: quantity.mul(unitPrice),
@@ -170,6 +175,7 @@ export class InvoicesService {
           reference,
           customerId: dto.customerId,
           contractId: dto.contractId,
+          projectId: dto.projectId,
           dueDate: new Date(dto.dueDate),
           taxRate,
           subtotal,
