@@ -895,6 +895,48 @@ export interface CustomerProfitability {
 export const getCustomerProfitability = (customerId: string) =>
   getJson<CustomerProfitability>(`/reports/customer-profitability/${customerId}`);
 
+// --- expenses (§2, §17) ------------------------------------------------------
+
+export interface ExpenseRow {
+  id: string;
+  category: string;
+  amount: string;
+  incurredOn: string;
+  description: string;
+  reference: string | null;
+  asset: { id: string; code: string; name: string } | null;
+  project: { id: string; reference: string; name: string } | null;
+  recordedBy: { id: string; fullName: string };
+}
+export const getExpenses = (page = 1) =>
+  getJson<Paginated<ExpenseRow>>(`/expenses?page=${page}&pageSize=25`);
+
+export const createExpense = (input: {
+  category: string;
+  amount: number;
+  incurredOn: string;
+  description: string;
+  assetId?: string;
+  projectId?: string;
+  reference?: string;
+}) => postJson<ExpenseRow>('/expenses', input);
+
+export interface RevenueAndExpenses {
+  from: string;
+  to: string;
+  revenue: string;
+  expenses: string;
+  // Named a surplus, not a profit: overhead is not allocated to jobs.
+  operatingSurplus: string;
+  byCategory: { category: string; amount: string }[];
+  invoiceCount: number;
+  expenseCount: number;
+}
+export const getRevenueAndExpenses = (from?: string) =>
+  getJson<RevenueAndExpenses>(
+    `/reports/revenue-and-expenses${from ? `?from=${from}` : ''}`,
+  );
+
 // --- §17 documents about one record ------------------------------------------
 //
 // Each of these describes a single record, so they open from the row they

@@ -18,6 +18,7 @@ import {
   Package,
   Receipt,
   Users,
+  Wallet,
   Wrench,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -40,6 +41,7 @@ const items = [
   { key: "complaints", href: "/complaints", icon: MessageCircleWarning },
   { key: "quality", href: "/quality", icon: ShieldCheck },
   { key: "invoices", href: "/invoices", icon: Receipt },
+  { key: "expenses", href: "/expenses", icon: Wallet },
   { key: "reports", href: "/reports", icon: BarChart3 },
 ] as const;
 

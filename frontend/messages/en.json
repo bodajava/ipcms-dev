@@ -21,7 +21,8 @@
     "assets": "Assets",
     "teams": "Teams",
     "quality": "Quality & safety",
-    "staff": "Staff"
+    "staff": "Staff",
+    "expenses": "Expenses"
   },
   "theme": {
     "light": "Light",
@@ -874,6 +875,17 @@
       "noRate": "—",
       "visitsLabel": "Visits",
       "noVisits": "No visits scheduled on this contract yet."
+    },
+    "revenueExpenses": {
+      "title": "Revenue and expenses",
+      "empty": "Nothing recorded in this window.",
+      "revenue": "Revenue (EGP)",
+      "expenses": "Expenses (EGP)",
+      "surplus": "Operating surplus (EGP)",
+      "fromInvoices": "{count, plural, one {# invoice} other {# invoices}}",
+      "fromEntries": "{count, plural, one {# entry} other {# entries}}",
+      "beforeOverhead": "Before overhead",
+      "byCategory": "By category"
     }
   },
   "quotes": {
@@ -1210,6 +1222,56 @@
         "LEAVE": "On leave",
         "SICK": "Sick",
         "REST_DAY": "Rest day"
+      }
+    }
+  },
+  "expenseCategory": {
+    "FUEL": "Fuel",
+    "VEHICLE_MAINTENANCE": "Vehicle maintenance",
+    "EQUIPMENT": "Equipment",
+    "MATERIALS_PURCHASE": "Materials purchase",
+    "SALARIES": "Salaries",
+    "RENT": "Rent",
+    "UTILITIES": "Utilities",
+    "LICENCES": "Licences",
+    "OTHER": "Other"
+  },
+  "expenses": {
+    "title": "Expenses",
+    "subtitle": "Operating costs, for the revenue and expenses report.",
+    "general": "General",
+    "columns": {
+      "incurredOn": "Date",
+      "category": "Category",
+      "description": "Description",
+      "against": "Against",
+      "recordedBy": "Recorded by",
+      "amount": "Amount (EGP)"
+    },
+    "form": {
+      "trigger": "Record expense",
+      "title": "Record an expense",
+      "category": "Category",
+      "amount": "Amount (EGP)",
+      "incurredOn": "Date incurred",
+      "description": "What it was for",
+      "descriptionHint": "Diesel for the service vans, first half of August",
+      "reference": "Reference",
+      "referenceHint": "Invoice or receipt number",
+      "categories": {
+        "FUEL": "Fuel",
+        "VEHICLE_MAINTENANCE": "Vehicle maintenance",
+        "EQUIPMENT": "Equipment",
+        "MATERIALS_PURCHASE": "Materials purchase",
+        "SALARIES": "Salaries",
+        "RENT": "Rent",
+        "UTILITIES": "Utilities",
+        "LICENCES": "Licences",
+        "OTHER": "Other"
+      },
+      "validation": {
+        "amount": "Enter an amount above zero.",
+        "description": "Say what the expense was for."
       }
     }
   }

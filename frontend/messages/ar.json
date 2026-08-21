@@ -21,7 +21,8 @@
     "assets": "المعدات والسيارات",
     "teams": "الفرق",
     "quality": "الجودة والسلامة",
-    "staff": "الموظفون"
+    "staff": "الموظفون",
+    "expenses": "المصروفات"
   },
   "theme": {
     "light": "فاتح",
@@ -874,6 +875,17 @@
       "noRate": "—",
       "visitsLabel": "الزيارات",
       "noVisits": "لا زيارات مجدولة على هذا العقد بعد."
+    },
+    "revenueExpenses": {
+      "title": "الإيرادات والمصروفات",
+      "empty": "لا يوجد نشاط في هذه الفترة.",
+      "revenue": "الإيرادات (ج.م)",
+      "expenses": "المصروفات (ج.م)",
+      "surplus": "الفائض التشغيلي (ج.م)",
+      "fromInvoices": "{count, plural, zero {لا فواتير} one {فاتورة واحدة} two {فاتورتان} few {# فواتير} many {# فاتورة} other {# فاتورة}}",
+      "fromEntries": "{count, plural, zero {لا قيود} one {قيد واحد} two {قيدان} few {# قيود} many {# قيدًا} other {# قيد}}",
+      "beforeOverhead": "قبل المصاريف غير المباشرة",
+      "byCategory": "حسب البند"
     }
   },
   "quotes": {
@@ -1210,6 +1222,56 @@
         "LEAVE": "إجازة",
         "SICK": "إجازة مرضية",
         "REST_DAY": "راحة"
+      }
+    }
+  },
+  "expenseCategory": {
+    "FUEL": "وقود",
+    "VEHICLE_MAINTENANCE": "صيانة سيارات",
+    "EQUIPMENT": "معدات",
+    "MATERIALS_PURCHASE": "شراء خامات",
+    "SALARIES": "رواتب",
+    "RENT": "إيجار",
+    "UTILITIES": "مرافق",
+    "LICENCES": "تراخيص",
+    "OTHER": "أخرى"
+  },
+  "expenses": {
+    "title": "المصروفات",
+    "subtitle": "المصروفات التشغيلية، لتقرير الإيرادات والمصروفات.",
+    "general": "عام",
+    "columns": {
+      "incurredOn": "التاريخ",
+      "category": "البند",
+      "description": "البيان",
+      "against": "على",
+      "recordedBy": "سجّلها",
+      "amount": "المبلغ (ج.م)"
+    },
+    "form": {
+      "trigger": "تسجيل مصروف",
+      "title": "تسجيل مصروف",
+      "category": "البند",
+      "amount": "المبلغ (ج.م)",
+      "incurredOn": "تاريخ الصرف",
+      "description": "المصروف على إيه",
+      "descriptionHint": "سولار سيارات الخدمة، النصف الأول من أغسطس",
+      "reference": "المرجع",
+      "referenceHint": "رقم الفاتورة أو الإيصال",
+      "categories": {
+        "FUEL": "وقود",
+        "VEHICLE_MAINTENANCE": "صيانة سيارات",
+        "EQUIPMENT": "معدات",
+        "MATERIALS_PURCHASE": "شراء خامات",
+        "SALARIES": "رواتب",
+        "RENT": "إيجار",
+        "UTILITIES": "مرافق",
+        "LICENCES": "تراخيص",
+        "OTHER": "أخرى"
+      },
+      "validation": {
+        "amount": "أدخل مبلغًا أكبر من صفر.",
+        "description": "اذكر المصروف على إيه."
       }
     }
   }

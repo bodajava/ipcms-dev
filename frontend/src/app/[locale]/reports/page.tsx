@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import {
   getActivity,
+  getRevenueAndExpenses,
   getStockPosition,
   getExpiringContracts,
   getInventoryAlerts,
@@ -50,6 +51,7 @@ export default function ReportsPage() {
       </div>
 
       <ActivityReport days={days} />
+      <RevenueAndExpensesReport days={days} />
       <RevenueReport days={days} />
       <TechnicianReport days={days} />
       <div className="grid gap-6 xl:grid-cols-2">
@@ -517,6 +519,101 @@ function StockPositionReport() {
           ))}
         </TableBody>
       </Table>
+    </Panel>
+  );
+}
+
+/**
+ * §17 تقرير الإيرادات والمصروفات التشغيلية.
+ *
+ * Revenue is invoiced net of tax; expenses are what was recorded in the same
+ * window. The bottom line is an operating surplus, not a profit — overhead is
+ * not allocated to jobs, and calling it profit would claim more than is
+ * known. A loss shows as a loss.
+ */
+function RevenueAndExpensesReport({ days }: { days: number }) {
+  const t = useTranslations("reports.revenueExpenses");
+  const tCat = useTranslations("expenseCategory");
+  const locale = useLocale();
+
+  const from = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - days);
+    return d.toISOString();
+  }, [days]);
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["reports", "revenue-expenses", days],
+    queryFn: () => getRevenueAndExpenses(from),
+  });
+
+  const money = (v: string) =>
+    new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Number(v));
+
+  const surplus = Number(data?.operatingSurplus ?? 0);
+
+  return (
+    <Panel
+      title={t("title")}
+      isLoading={isLoading}
+      error={error}
+      isEmpty={!data}
+      emptyLabel={t("empty")}
+    >
+      {data && (
+        <div className="grid gap-6">
+          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
+            <div className="grid gap-1">
+              <span className="text-xs text-muted-foreground">{t("revenue")}</span>
+              <span className="text-xl font-bold tabular-nums">
+                {money(data.revenue)}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {t("fromInvoices", { count: data.invoiceCount })}
+              </span>
+            </div>
+            <div className="grid gap-1">
+              <span className="text-xs text-muted-foreground">{t("expenses")}</span>
+              <span className="text-xl font-bold tabular-nums">
+                {money(data.expenses)}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {t("fromEntries", { count: data.expenseCount })}
+              </span>
+            </div>
+            <div className="grid gap-1">
+              <span className="text-xs text-muted-foreground">{t("surplus")}</span>
+              <span
+                className={`text-xl font-bold tabular-nums ${
+                  surplus < 0 ? "text-destructive" : ""
+                }`}
+              >
+                {money(data.operatingSurplus)}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {t("beforeOverhead")}
+              </span>
+            </div>
+          </div>
+
+          {data.byCategory.length > 0 && (
+            <div className="grid gap-2">
+              <span className="text-xs font-medium text-muted-foreground">
+                {t("byCategory")}
+              </span>
+              {data.byCategory.map((c) => (
+                <div
+                  key={c.category}
+                  className="flex items-center justify-between gap-3 text-sm"
+                >
+                  <span>{tCat(c.category)}</span>
+                  <span className="tabular-nums">{money(c.amount)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </Panel>
   );
 }
