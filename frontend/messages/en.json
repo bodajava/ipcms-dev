@@ -64,6 +64,22 @@
       "WAREHOUSE": "Warehouse",
       "FINANCE": "Finance",
       "QUALITY_OFFICER": "Quality Officer"
+    },
+    "changePassword": {
+      "trigger": "Change password",
+      "title": "Change your password",
+      "description": "Your current password is needed to set a new one.",
+      "doneDescription": "Done.",
+      "changed": "Your password has been changed. Any other device you were signed in on has been signed out.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "submit": "Change password",
+      "close": "Close",
+      "validation": {
+        "tooShort": "Use at least {count} characters.",
+        "mismatch": "The two new passwords do not match."
+      }
     }
   },
   "dashboard": {
@@ -1222,6 +1238,27 @@
         "LEAVE": "On leave",
         "SICK": "Sick",
         "REST_DAY": "Rest day"
+      }
+    },
+    "accounts": {
+      "title": "Accounts",
+      "subtitle": "Who can sign in, and as what.",
+      "loading": "Loading…",
+      "you": "you",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "form": {
+        "trigger": "Add account",
+        "title": "Add an account",
+        "description": "They sign in with this email and password.",
+        "fullName": "Full name",
+        "email": "Email",
+        "role": "Role",
+        "password": "Password",
+        "passwordHint": "At least 8 characters. They can change it themselves once signed in.",
+        "validation": {
+          "password": "Use at least 8 characters."
+        }
       }
     }
   },

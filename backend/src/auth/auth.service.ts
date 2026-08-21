@@ -1,9 +1,15 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { randomBytes, createHash } from 'crypto';
 import bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtPayload } from './jwt-payload.interface';
+import { RoleName } from '../../generated/prisma/enums';
 
 export const REFRESH_TOKEN_COOKIE = 'refresh_token';
 const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -88,6 +94,145 @@ export class AuthService {
       data: { passwordHash },
     });
     await this.revokeAllForUser(userId);
+  }
+
+  /**
+   * Changes the caller's own password.
+   *
+   * The current password is verified even though they are already signed in:
+   * without it, a borrowed unlocked laptop becomes a permanent account
+   * takeover. setPassword revokes every refresh token, so other devices are
+   * signed out — which is what you want after changing a password.
+   */
+  async changeOwnPassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException('Account not found');
+
+    const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!valid) throw new UnauthorizedException('Current password is wrong');
+
+    if (currentPassword === newPassword) {
+      throw new BadRequestException(
+        'The new password is the same as the current one',
+      );
+    }
+
+    await this.setPassword(userId, newPassword);
+    return { success: true };
+  }
+
+  async createUser(dto: {
+    email: string;
+    fullName: string;
+    role: RoleName;
+    password: string;
+  }) {
+    const existing = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+    });
+    if (existing) {
+      throw new BadRequestException(
+        'An account with that email already exists',
+      );
+    }
+
+    const role = await this.prisma.role.findUnique({
+      where: { name: dto.role },
+    });
+    if (!role) throw new BadRequestException('No such role');
+
+    const user = await this.prisma.user.create({
+      data: {
+        email: dto.email,
+        fullName: dto.fullName,
+        roleId: role.id,
+        passwordHash: await bcrypt.hash(dto.password, 12),
+      },
+      include: { role: true },
+    });
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      role: user.role.name,
+      isActive: user.isActive,
+    };
+  }
+
+  /**
+   * Changes someone else's role or active state.
+   *
+   * Two locks. Nobody can deactivate or demote themselves — the usual way an
+   * administrator ends up locked out of their own system. And the last active
+   * senior manager cannot be removed either way, because an installation with
+   * nobody able to administer it cannot be recovered from inside the app.
+   */
+  async updateUser(
+    actorId: string,
+    userId: string,
+    dto: { role?: RoleName; isActive?: boolean; fullName?: string },
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: { role: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    const losingAdmin =
+      user.role.name === RoleName.SENIOR_MANAGEMENT &&
+      ((dto.role !== undefined && dto.role !== RoleName.SENIOR_MANAGEMENT) ||
+        dto.isActive === false);
+
+    if (losingAdmin) {
+      if (userId === actorId) {
+        throw new BadRequestException(
+          'You cannot remove your own administrator access',
+        );
+      }
+      const remaining = await this.prisma.user.count({
+        where: {
+          isActive: true,
+          role: { name: RoleName.SENIOR_MANAGEMENT },
+          id: { not: userId },
+        },
+      });
+      if (remaining === 0) {
+        throw new BadRequestException(
+          'This is the last active senior manager — promote someone else first',
+        );
+      }
+    }
+
+    const role = dto.role
+      ? await this.prisma.role.findUnique({ where: { name: dto.role } })
+      : null;
+    if (dto.role && !role) throw new BadRequestException('No such role');
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(dto.fullName ? { fullName: dto.fullName } : {}),
+        ...(role ? { roleId: role.id } : {}),
+        ...(dto.isActive === undefined ? {} : { isActive: dto.isActive }),
+      },
+      include: { role: true },
+    });
+
+    // A deactivated account keeps a live refresh token otherwise, and would
+    // stay signed in until it expired on its own.
+    if (dto.isActive === false) await this.revokeAllForUser(userId);
+
+    return {
+      id: updated.id,
+      email: updated.email,
+      fullName: updated.fullName,
+      role: updated.role.name,
+      isActive: updated.isActive,
+    };
   }
 
   private async issueSession(user: UserWithRole) {

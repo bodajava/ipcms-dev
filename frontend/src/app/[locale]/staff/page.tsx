@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { getStaff, type StaffCredential } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { AttendanceRegister } from "@/components/dashboard/attendance-register";
+import { UserAccounts } from "@/components/dashboard/user-accounts";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { NewCredentialDialog } from "@/components/forms/credential-dialogs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -76,6 +77,8 @@ export default function StaffPage() {
       )}
 
       <AttendanceRegister />
+
+      <UserAccounts />
 
       {isLoading && <p className="text-sm text-muted-foreground">{t("loading")}</p>}
       {error && (

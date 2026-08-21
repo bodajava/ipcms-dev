@@ -895,6 +895,36 @@ export interface CustomerProfitability {
 export const getCustomerProfitability = (customerId: string) =>
   getJson<CustomerProfitability>(`/reports/customer-profitability/${customerId}`);
 
+// --- accounts -----------------------------------------------------------------
+
+export interface UserRow {
+  id: string;
+  email: string;
+  fullName: string;
+  role: string;
+  isActive: boolean;
+}
+export const getUsers = () => getJson<UserRow[]>('/auth/users');
+
+export const createUser = (input: {
+  email: string;
+  fullName: string;
+  role: string;
+  password: string;
+}) => postJson<UserRow>('/auth/users', input);
+
+export const updateUser = (
+  id: string,
+  input: { role?: string; isActive?: boolean; fullName?: string },
+) => patchJson<UserRow>(`/auth/users/${id}`, input);
+
+// The account changed is always the caller's own — the server takes the id
+// from the token, never from the body.
+export const changePassword = (input: {
+  currentPassword: string;
+  newPassword: string;
+}) => postJson<{ success: boolean }>('/auth/change-password', input);
+
 // --- expenses (§2, §17) ------------------------------------------------------
 
 export interface ExpenseRow {

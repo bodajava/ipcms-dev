@@ -1,7 +1,9 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { KeyRound, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { ChangePasswordDialog } from "@/components/auth/change-password-dialog";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -19,6 +21,7 @@ export function UserMenu() {
   const t = useTranslations("auth");
   const { user, logout } = useAuth();
   const router = useRouter();
+  const [changingPassword, setChangingPassword] = useState(false);
 
   if (!user) return null;
 
@@ -30,6 +33,7 @@ export function UserMenu() {
     .toUpperCase();
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="rounded-full">
@@ -49,6 +53,11 @@ export function UserMenu() {
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => setChangingPassword(true)}>
+          <KeyRound className="size-4" />
+          {t("changePassword.trigger")}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={async () => {
             await logout();
@@ -60,5 +69,9 @@ export function UserMenu() {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    {changingPassword && (
+      <ChangePasswordDialog onClose={() => setChangingPassword(false)} />
+    )}
+    </>
   );
 }

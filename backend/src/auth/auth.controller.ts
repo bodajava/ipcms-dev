@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  Param,
+  Patch,
   Post,
   Req,
   Res,
@@ -13,6 +15,11 @@ import { AuthService, REFRESH_TOKEN_COOKIE } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RequestPasswordResetDto } from './dto/request-password-reset.dto';
 import { ConfirmPasswordResetDto } from './dto/confirm-password-reset.dto';
+import {
+  ChangePasswordDto,
+  CreateUserDto,
+  UpdateUserDto,
+} from './dto/manage-users.dto';
 import { Public } from './decorators/public.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 import type { JwtPayload } from './jwt-payload.interface';
@@ -169,6 +176,41 @@ export class AuthController {
       role: u.role.name,
       isActive: u.isActive,
     }));
+  }
+
+  @Roles(RoleName.SENIOR_MANAGEMENT)
+  @Post('users')
+  @ApiOperation({
+    summary: 'Creates a user account — senior management only',
+  })
+  createUser(@Body() dto: CreateUserDto) {
+    return this.authService.createUser(dto);
+  }
+
+  @Roles(RoleName.SENIOR_MANAGEMENT)
+  @Patch('users/:id')
+  @ApiOperation({ summary: 'Changes a role, name, or active state' })
+  updateUser(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.authService.updateUser(user.sub, id, dto);
+  }
+
+  // Any signed-in user, for their own account only — the id comes from the
+  // token, never from the body, so this cannot be aimed at someone else.
+  @Post('change-password')
+  @ApiOperation({ summary: 'Changes your own password' })
+  changePassword(
+    @Body() dto: ChangePasswordDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.authService.changeOwnPassword(
+      user.sub,
+      dto.currentPassword,
+      dto.newPassword,
+    );
   }
 
   private setRefreshCookie(res: Response, token: string, maxAgeMs: number) {
