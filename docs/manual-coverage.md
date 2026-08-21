@@ -65,3 +65,29 @@ when the flow they describe is possible in the app, not by a screen of their own
 
 None of these are blocked by anything. Items 1 and 5 need a decision from the owner
 about how cost is captured before they can be built.
+
+## Re-audit, 2026-08-21
+
+Checked clause by clause against the manual's own wording rather than against
+this document, since the document is only a record of what was claimed. Five
+things it asked for were missing and are now built:
+
+| § | What was missing |
+| --- | --- |
+| 4 | The contributing factors were one free-text box where the manual names three groups — food/water/breeding, entry points, hygiene/storage. Now three fields, asked as three questions. |
+| 4 | No photos on the inspection itself; findings each had one. |
+| 4 | No facility type on the site. `CustomerType` says who pays, not what is being inspected. |
+| 9 | No way to get to the site. The address was printed with nothing to act on. |
+| 11 | Transfer between warehouses had enum values and no operation — only two independent adjustments, which lose stock if the second fails. |
+
+Checked and found already correct, having been doubted:
+
+- §7's frequencies — monthly, quarterly, semi-annual, annual and custom all present.
+- §18's eleven board items — all eleven appear; expiring stock reaches the
+  board through the alerts payload rather than the summary field, which an
+  earlier check misread as absent.
+- §19's eight roles — exactly the eight in the matrix.
+- §12's traps are modelled as stock, not equipment, which is right: they are
+  consumed, not maintained.
+- §13's "الفرع" (branch) is absent by design — §23 lists multi-branch under
+  future expansion.
