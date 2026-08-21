@@ -65,6 +65,8 @@ model User {
   incidentsInvolving SafetyIncident[] @relation("IncidentInvolved")
   stockHeld          StockMovement[]  @relation("StockCustody")
   credentials        StaffCredential[] @relation("StaffCredentials")
+  attendance         Attendance[]      @relation("StaffAttendance")
+  attendanceRecorded Attendance[]      @relation("AttendanceRecorder")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1180,4 +1182,44 @@ model TreatmentPlanItem {
 
   @@unique([planId, order])
   @@index([planId])
+}
+
+// ---------------------------------------------------------------------------
+// Attendance (manual §2 "متابعة الحضور" under إدارة الفنيين والفرق)
+// ---------------------------------------------------------------------------
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LEAVE
+  SICK
+  REST_DAY
+}
+
+// One row per person per day. The dashboard's "technicians on duty" counts
+// who has work booked, which is not the same question — someone can be on
+// leave with visits still assigned to them, and that is exactly the case a
+// supervisor needs to see before the day starts.
+model Attendance {
+  id     String @id @default(uuid())
+  user   User   @relation("StaffAttendance", fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  // Date only, normalised to midnight, so a day has one record however many
+  // times it is touched.
+  date   DateTime
+  status AttendanceStatus @default(PRESENT)
+
+  checkInAt  DateTime?
+  checkOutAt DateTime?
+  notes      String?
+
+  recordedBy   User   @relation("AttendanceRecorder", fields: [recordedById], references: [id])
+  recordedById String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, date])
+  @@index([date])
 }

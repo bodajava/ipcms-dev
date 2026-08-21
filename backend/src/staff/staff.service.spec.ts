@@ -85,3 +85,68 @@ describe('StaffService — credential expiry', () => {
     expect(rows.find((r) => r.name === 'Soon')!.expired).toBe(false);
   });
 });
+
+/**
+ * Attendance (§2 متابعة الحضور).
+ *
+ * The distinction these protect: nobody having recorded a person yet is not
+ * the same as that person being absent. Reporting an unrecorded row as an
+ * absence would be a supervisor's first wrong number of the morning.
+ */
+describe('StaffService — attendance register', () => {
+  function stub(rows: { userId: string; status: string }[]) {
+    const prisma = {
+      user: {
+        findMany: () =>
+          Promise.resolve([
+            { id: 'u1', fullName: 'Tech One', role: { name: 'TECHNICIAN' } },
+            { id: 'u2', fullName: 'Tech Two', role: { name: 'TECHNICIAN' } },
+          ]),
+      },
+      attendance: {
+        findMany: () =>
+          Promise.resolve(
+            rows.map((r) => ({
+              ...r,
+              checkInAt: null,
+              checkOutAt: null,
+              notes: null,
+            })),
+          ),
+      },
+    } as unknown as PrismaService;
+    return new StaffService(prisma);
+  }
+
+  it('reports someone with no record as unrecorded, not absent', async () => {
+    const { people } = await stub([
+      { userId: 'u1', status: 'PRESENT' },
+    ]).attendanceFor();
+    const two = people.find((p) => p.userId === 'u2')!;
+    expect(two.status).toBeNull();
+    expect(two.status).not.toBe('ABSENT');
+  });
+
+  it('lists everyone active, recorded or not', async () => {
+    const { people } = await stub([]).attendanceFor();
+    expect(people).toHaveLength(2);
+    expect(people.every((p) => p.status === null)).toBe(true);
+  });
+
+  it('carries the recorded status through', async () => {
+    const { people } = await stub([
+      { userId: 'u1', status: 'LEAVE' },
+      { userId: 'u2', status: 'PRESENT' },
+    ]).attendanceFor();
+    expect(people.find((p) => p.userId === 'u1')!.status).toBe('LEAVE');
+    expect(people.find((p) => p.userId === 'u2')!.status).toBe('PRESENT');
+  });
+
+  it('normalises the day, so any moment on it lands on the same register', async () => {
+    // Two calls with different times of day must return the same date key.
+    const svc = stub([]);
+    const morning = await svc.attendanceFor('2026-08-21T06:00:00Z');
+    const evening = await svc.attendanceFor('2026-08-21T21:30:00Z');
+    expect(morning.date).toBe(evening.date);
+  });
+});

@@ -27,7 +27,13 @@ import {
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { CredentialKind, RoleName } from '../../generated/prisma/enums';
+import {
+  AttendanceStatus,
+  CredentialKind,
+  RoleName,
+} from '../../generated/prisma/enums';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/jwt-payload.interface';
 
 export class CreateCredentialDto {
   @ApiProperty() @IsUUID() userId: string;
@@ -40,6 +46,35 @@ export class CreateCredentialDto {
   @ApiPropertyOptional() @IsDateString() @IsOptional() expiresOn?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() reference?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
+}
+
+export class RecordAttendanceDto {
+  @ApiProperty() @IsUUID() userId: string;
+  @ApiProperty({ description: 'Any moment on the day being recorded' })
+  @IsDateString()
+  date: string;
+  @ApiProperty({ enum: AttendanceStatus })
+  @IsEnum(AttendanceStatus)
+  status: AttendanceStatus;
+  @ApiPropertyOptional() @IsDateString() @IsOptional() checkInAt?: string;
+  @ApiPropertyOptional() @IsDateString() @IsOptional() checkOutAt?: string;
+  @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
+}
+
+// Midnight UTC of the given day. Stored normalised so one person has one row
+// per day however many times it is touched, which is what the unique key
+// relies on.
+//
+// UTC, not the server's local time: local normalisation put 06:00Z and
+// 21:30Z on the same date into two different registers here, and would have
+// moved the day boundary again on a server in another timezone. For Egypt
+// (UTC+2/+3) a UTC day covers the whole working day — the boundary falls at
+// 02:00–03:00 local, when nobody is clocking in.
+function dayOf(iso: string): Date {
+  const d = new Date(iso);
+  return new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
+  );
 }
 
 @Injectable()
@@ -125,6 +160,70 @@ export class StaffService {
     }));
   }
 
+  /**
+   * §2 "متابعة الحضور" — who was in today.
+   *
+   * Upserted per person per day: correcting a record replaces it rather than
+   * leaving two rows that disagree about the same morning.
+   */
+  async recordAttendance(dto: RecordAttendanceDto, actor: JwtPayload) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: dto.userId },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    const date = dayOf(dto.date);
+    const data = {
+      status: dto.status,
+      checkInAt: dto.checkInAt ? new Date(dto.checkInAt) : null,
+      checkOutAt: dto.checkOutAt ? new Date(dto.checkOutAt) : null,
+      notes: dto.notes,
+      recordedById: actor.sub,
+    };
+
+    return this.prisma.attendance.upsert({
+      where: { userId_date: { userId: dto.userId, date } },
+      create: { userId: dto.userId, date, ...data },
+      update: data,
+      include: { user: { select: { id: true, fullName: true } } },
+    });
+  }
+
+  /**
+   * The day's register, with everyone who has no record yet listed as
+   * unrecorded — a missing row is not an absence, and showing it as one would
+   * be a supervisor's first wrong number of the morning.
+   */
+  async attendanceFor(dateISO?: string) {
+    const date = dayOf(dateISO ?? new Date().toISOString());
+
+    const [staff, rows] = await Promise.all([
+      this.prisma.user.findMany({
+        where: { isActive: true },
+        orderBy: { fullName: 'asc' },
+        select: { id: true, fullName: true, role: { select: { name: true } } },
+      }),
+      this.prisma.attendance.findMany({ where: { date } }),
+    ]);
+
+    const byUser = new Map(rows.map((r) => [r.userId, r]));
+    return {
+      date: date.toISOString(),
+      people: staff.map((p) => {
+        const row = byUser.get(p.id);
+        return {
+          userId: p.id,
+          fullName: p.fullName,
+          role: p.role.name,
+          status: row?.status ?? null,
+          checkInAt: row?.checkInAt ?? null,
+          checkOutAt: row?.checkOutAt ?? null,
+          notes: row?.notes ?? null,
+        };
+      }),
+    };
+  }
+
   async addCredential(dto: CreateCredentialDto) {
     const user = await this.prisma.user.findUnique({
       where: { id: dto.userId },
@@ -158,6 +257,7 @@ const READ = [
   RoleName.QUALITY_OFFICER,
 ];
 const WRITE = [RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER];
+const MANAGEMENT_AND_SUPERVISOR = [...WRITE, RoleName.SUPERVISOR];
 
 @ApiTags('staff')
 @ApiBearerAuth()
@@ -179,6 +279,24 @@ export class StaffController {
     return this.service.expiringCredentials(
       withinDays ? Number(withinDays) : 60,
     );
+  }
+
+  @Roles(...READ)
+  @Get('attendance')
+  @ApiOperation({ summary: "The day's attendance register (§2)" })
+  attendance(@Query('date') date?: string) {
+    return this.service.attendanceFor(date);
+  }
+
+  // Supervisors record their own crew's attendance, so they are included.
+  @Roles(...MANAGEMENT_AND_SUPERVISOR)
+  @Post('attendance')
+  @ApiOperation({ summary: 'Record who was in today (§2)' })
+  recordAttendance(
+    @Body() dto: RecordAttendanceDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.recordAttendance(dto, user);
   }
 
   @Roles(...WRITE)
