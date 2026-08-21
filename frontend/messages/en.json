@@ -275,7 +275,8 @@
       "jobsCosted": "{count, plural, =0 {No jobs costed} one {# job costed} other {# jobs costed}}",
       "incomplete": "A floor, not a total — these jobs had inputs with no cost on file: {refs}",
       "close": "Close"
-    }
+    },
+    "historyAction": "History"
   },
   "sites": {
     "title": "Sites",
@@ -413,7 +414,8 @@
         "COMPANY": "We do this",
         "CUSTOMER": "The customer does this"
       }
-    }
+    },
+    "reportAction": "Report"
   },
   "contracts": {
     "title": "Contracts",
@@ -426,8 +428,10 @@
       "status": "Status",
       "period": "Period",
       "value": "Value (EGP)",
-      "visits": "Visits"
-    }
+      "visits": "Visits",
+      "action": "Action"
+    },
+    "visitsReportAction": "Visits"
   },
   "schedule": {
     "title": "Schedule",
@@ -474,7 +478,8 @@
       "validation": {
         "template": "Choose which checklist to work through."
       }
-    }
+    },
+    "serviceReportAction": "Report"
   },
   "inventory": {
     "title": "Inventory",
@@ -679,7 +684,8 @@
     "save": "Save",
     "saving": "Saving…",
     "cancel": "Cancel",
-    "error": "Could not save. Please check the fields and try again."
+    "error": "Could not save. Please check the fields and try again.",
+    "close": "Close"
   },
   "field": {
     "myDay": {
@@ -797,6 +803,55 @@
       "onHand": "On hand",
       "reorderAt": "Reorder at",
       "batches": "Batches"
+    },
+    "document": {
+      "loading": "Loading…",
+      "close": "Close"
+    },
+    "inspectionReport": {
+      "title": "Inspection report",
+      "noFindings": "Nothing was found.",
+      "otherFactors": "Other factors",
+      "previousTreatment": "Previous treatment",
+      "notes": "Notes",
+      "inspectedBy": "Inspected by {name}"
+    },
+    "serviceReport": {
+      "title": "Service report",
+      "carriedOut": "Carried out by {by} on {at}",
+      "materials": "Materials used",
+      "noMaterials": "No materials recorded.",
+      "treatmentNotes": "What was done",
+      "advice": "Advice given",
+      "signed": "Customer signed",
+      "photos": "Photos",
+      "yes": "yes",
+      "no": "no",
+      "reviewedBy": "Reviewed by {name} on {at}"
+    },
+    "customerHistory": {
+      "title": "Customer history",
+      "sites": "Sites",
+      "contracts": "Contracts",
+      "complaints": "Complaints",
+      "invoiced": "Invoiced (EGP)",
+      "paid": "Paid (EGP)",
+      "outstanding": "Outstanding (EGP)",
+      "sitesLabel": "Sites",
+      "contractsLabel": "Contracts",
+      "complaintsLabel": "Complaints",
+      "visitsAndInspections": "{visits} visits · {inspections} inspections",
+      "visitCount": "{count, plural, one {# visit} other {# visits}}"
+    },
+    "contractVisits": {
+      "title": "Contract visits",
+      "scheduled": "Scheduled",
+      "completed": "Completed",
+      "missed": "Missed",
+      "rate": "Completion",
+      "noRate": "—",
+      "visitsLabel": "Visits",
+      "noVisits": "No visits scheduled on this contract yet."
     }
   },
   "quotes": {

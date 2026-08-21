@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getWorkOrders, type WorkOrderRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
+import { ServiceReportDialog } from "@/components/reports/service-report-dialog";
 import { ChecklistDialog } from "@/components/forms/checklist-dialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth-provider";
@@ -16,6 +17,7 @@ export default function WorkOrdersPage() {
   const t = useTranslations("workOrders");
   const locale = useLocale();
   const [page, setPage] = useState(1);
+  const [reporting, setReporting] = useState<WorkOrderRow | null>(null);
   const [checking, setChecking] = useState<WorkOrderRow | null>(null);
   const { user } = useAuth();
   const mayReview = can(user?.role, "closeIncident");
@@ -72,6 +74,18 @@ export default function WorkOrdersPage() {
           </Button>
         ),
     },
+    {
+      header: t("columns.action"),
+      align: "end",
+      // A service report describes work that was done, so it waits for the
+      // job to be finished.
+      cell: (r) =>
+        r.completedAt ? (
+          <Button size="sm" variant="outline" onClick={() => setReporting(r)}>
+            {t("serviceReportAction")}
+          </Button>
+        ) : null,
+    },
   ];
 
   return (
@@ -90,6 +104,12 @@ export default function WorkOrdersPage() {
         <ChecklistDialog
           workOrder={checking}
           onClose={() => setChecking(null)}
+        />
+      )}
+      {reporting && (
+        <ServiceReportDialog
+          workOrder={reporting}
+          onClose={() => setReporting(null)}
         />
       )}
     </DashboardShell>

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getInspections, type InspectionRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
+import { InspectionReportDialog } from "@/components/reports/inspection-report-dialog";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { NewInspectionDialog } from "@/components/forms/new-inspection-dialog";
@@ -18,6 +19,7 @@ export default function InspectionsPage() {
   const t = useTranslations("inspections");
   const locale = useLocale();
   const [page, setPage] = useState(1);
+  const [viewing, setViewing] = useState<InspectionRow | null>(null);
   const [recording, setRecording] = useState<InspectionRow | null>(null);
   const [planning, setPlanning] = useState<InspectionRow | null>(null);
   const { user } = useAuth();
@@ -80,6 +82,19 @@ export default function InspectionsPage() {
       align: "end",
       className: "tabular-nums text-muted-foreground whitespace-nowrap",
     },
+    {
+      header: t("columns.action"),
+      align: "end",
+      // Only once the inspection has been carried out: there is no report of
+      // a visit that has not happened, and offering one that opens on
+      // "nothing was found" reads as a finding.
+      cell: (r) =>
+        r.status === "COMPLETED" ? (
+          <Button size="sm" variant="outline" onClick={() => setViewing(r)}>
+            {t("reportAction")}
+          </Button>
+        ) : null,
+    },
   ];
 
   return (
@@ -107,6 +122,12 @@ export default function InspectionsPage() {
         <TreatmentPlanDialog
           inspection={planning}
           onClose={() => setPlanning(null)}
+        />
+      )}
+      {viewing && (
+        <InspectionReportDialog
+          inspection={viewing}
+          onClose={() => setViewing(null)}
         />
       )}
     </DashboardShell>

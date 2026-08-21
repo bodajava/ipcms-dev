@@ -895,6 +895,167 @@ export interface CustomerProfitability {
 export const getCustomerProfitability = (customerId: string) =>
   getJson<CustomerProfitability>(`/reports/customer-profitability/${customerId}`);
 
+// --- §17 documents about one record ------------------------------------------
+//
+// Each of these describes a single record, so they open from the row they
+// belong to rather than from the reports page, which is for company-wide
+// figures.
+
+export interface InspectionReport {
+  reference: string;
+  status: string;
+  scheduledAt: string;
+  completedAt: string | null;
+  customer: { id: string; name: string; code: string };
+  site: { id: string; name: string; city: string; address: string };
+  inspector: { id: string; fullName: string } | null;
+  overallSeverity: string | null;
+  foodAndWaterSources: string | null;
+  entryPoints: string | null;
+  hygieneAndStorage: string | null;
+  contributingFactors: string | null;
+  recommendations: string | null;
+  previousTreatment: string | null;
+  notes: string | null;
+  photoUrls: string[];
+  findings: {
+    pestEn: string;
+    pestAr: string;
+    severity: string;
+    area: string | null;
+    locationNote: string | null;
+    evidence: string | null;
+  }[];
+}
+export const getInspectionReport = (id: string) =>
+  getJson<InspectionReport>(`/reports/inspection/${id}`);
+
+export interface ServiceReport {
+  reference: string;
+  status: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  customer: { id: string; name: string };
+  site: { id: string; name: string; city: string };
+  service: { nameEn: string; nameAr: string } | null;
+  technician: { id: string; fullName: string } | null;
+  treatmentNotes: string | null;
+  postServiceAdvice: string | null;
+  photoCount: number;
+  signed: boolean;
+  materials: {
+    product: string;
+    productAr: string;
+    batchNo: string;
+    quantity: string;
+    unit: string;
+    dosageNote: string | null;
+  }[];
+  review: {
+    reviewedBy: { id: string; fullName: string } | null;
+    reviewedAt: string | null;
+    notes: string | null;
+  };
+  checklist: {
+    prompt: string;
+    promptAr: string;
+    isCritical: boolean;
+    result: string;
+    note: string | null;
+  }[];
+}
+export const getServiceReport = (workOrderId: string) =>
+  getJson<ServiceReport>(`/reports/service/${workOrderId}`);
+
+export interface CustomerHistory {
+  customer: { id: string; code: string; name: string; type: string };
+  totals: {
+    sites: number;
+    contracts: number;
+    complaints: number;
+    invoiced: string;
+    paid: string;
+    outstanding: string;
+  };
+  sites: { id: string; name: string; city: string; visits: number; inspections: number }[];
+  contracts: {
+    id: string;
+    reference: string;
+    status: string;
+    startDate: string;
+    endDate: string;
+    visits: number;
+  }[];
+  complaints: { reference: string; status: string; subject: string; createdAt: string }[];
+}
+export const getCustomerHistory = (customerId: string) =>
+  getJson<CustomerHistory>(`/reports/customer-history/${customerId}`);
+
+export interface ContractVisitsReport {
+  contract: {
+    id: string;
+    reference: string;
+    status: string;
+    startDate: string;
+    endDate: string;
+    customer: { id: string; name: string };
+    site: { id: string; name: string } | null;
+  };
+  totals: {
+    scheduled: number;
+    completed: number;
+    missed: number;
+    // Null when nothing was scheduled: 0% would read as "served nothing".
+    completionRate: number | null;
+  };
+  visits: {
+    reference: string;
+    status: string;
+    kind: string;
+    scheduledAt: string;
+    completedAt: string | null;
+    reviewedAt: string | null;
+    technician: string | null;
+    service: string | null;
+  }[];
+}
+export const getContractVisits = (contractId: string) =>
+  getJson<ContractVisitsReport>(`/reports/contract-visits/${contractId}`);
+
+// --- attendance (§2) ---------------------------------------------------------
+
+export interface AttendanceDay {
+  date: string;
+  people: {
+    userId: string;
+    fullName: string;
+    role: string;
+    // Null means nobody has recorded them yet — which is not an absence.
+    status: string | null;
+    checkInAt: string | null;
+    checkOutAt: string | null;
+    notes: string | null;
+  }[];
+}
+export const getAttendance = (date?: string) =>
+  getJson<AttendanceDay>(`/staff/attendance${date ? `?date=${date}` : ''}`);
+
+export const recordAttendance = (input: {
+  userId: string;
+  date: string;
+  status: string;
+  notes?: string;
+}) => postJson<unknown>('/staff/attendance', input);
+
+// --- warehouse transfer (§11) ------------------------------------------------
+
+export const transferStock = (input: {
+  batchId: string;
+  toWarehouseId: string;
+  quantity: number;
+  notes: string;
+}) => postJson<unknown>('/inventory/transfer', input);
+
 // --- treatment plans (§6) ---------------------------------------------------
 
 export interface PlanItem {

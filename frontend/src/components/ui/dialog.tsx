@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
@@ -55,6 +57,7 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const t = useTranslations("forms")
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -76,7 +79,9 @@ function DialogContent({
             >
               <XIcon
               />
-              <span className="sr-only">Close</span>
+              {/* Read out by screen readers, so it follows the page's
+                  language rather than staying English on an Arabic page. */}
+              <span className="sr-only">{t("close")}</span>
             </Button>
           </DialogPrimitive.Close>
         )}
@@ -103,6 +108,7 @@ function DialogFooter({
 }: React.ComponentProps<"div"> & {
   showCloseButton?: boolean
 }) {
+  const t = useTranslations("forms")
   return (
     <div
       data-slot="dialog-footer"

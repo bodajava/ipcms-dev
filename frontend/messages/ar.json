@@ -275,7 +275,8 @@
       "jobsCosted": "{count, plural, =0 {لا أوامر محسوبة} one {أمر واحد محسوب} two {أمران محسوبان} few {# أوامر محسوبة} many {# أمرًا محسوبًا} other {# أمر محسوب}}",
       "incomplete": "حد أدنى وليس إجماليًا — هذه الأوامر بها مدخلات بلا تكلفة مسجّلة: {refs}",
       "close": "إغلاق"
-    }
+    },
+    "historyAction": "التاريخ"
   },
   "sites": {
     "title": "المواقع",
@@ -413,7 +414,8 @@
         "COMPANY": "على الشركة",
         "CUSTOMER": "على العميل"
       }
-    }
+    },
+    "reportAction": "التقرير"
   },
   "contracts": {
     "title": "العقود",
@@ -426,8 +428,10 @@
       "status": "الحالة",
       "period": "المدة",
       "value": "القيمة (ج.م)",
-      "visits": "الزيارات"
-    }
+      "visits": "الزيارات",
+      "action": "إجراء"
+    },
+    "visitsReportAction": "الزيارات"
   },
   "schedule": {
     "title": "الجدولة",
@@ -474,7 +478,8 @@
       "validation": {
         "template": "اختر قائمة الفحص المطلوب تنفيذها."
       }
-    }
+    },
+    "serviceReportAction": "التقرير"
   },
   "inventory": {
     "title": "المخازن",
@@ -679,7 +684,8 @@
     "save": "حفظ",
     "saving": "جارٍ الحفظ…",
     "cancel": "إلغاء",
-    "error": "تعذّر الحفظ. راجع الحقول وحاول مرة أخرى."
+    "error": "تعذّر الحفظ. راجع الحقول وحاول مرة أخرى.",
+    "close": "إغلاق"
   },
   "field": {
     "myDay": {
@@ -797,6 +803,55 @@
       "onHand": "المتاح",
       "reorderAt": "حد الطلب",
       "batches": "التشغيلات"
+    },
+    "document": {
+      "loading": "جارٍ التحميل…",
+      "close": "إغلاق"
+    },
+    "inspectionReport": {
+      "title": "تقرير المعاينة",
+      "noFindings": "لم يُرصد شيء.",
+      "otherFactors": "عوامل أخرى",
+      "previousTreatment": "المعالجة السابقة",
+      "notes": "ملاحظات",
+      "inspectedBy": "نفّذ المعاينة {name}"
+    },
+    "serviceReport": {
+      "title": "تقرير الخدمة",
+      "carriedOut": "نفّذها {by} في {at}",
+      "materials": "الخامات المستخدمة",
+      "noMaterials": "لم تُسجَّل خامات.",
+      "treatmentNotes": "ما تم تنفيذه",
+      "advice": "التوصيات المقدَّمة",
+      "signed": "توقيع العميل",
+      "photos": "الصور",
+      "yes": "نعم",
+      "no": "لا",
+      "reviewedBy": "راجعها {name} في {at}"
+    },
+    "customerHistory": {
+      "title": "تاريخ العميل",
+      "sites": "المواقع",
+      "contracts": "العقود",
+      "complaints": "الشكاوى",
+      "invoiced": "المفوتر (ج.م)",
+      "paid": "المحصّل (ج.م)",
+      "outstanding": "المستحق (ج.م)",
+      "sitesLabel": "المواقع",
+      "contractsLabel": "العقود",
+      "complaintsLabel": "الشكاوى",
+      "visitsAndInspections": "{visits} زيارة · {inspections} معاينة",
+      "visitCount": "{count, plural, zero {لا زيارات} one {زيارة واحدة} two {زيارتان} few {# زيارات} many {# زيارة} other {# زيارة}}"
+    },
+    "contractVisits": {
+      "title": "زيارات العقد",
+      "scheduled": "مجدولة",
+      "completed": "منفذة",
+      "missed": "فائتة",
+      "rate": "نسبة الإنجاز",
+      "noRate": "—",
+      "visitsLabel": "الزيارات",
+      "noVisits": "لا زيارات مجدولة على هذا العقد بعد."
     }
   },
   "quotes": {

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { getCustomers, type CustomerRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
+import { CustomerHistoryDialog } from "@/components/reports/customer-history-dialog";
 import { ProfitabilityDialog } from "@/components/dashboard/profitability-dialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth-provider";
@@ -17,6 +18,7 @@ export default function CustomersPage() {
   const t = useTranslations("customers");
   const tType = useTranslations("customerType");
   const [page, setPage] = useState(1);
+  const [history, setHistory] = useState<CustomerRow | null>(null);
   const [q, setQ] = useState("");
 
   const { data, isLoading, error } = useQuery({
@@ -54,6 +56,15 @@ export default function CustomersPage() {
           },
         ]
       : []),
+    {
+      header: t("columns.action"),
+      align: "end",
+      cell: (r) => (
+        <Button size="sm" variant="outline" onClick={() => setHistory(r)}>
+          {t("historyAction")}
+        </Button>
+      ),
+    },
   ];
 
   return (
@@ -84,6 +95,12 @@ export default function CustomersPage() {
         <ProfitabilityDialog
           customer={profiling}
           onClose={() => setProfiling(null)}
+        />
+      )}
+      {history && (
+        <CustomerHistoryDialog
+          customer={history}
+          onClose={() => setHistory(null)}
         />
       )}
     </DashboardShell>
