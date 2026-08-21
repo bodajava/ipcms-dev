@@ -27,7 +27,7 @@ below was checked against the code or by running something.
 1. **No deployment target exists.** No host, no domain, no TLS, no registry.
    `compose.prod.yml` is written and validated by reading, never run.
 
-3. **The eight seeded accounts share one password**, printed in the README.
+2. **The eight seeded accounts share one password**, printed in the README.
    The seeds now refuse to run in production, so the risk is someone copying
    the dev database rather than the scripts. Real accounts no longer depend on
    the seed: senior management creates them on the Staff screen, and everyone
@@ -35,15 +35,15 @@ below was checked against the code or by running something.
    fresh production database still has to be made by hand — see the runbook
    below.
 
-4. **Nothing is monitored.** The 5xx filter is wired and has no transport,
+3. **Nothing is monitored.** The 5xx filter is wired and has no transport,
    and there is no environment variable that gives it one — `setErrorReporter()`
    is never called, so the reporter is null. A production fault is written to
    stdout and nowhere else. Wiring a transport is a code change.
 
-5. **Email is unconfigured.** `MAIL_HOST` points at Mailpit. Password reset
+4. **Email is unconfigured.** `MAIL_HOST` points at Mailpit. Password reset
    OTPs will not reach anyone until a real relay is set.
 
-6. **Storage must move to S3.** The local driver writes to the container
+5. **Storage must move to S3.** The local driver writes to the container
    filesystem, which is lost on every redeploy. The app warns at boot if it
    starts with `local` while `NODE_ENV=production`, but does not refuse.
 
@@ -52,7 +52,6 @@ below was checked against the code or by running something.
 - Every endpoint the manual calls for now has a way in. The four §17
   documents open from their own rows, and attendance and warehouse transfer
   have screens.
-- **No admin screen for users or roles.** Adding staff means a database write.
 - **Distributed rate limiting is in place but the limiter is per-instance
   Redis-backed** — correct for one instance and for several, since the counter
   lives in Redis, not in memory.
