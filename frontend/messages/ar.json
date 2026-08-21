@@ -449,7 +449,27 @@
       "technician": "الفني",
       "status": "الحالة",
       "materials": "الخامات",
-      "completed": "تاريخ التنفيذ"
+      "completed": "تاريخ التنفيذ",
+      "action": "إجراء"
+    },
+    "checklistAction": "قائمة الفحص",
+    "checklist": {
+      "title": "قائمة فحص الخدمة",
+      "template": "القائمة",
+      "templatePlaceholder": "اختر قائمة الفحص",
+      "critical": "حرج",
+      "notePlaceholder": "ملاحظة (اختياري)",
+      "criticalFailed": "تم التسجيل، لكن هذه البنود الحرجة لم تُستوفَ",
+      "submit": "تسجيل القائمة",
+      "done": "تم",
+      "results": {
+        "PASS": "مطابق",
+        "FAIL": "غير مطابق",
+        "NOT_APPLICABLE": "لا ينطبق"
+      },
+      "validation": {
+        "template": "اختر قائمة الفحص المطلوب تنفيذها."
+      }
     }
   },
   "inventory": {

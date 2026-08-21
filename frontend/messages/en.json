@@ -449,7 +449,27 @@
       "technician": "Technician",
       "status": "Status",
       "materials": "Materials",
-      "completed": "Completed"
+      "completed": "Completed",
+      "action": "Action"
+    },
+    "checklistAction": "Checklist",
+    "checklist": {
+      "title": "Service checklist",
+      "template": "Checklist",
+      "templatePlaceholder": "Choose a checklist",
+      "critical": "Critical",
+      "notePlaceholder": "Note (optional)",
+      "criticalFailed": "Recorded, but these critical items failed",
+      "submit": "Record checklist",
+      "done": "Done",
+      "results": {
+        "PASS": "Pass",
+        "FAIL": "Fail",
+        "NOT_APPLICABLE": "Not applicable"
+      },
+      "validation": {
+        "template": "Choose which checklist to work through."
+      }
     }
   },
   "inventory": {

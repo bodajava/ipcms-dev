@@ -43,13 +43,11 @@ below was checked against the code or by running something.
 
 ## Not blocking, but incomplete
 
-- **36 endpoints have no UI caller.** Most are intentional (GraphQL, auth
-  plumbing, reference data). The ones that matter are the features built last:
-  treatment plans (§6), re-treatment (§14), job cost and customer
-  profitability (§17), and the four §17 documents — inspection report, service
-  report, customer history, contract visits. All work; none has a button.
-- **Quality checklists have no UI.** The endpoints and the templates exist;
-  a supervisor cannot fill one in from the app.
+- **Four §17 documents have no UI entry point** — inspection report, service
+  report, customer history, contract visits. They are documents about one
+  record, so they belong on the row they describe; the endpoints work and
+  nothing opens them yet. Treatment plans, re-treatment, customer margin and
+  the service checklist now have screens.
 - **No admin screen for users or roles.** Adding staff means a database write.
 - **Distributed rate limiting is in place but the limiter is per-instance
   Redis-backed** — correct for one instance and for several, since the counter

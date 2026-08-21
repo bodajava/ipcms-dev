@@ -5,6 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getWorkOrders, type WorkOrderRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
+import { ChecklistDialog } from "@/components/forms/checklist-dialog";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 
@@ -12,6 +16,9 @@ export default function WorkOrdersPage() {
   const t = useTranslations("workOrders");
   const locale = useLocale();
   const [page, setPage] = useState(1);
+  const [checking, setChecking] = useState<WorkOrderRow | null>(null);
+  const { user } = useAuth();
+  const mayReview = can(user?.role, "closeIncident");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["work-orders", page],
@@ -51,6 +58,20 @@ export default function WorkOrdersPage() {
       align: "end",
       className: "tabular-nums text-muted-foreground whitespace-nowrap",
     },
+    {
+      header: t("columns.action"),
+      align: "end",
+      // The checklist is a review step, so it is offered on work that has
+      // actually been carried out — there is nothing to review otherwise.
+      cell: (r: WorkOrderRow) =>
+        !mayReview || !r.completedAt ? (
+          <span className="text-muted-foreground">—</span>
+        ) : (
+          <Button size="sm" variant="outline" onClick={() => setChecking(r)}>
+            {t("checklistAction")}
+          </Button>
+        ),
+    },
   ];
 
   return (
@@ -65,6 +86,12 @@ export default function WorkOrdersPage() {
         totalPages={data?.totalPages ?? 1}
         onPageChange={setPage}
       />
+      {checking && (
+        <ChecklistDialog
+          workOrder={checking}
+          onClose={() => setChecking(null)}
+        />
+      )}
     </DashboardShell>
   );
 }

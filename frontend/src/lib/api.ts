@@ -993,6 +993,21 @@ export interface ChecklistTemplateRow {
 export const getChecklistTemplates = () =>
   getJson<ChecklistTemplateRow[]>('/quality/checklist-templates');
 
+// Answers every item at once: the server refuses a partial checklist, since
+// one that is half filled but recorded looks complete.
+export const submitChecklist = (
+  workOrderId: string,
+  input: {
+    templateId: string;
+    answers: { itemId: string; result: string; note?: string }[];
+  },
+) =>
+  postJson<{
+    answered: number;
+    failedCritical: number;
+    failedCriticalItems: { id: string; promptEn: string; promptAr: string }[];
+  }>(`/quality/work-orders/${workOrderId}/checklist`, input);
+
 export interface IncidentRow {
   id: string;
   reference: string;
