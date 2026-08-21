@@ -121,6 +121,23 @@ cd backend && pnpm db:demo       # demo data only, on an existing database
 
 `seed-demo.ts` seeds the roles and users itself if the table is empty, and is safe to re-run.
 
+## The operating cycle, end to end
+
+`scripts/cycle-check.mjs` walks the manual's own §20 scenario against a running
+server: it registers a new customer, books and carries out an inspection,
+agrees a treatment plan, quotes, converts the quote to a contract, generates
+the visit schedule, assigns and starts a visit as the technician, records
+materials and a signature, has the supervisor review it, issues the service
+report, invoices, collects, and checks the next visit is already booked.
+
+```bash
+cd backend && pnpm cycle:check
+```
+
+Eighteen steps. Any one of them failing stops the run and names the step, so a
+break anywhere along the spine is obvious rather than showing up later as a
+missing record.
+
 ## Tests
 
 ```bash
