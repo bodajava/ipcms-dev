@@ -4,10 +4,6 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
-  // The production image copies .next/standalone, which Next only emits when
-  // this is set. Its absence is why that image could not be built: the
-  // Dockerfile named the requirement in a comment and nothing satisfied it.
-  output: "standalone",
   turbopack: {
     root: __dirname,
   },
