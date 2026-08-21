@@ -91,3 +91,15 @@ Checked and found already correct, having been doubted:
   consumed, not maintained.
 - §13's "الفرع" (branch) is absent by design — §23 lists multi-branch under
   future expansion.
+
+### Second pass, same day
+
+| § | What was missing |
+| --- | --- |
+| 10 | العبوة. The manual names the pack and the unit separately and they are different facts — the unit is what stock is counted in, the pack is what it is bought and issued in. A 5 kg pail of a product measured in kilograms is what turns "order 3" into 15 kg. |
+
+Verified rather than assumed on this pass:
+
+- §3's seventeen steps each have an endpoint, and `scripts/cycle-check.mjs`
+  now walks all of them against a running server — §20's own worked example,
+  from a new customer through to collection.

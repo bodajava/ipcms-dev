@@ -51,6 +51,14 @@ export class CreateProductDto {
   unit: UnitOfMeasure;
   @ApiPropertyOptional() @IsString() @IsOptional() activeIngredient?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() registrationNo?: string;
+  // §10 العبوة: how much is in one container, in the product's own unit.
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0.001)
+  @IsOptional()
+  packSize?: number;
+  @ApiPropertyOptional() @IsString() @IsOptional() packDescription?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() supplier?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() safetyDataSheetUrl?: string;
   @ApiPropertyOptional()

@@ -646,6 +646,12 @@ model Product {
   registrationNo     String?
   supplier           String?
   unit               UnitOfMeasure
+  // §10 names العبوة and الوحدة separately, and they are different facts:
+  // the unit is what stock is counted in, the pack is what it is bought and
+  // handed out in. A 5-litre container of a product measured in litres is
+  // packSize 5 — which is what turns "order 3" into "15 litres".
+  packSize           Decimal?      @db.Decimal(10, 3)
+  packDescription    String?
   safetyDataSheetUrl String?
   reorderLevel       Decimal       @default(0) @db.Decimal(10, 3)
   // Standard cost per unit, used when a batch does not carry its own.

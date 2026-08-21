@@ -605,6 +605,10 @@ export class ReportsService {
         nameAr: p.nameAr,
         kind: p.kind,
         unit: p.unit,
+        // §10: what a container holds, so an order can be placed in packs
+        // rather than converted by hand.
+        packSize: p.packSize?.toString() ?? null,
+        packDescription: p.packDescription,
         onHand: onHand.toString(),
         reorderLevel: p.reorderLevel.toString(),
         belowReorder: onHand.lessThanOrEqualTo(p.reorderLevel),

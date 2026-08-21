@@ -633,10 +633,25 @@ async function main() {
     'PRD-TRAP': 12,
     'PRD-MASK': 35,
   };
+  // §10 العبوة: what one container holds, in the product's own unit.
+  const packs: Record<string, [number, string]> = {
+    'PRD-DELTA': [1, '1 L bottle'],
+    'PRD-BROMA': [5, '5 kg pail'],
+    'PRD-FIPRO': [30, '30 g syringe'],
+    'PRD-IMIDA': [1, '1 L bottle'],
+    'PRD-TRAP': [12, 'Box of 12'],
+    'PRD-MASK': [10, 'Box of 10'],
+  };
   for (const [code, unitCost] of Object.entries(costs)) {
+    const pack = packs[code];
     await prisma.product.updateMany({
       where: { code },
-      data: { unitCost: new Prisma.Decimal(unitCost) },
+      data: {
+        unitCost: new Prisma.Decimal(unitCost),
+        ...(pack
+          ? { packSize: new Prisma.Decimal(pack[0]), packDescription: pack[1] }
+          : {}),
+      },
     });
   }
   await prisma.user.update({
