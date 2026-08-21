@@ -366,8 +366,6 @@
       "addFinding": "إضافة رصد",
       "removeFinding": "حذف الرصد",
       "overallSeverity": "التقييم العام للخطورة",
-      "contributingFactors": "العوامل المساعدة",
-      "contributingFactorsHint": "الظروف في الموقع التي تسمح بالمشكلة",
       "recommendations": "التوصيات",
       "recommendationsHint": "ما ينبغي على العميل تغييره",
       "incomplete": "كل رصد يحتاج آفة ودرجة خطورة.",
@@ -377,7 +375,13 @@
         "MEDIUM": "متوسطة",
         "HIGH": "عالية",
         "CRITICAL": "حرجة"
-      }
+      },
+      "foodAndWater": "مصادر الغذاء والمياه ومناطق التكاثر",
+      "foodAndWaterHint": "أين تتغذى الآفة وتشرب وتتكاثر",
+      "entryPoints": "الشقوق والفتحات ومصادر الدخول",
+      "entryPointsHint": "كيف تدخل الآفة إلى المكان",
+      "hygiene": "النظافة والتخزين والصرف",
+      "hygieneHint": "الظروف التي تسمح باستمرار المشكلة"
     },
     "planAction": "الخطة",
     "plan": {

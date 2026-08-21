@@ -296,7 +296,13 @@ export class ReportsService {
       site: inspection.site,
       inspector: inspection.inspector,
       overallSeverity: inspection.overallSeverity,
+      // §4's factor groups, each on its own so the report reads as the
+      // checklist the inspector worked through.
+      foodAndWaterSources: inspection.foodAndWaterSources,
+      entryPoints: inspection.entryPoints,
+      hygieneAndStorage: inspection.hygieneAndStorage,
       contributingFactors: inspection.contributingFactors,
+      photoUrls: inspection.photoUrls,
       recommendations: inspection.recommendations,
       previousTreatment: inspection.previousTreatment,
       notes: inspection.notes,

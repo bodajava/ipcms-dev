@@ -68,7 +68,11 @@ export function InspectionFindingsDialog({
 
   const [findings, setFindings] = useState<Finding[]>([{ ...emptyFinding }]);
   const [overallSeverity, setOverallSeverity] = useState("MEDIUM");
-  const [contributingFactors, setContributingFactors] = useState("");
+  // §4 asks for three groups of contributing factor by name. One open box
+  // let an inspector answer whichever came to mind and skip the rest.
+  const [foodAndWater, setFoodAndWater] = useState("");
+  const [entryPoints, setEntryPoints] = useState("");
+  const [hygiene, setHygiene] = useState("");
   const [recommendations, setRecommendations] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -89,7 +93,9 @@ export function InspectionFindingsDialog({
     mutationFn: () =>
       completeInspection(inspection.id, {
         overallSeverity,
-        contributingFactors: contributingFactors || undefined,
+        foodAndWaterSources: foodAndWater || undefined,
+        entryPoints: entryPoints || undefined,
+        hygieneAndStorage: hygiene || undefined,
         recommendations: recommendations || undefined,
         findings: findings.map((f) => ({
           pestTypeId: f.pestTypeId,
@@ -243,13 +249,33 @@ export function InspectionFindingsDialog({
               </Select>
             </Field>
 
-            <Field label={t("contributingFactors")}>
+            <Field label={t("foodAndWater")}>
               <textarea
-                value={contributingFactors}
-                onChange={(e) => setContributingFactors(e.target.value)}
+                value={foodAndWater}
+                onChange={(e) => setFoodAndWater(e.target.value)}
                 rows={2}
                 className="w-full rounded-md border bg-transparent px-3 py-2 text-sm"
-                placeholder={t("contributingFactorsHint")}
+                placeholder={t("foodAndWaterHint")}
+              />
+            </Field>
+
+            <Field label={t("entryPoints")}>
+              <textarea
+                value={entryPoints}
+                onChange={(e) => setEntryPoints(e.target.value)}
+                rows={2}
+                className="w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+                placeholder={t("entryPointsHint")}
+              />
+            </Field>
+
+            <Field label={t("hygiene")}>
+              <textarea
+                value={hygiene}
+                onChange={(e) => setHygiene(e.target.value)}
+                rows={2}
+                className="w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+                placeholder={t("hygieneHint")}
               />
             </Field>
 

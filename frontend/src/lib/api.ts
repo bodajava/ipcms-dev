@@ -702,6 +702,10 @@ export const completeInspection = (
   id: string,
   input: {
     overallSeverity: string;
+    // §4's three factor groups, asked separately.
+    foodAndWaterSources?: string;
+    entryPoints?: string;
+    hygieneAndStorage?: string;
     contributingFactors?: string;
     recommendations?: string;
     notes?: string;

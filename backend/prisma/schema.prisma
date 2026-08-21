@@ -111,6 +111,21 @@ model AuditLog {
 // Customers and sites (manual §2: إدارة العملاء / إدارة المواقع)
 // ---------------------------------------------------------------------------
 
+// What the premises is, for the purposes of an inspection. Distinct from
+// CustomerType, which describes who is paying.
+enum FacilityType {
+  RESTAURANT
+  FOOD_PRODUCTION
+  WAREHOUSE
+  RETAIL
+  OFFICE
+  HOTEL
+  HOSPITAL
+  SCHOOL
+  RESIDENTIAL_BUILDING
+  OTHER
+}
+
 enum CustomerType {
   RESIDENTIAL
   COMMERCIAL
@@ -167,6 +182,10 @@ model Site {
   address     String
   city        String
   areaSqm     Decimal? @db.Decimal(10, 2)
+  // §4 "نوع المنشأة وطبيعة النشاط" — an attribute of the premises, not of the
+  // customer, since one customer can hold sites of different kinds.
+  facilityType  FacilityType?
+  activityNotes String?
   accessNotes String?
   riskNotes   String?
   isActive    Boolean  @default(true)
@@ -257,13 +276,26 @@ model Inspection {
   scheduledAt DateTime
   completedAt DateTime?
 
-  // §5: overall risk for the site, plus the contributing factors the manual
-  // asks to be recorded (food/water sources, entry points, hygiene).
-  overallSeverity     SeverityLevel?
+  // §5: overall risk for the site.
+  overallSeverity SeverityLevel?
+
+  // §4 names three groups of contributing factor and asks for each. Kept
+  // apart rather than merged into one box: an inspector given a single open
+  // question answers whichever group came to mind, and the other two go
+  // unrecorded — which is the failure a checklist exists to prevent.
+  foodAndWaterSources String?
+  entryPoints         String?
+  hygieneAndStorage   String?
+  // Retained for anything the three above do not cover, and for rows written
+  // before they existed.
   contributingFactors String?
   recommendations     String?
   previousTreatment   String?
   notes               String?
+
+  // Per-finding photos live on the finding; these are the general site shots
+  // §4 asks for alongside them.
+  photoUrls String[]
 
   findings InspectionFinding[]
   quotes   Quote[]

@@ -366,8 +366,6 @@
       "addFinding": "Add finding",
       "removeFinding": "Remove finding",
       "overallSeverity": "Overall risk",
-      "contributingFactors": "Contributing factors",
-      "contributingFactorsHint": "Conditions at the site that allow the problem",
       "recommendations": "Recommendations",
       "recommendationsHint": "What the customer should change",
       "incomplete": "Every finding needs a pest and a severity.",
@@ -377,7 +375,13 @@
         "MEDIUM": "Medium",
         "HIGH": "High",
         "CRITICAL": "Critical"
-      }
+      },
+      "foodAndWater": "Food, water and breeding sites",
+      "foodAndWaterHint": "Where the pests are feeding, drinking and breeding",
+      "entryPoints": "Cracks, openings and entry points",
+      "entryPointsHint": "How they are getting in",
+      "hygiene": "Hygiene, storage and drainage",
+      "hygieneHint": "Housekeeping conditions that let the problem continue"
     },
     "planAction": "Plan",
     "plan": {

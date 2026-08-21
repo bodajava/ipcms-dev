@@ -65,7 +65,16 @@ export class CompleteInspectionDto {
   @ApiProperty({ enum: SeverityLevel })
   @IsEnum(SeverityLevel)
   overallSeverity: SeverityLevel;
+  // §4's three factor groups, asked separately so none is silently skipped.
+  @ApiPropertyOptional() @IsString() @IsOptional() foodAndWaterSources?: string;
+  @ApiPropertyOptional() @IsString() @IsOptional() entryPoints?: string;
+  @ApiPropertyOptional() @IsString() @IsOptional() hygieneAndStorage?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() contributingFactors?: string;
+  @ApiPropertyOptional({ type: [String] })
+  @IsArray()
+  @IsString({ each: true })
+  @IsOptional()
+  photoUrls?: string[];
   @ApiPropertyOptional() @IsString() @IsOptional() recommendations?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() previousTreatment?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
