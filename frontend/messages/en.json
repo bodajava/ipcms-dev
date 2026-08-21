@@ -551,6 +551,28 @@
         "RETURN": "Returned to store",
         "ADJUSTMENT": "Stocktake correction"
       }
+    },
+    "transfer": {
+      "trigger": "Transfer",
+      "title": "Transfer between warehouses",
+      "description": "Moves stock in one step, so it is never in neither place.",
+      "batch": "Batch",
+      "batchPlaceholder": "Choose a batch",
+      "destination": "To warehouse",
+      "destinationPlaceholder": "Choose the destination",
+      "chooseBatchFirst": "Choose a batch first",
+      "quantity": "Quantity",
+      "available": "available",
+      "quantityPlaceholder": "e.g. 2.5",
+      "notes": "Reason",
+      "notesPlaceholder": "Loaded to the van, restocking the branch…",
+      "validation": {
+        "batch": "Choose the batch to move.",
+        "destination": "Choose where it is going.",
+        "quantity": "Enter a quantity above zero.",
+        "tooMuch": "Only {available} in this batch.",
+        "notes": "Say why the stock is moving."
+      }
     }
   },
   "complaints": {
@@ -1175,6 +1197,19 @@
       "validation": {
         "person": "Choose who this belongs to.",
         "name": "Give the record a name."
+      }
+    },
+    "attendance": {
+      "title": "Attendance today",
+      "loading": "Loading…",
+      "recordedOf": "{recorded} of {total} recorded",
+      "unrecorded": "Not recorded",
+      "statuses": {
+        "PRESENT": "Present",
+        "ABSENT": "Absent",
+        "LEAVE": "On leave",
+        "SICK": "Sick",
+        "REST_DAY": "Rest day"
       }
     }
   }

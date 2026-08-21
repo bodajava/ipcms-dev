@@ -4,6 +4,7 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getProducts, type ProductRow } from "@/lib/api";
+import { TransferStockDialog } from "@/components/forms/transfer-dialog";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StockAlerts } from "@/components/dashboard/stock-alerts";
@@ -83,7 +84,8 @@ export default function InventoryPage() {
           }}
         />
         <div className="flex gap-2">
-          <AdjustStockDialog />
+          <TransferStockDialog />
+        <AdjustStockDialog />
           <ReceiveStockDialog />
         </div>
       </div>

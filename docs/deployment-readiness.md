@@ -44,11 +44,9 @@ below was checked against the code or by running something.
 
 ## Not blocking, but incomplete
 
-- **Four §17 documents have no UI entry point** — inspection report, service
-  report, customer history, contract visits. They are documents about one
-  record, so they belong on the row they describe; the endpoints work and
-  nothing opens them yet. Treatment plans, re-treatment, customer margin and
-  the service checklist now have screens.
+- Every endpoint the manual calls for now has a way in. The four §17
+  documents open from their own rows, and attendance and warehouse transfer
+  have screens.
 - **No admin screen for users or roles.** Adding staff means a database write.
 - **Distributed rate limiting is in place but the limiter is per-instance
   Redis-backed** — correct for one instance and for several, since the counter

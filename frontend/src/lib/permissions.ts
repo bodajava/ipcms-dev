@@ -48,6 +48,9 @@ export const CAN = {
   // Mirrors the @Roles on /reports/customer-profitability.
   seeProfitability: ["SENIOR_MANAGEMENT", "FINANCE"] as Role[],
   reviewWork: [...MANAGEMENT, "SUPERVISOR", "QUALITY_OFFICER"] as Role[],
+  // Supervisors record their own crew, so they are included alongside
+  // management — mirroring the @Roles on POST /staff/attendance.
+  recordAttendance: [...MANAGEMENT, "SUPERVISOR"] as Role[],
 } as const;
 
 export function can(role: string | undefined, action: keyof typeof CAN): boolean {

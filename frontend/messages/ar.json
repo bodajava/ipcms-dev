@@ -551,6 +551,28 @@
         "RETURN": "مرتجع للمخزن",
         "ADJUSTMENT": "تسوية جرد"
       }
+    },
+    "transfer": {
+      "trigger": "تحويل",
+      "title": "تحويل بين المخازن",
+      "description": "ينقل الكمية في خطوة واحدة، فلا تكون في مكان بلا مكان.",
+      "batch": "التشغيلة",
+      "batchPlaceholder": "اختر التشغيلة",
+      "destination": "إلى مخزن",
+      "destinationPlaceholder": "اختر الوجهة",
+      "chooseBatchFirst": "اختر التشغيلة أولًا",
+      "quantity": "الكمية",
+      "available": "المتاح",
+      "quantityPlaceholder": "مثال: 2.5",
+      "notes": "السبب",
+      "notesPlaceholder": "تحميل للسيارة، تموين الفرع…",
+      "validation": {
+        "batch": "اختر التشغيلة المراد تحويلها.",
+        "destination": "اختر الوجهة.",
+        "quantity": "أدخل كمية أكبر من صفر.",
+        "tooMuch": "المتاح {available} فقط في هذه التشغيلة.",
+        "notes": "اذكر سبب التحويل."
+      }
     }
   },
   "complaints": {
@@ -1175,6 +1197,19 @@
       "validation": {
         "person": "اختر صاحب السجل.",
         "name": "اكتب اسم السجل."
+      }
+    },
+    "attendance": {
+      "title": "حضور اليوم",
+      "loading": "جارٍ التحميل…",
+      "recordedOf": "تم تسجيل {recorded} من {total}",
+      "unrecorded": "غير مسجّل",
+      "statuses": {
+        "PRESENT": "حاضر",
+        "ABSENT": "غائب",
+        "LEAVE": "إجازة",
+        "SICK": "إجازة مرضية",
+        "REST_DAY": "راحة"
       }
     }
   }
