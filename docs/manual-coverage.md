@@ -19,7 +19,7 @@ when the flow they describe is possible in the app, not by a screen of their own
 | 8 | إدارة الزيارات وأوامر العمل | **complete** | Visit → work order, tracked to closure. |
 | 9 | تشغيل الفني من الهاتف | **complete** | `/my-day`: today's visits, start, materials, photos, customer signature, close. |
 | 10 | إدارة المبيدات والخامات | **complete** | Product file: active ingredient, registration no., supplier, unit, SDS URL; batches with expiry; usage traced to the work order. |
-| 11 | المخازن والمخزون | **complete** | Receipt, issue, transfer, return, damaged, expired, stocktake; custody to a named person or vehicle; low-stock and expiry alerts. |
+| 11 | المخازن والمخزون | **complete** | Receipt, issue, transfer between warehouses as one atomic operation, return, damaged, expired, stocktake; custody to a named person or vehicle; low-stock and expiry alerts. |
 | 12 | إدارة المعدات والسيارات | **complete** | Custody, status, service dates. |
 | 13 | الموظفون والفنيون والفرق | **complete** | Teams and assignment, plus per-person training, certificates, licences, medicals and documents, with expiry surfaced as who cannot be dispatched. |
 | 14 | الشكاوى وإعادة المعالجة | **complete** | Full complaint loop with mandatory root cause. **Re-treatment is not recorded as its own linked job with a cost.** |

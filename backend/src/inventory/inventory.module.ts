@@ -119,6 +119,22 @@ const OUTBOUND: StockMovementKind[] = [
   StockMovementKind.EXPIRED,
 ];
 
+export class TransferStockDto {
+  @ApiProperty() @IsUUID() batchId: string;
+  @ApiProperty({ description: 'Destination warehouse' })
+  @IsUUID()
+  toWarehouseId: string;
+  @ApiProperty()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0.001)
+  quantity: number;
+  @ApiProperty({ description: 'Why the stock is moving' })
+  @IsString()
+  @MinLength(3)
+  notes: string;
+}
+
 @Injectable()
 export class InventoryService {
   constructor(private readonly prisma: PrismaService) {}
@@ -342,6 +358,96 @@ export class InventoryService {
       .filter((h) => h.items.length > 0);
   }
 
+  /**
+   * §11 تحويل بين المخازن — moves stock from one warehouse to another.
+   *
+   * TRANSFER_OUT and TRANSFER_IN existed as movement kinds with no operation
+   * behind them, so a transfer had to be done as two independent adjustments
+   * — and if the second failed the stock simply vanished. This is one
+   * transaction: the source is decremented and the destination row is created
+   * or incremented together, with both ledger entries written.
+   *
+   * The destination row carries the same batch number, expiry and cost,
+   * because it is the same physical batch in a different place. The unique
+   * key is (product, batchNo, warehouse), so that is a distinct row.
+   */
+  async transfer(dto: TransferStockDto, user: JwtPayload) {
+    const source = await this.prisma.productBatch.findUnique({
+      where: { id: dto.batchId },
+      include: { product: true },
+    });
+    if (!source) throw new NotFoundException('Batch not found');
+
+    if (source.warehouseId === dto.toWarehouseId) {
+      throw new BadRequestException(
+        'That batch is already in the destination warehouse',
+      );
+    }
+
+    const destination = await this.prisma.warehouse.findUnique({
+      where: { id: dto.toWarehouseId },
+    });
+    if (!destination)
+      throw new NotFoundException('Destination warehouse not found');
+
+    const quantity = new Prisma.Decimal(dto.quantity);
+    if (source.quantity.lessThan(quantity)) {
+      throw new BadRequestException(
+        `Only ${source.quantity.toString()} of ${source.product.nameEn} left in batch ${source.batchNo}`,
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      await tx.productBatch.update({
+        where: { id: source.id },
+        data: { quantity: { decrement: quantity } },
+      });
+
+      const moved = await tx.productBatch.upsert({
+        where: {
+          productId_batchNo_warehouseId: {
+            productId: source.productId,
+            batchNo: source.batchNo,
+            warehouseId: dto.toWarehouseId,
+          },
+        },
+        create: {
+          productId: source.productId,
+          batchNo: source.batchNo,
+          expiryDate: source.expiryDate,
+          unitCost: source.unitCost,
+          warehouseId: dto.toWarehouseId,
+          quantity,
+        },
+        update: { quantity: { increment: quantity } },
+      });
+
+      // Both sides recorded, signed from each warehouse's own point of view.
+      await tx.stockMovement.createMany({
+        data: [
+          {
+            batchId: source.id,
+            warehouseId: source.warehouseId,
+            kind: StockMovementKind.TRANSFER_OUT,
+            quantity: quantity.negated(),
+            notes: dto.notes,
+            performedById: user.sub,
+          },
+          {
+            batchId: moved.id,
+            warehouseId: dto.toWarehouseId,
+            kind: StockMovementKind.TRANSFER_IN,
+            quantity,
+            notes: dto.notes,
+            performedById: user.sub,
+          },
+        ],
+      });
+
+      return moved;
+    });
+  }
+
   async alerts(expiryWindowDays = 60) {
     const horizon = new Date(Date.now() + expiryWindowDays * 86_400_000);
 
@@ -452,6 +558,13 @@ export class InventoryController {
   @Get('movements')
   movements(@Query() dto: PaginationDto, @Query('batchId') batchId?: string) {
     return this.service.movements(dto, batchId);
+  }
+
+  @Roles(...STOCK_ROLES)
+  @Post('transfer')
+  @ApiOperation({ summary: 'Move stock between warehouses (§11)' })
+  transfer(@Body() dto: TransferStockDto, @CurrentUser() user: JwtPayload) {
+    return this.service.transfer(dto, user);
   }
 
   @Roles(...READ_ROLES)

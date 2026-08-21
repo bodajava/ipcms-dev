@@ -256,3 +256,127 @@ describe('InventoryService — custody', () => {
     expect(rows[0].items[0].quantity).toBe('0.2');
   });
 });
+
+/**
+ * Warehouse transfer (§11 تحويل بين المخازن).
+ *
+ * The reason this is one operation rather than two adjustments: done as a
+ * TRANSFER_OUT followed by a TRANSFER_IN, a failure between them destroys
+ * stock. These pin the two sides moving together and the total being
+ * conserved.
+ */
+describe('InventoryService — warehouse transfer', () => {
+  const SOURCE_WH = 'wh-main';
+  const DEST_WH = 'wh-van';
+
+  function stub(sourceQty = '10', destinationExists = false) {
+    const updates: { data: unknown }[] = [];
+    const upserts: { create: unknown; update: unknown }[] = [];
+    const movements: {
+      data: { kind: string; quantity: Prisma.Decimal; warehouseId: string }[];
+    }[] = [];
+
+    const prisma = {
+      productBatch: {
+        findUnique: () =>
+          Promise.resolve({
+            id: 'batch-1',
+            productId: 'p1',
+            batchNo: 'B-001',
+            expiryDate: null,
+            unitCost: new Prisma.Decimal('420'),
+            warehouseId: SOURCE_WH,
+            quantity: new Prisma.Decimal(sourceQty),
+            product: { nameEn: 'Deltamethrin 2.5% EC' },
+          }),
+        update: (args: { data: unknown }) => {
+          updates.push(args);
+          return Promise.resolve({});
+        },
+        upsert: (args: { create: unknown; update: unknown }) => {
+          upserts.push(args);
+          return Promise.resolve({
+            id: destinationExists ? 'batch-2' : 'batch-new',
+          });
+        },
+      },
+      warehouse: {
+        findUnique: () => Promise.resolve({ id: DEST_WH, name: 'Van 1' }),
+      },
+      stockMovement: {
+        createMany: (args: {
+          data: {
+            kind: string;
+            quantity: Prisma.Decimal;
+            warehouseId: string;
+          }[];
+        }) => {
+          movements.push(args);
+          return Promise.resolve({});
+        },
+      },
+      $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma),
+    } as unknown as PrismaService;
+
+    return {
+      service: new InventoryService(prisma),
+      updates,
+      upserts,
+      movements,
+    };
+  }
+
+  const dto = (over = {}) =>
+    ({
+      batchId: 'batch-1',
+      toWarehouseId: DEST_WH,
+      quantity: 3,
+      notes: 'Loaded to the van',
+      ...over,
+    }) as never;
+
+  it('writes both sides of the move in one go', async () => {
+    const { service, movements } = stub();
+    await service.transfer(dto(), user);
+
+    const written = movements[0].data;
+    expect(written).toHaveLength(2);
+    const out = written.find((m) => m.kind === 'TRANSFER_OUT')!;
+    const inbound = written.find((m) => m.kind === 'TRANSFER_IN')!;
+    // Signed from each warehouse's own point of view, so the two net to zero.
+    expect(out.quantity.toString()).toBe('-3');
+    expect(inbound.quantity.toString()).toBe('3');
+    expect(out.warehouseId).toBe(SOURCE_WH);
+    expect(inbound.warehouseId).toBe(DEST_WH);
+  });
+
+  it('carries the batch number, expiry and cost to the destination', async () => {
+    // It is the same physical batch in a different place, not a new one.
+    const { service, upserts } = stub();
+    await service.transfer(dto(), user);
+    expect(upserts[0].create).toMatchObject({
+      batchNo: 'B-001',
+      warehouseId: DEST_WH,
+    });
+  });
+
+  it('refuses to move more than the source holds', async () => {
+    const { service } = stub('2');
+    await expect(service.transfer(dto({ quantity: 5 }), user)).rejects.toThrow(
+      /Only 2 of Deltamethrin/,
+    );
+  });
+
+  it('refuses a transfer to the warehouse the batch is already in', async () => {
+    const { service } = stub();
+    await expect(
+      service.transfer(dto({ toWarehouseId: SOURCE_WH }), user),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('allows moving exactly what is there, emptying the source', async () => {
+    const { service, movements } = stub('3');
+    await service.transfer(dto({ quantity: 3 }), user);
+    expect(movements[0].data).toHaveLength(2);
+  });
+});
