@@ -15,7 +15,8 @@ below was checked against the code or by running something.
 | Seeds | `seed.ts` and `seed-demo.ts` exit non-zero under `NODE_ENV=production` |
 | Uploads | Capped by `MAX_UPLOAD_BYTES`, content type checked |
 | Audit log | Global interceptor on every mutating request |
-| Tests | 77 backend, 12 E2E including every write dialog |
+| Tests | 99 backend, 12 E2E including every write dialog |
+| Account bootstrap | `pnpm admin:create` makes the first senior-management account on an empty database and refuses once any account exists; every later account is made on the Staff screen |
 | CI | Lint, typecheck, build, test, and E2E against real Postgres and Redis |
 | Backups | `scripts/backup-db.sh`, verifies the dump is non-trivial before keeping it |
 | Backend image | Builds (286 MB) and runs: starts under `NODE_ENV=production`, connects to Postgres and Redis, `/health` returns ok |
@@ -28,12 +29,16 @@ below was checked against the code or by running something.
 
 3. **The eight seeded accounts share one password**, printed in the README.
    The seeds now refuse to run in production, so the risk is someone copying
-   the dev database rather than the scripts. Real accounts have to be created
-   another way — there is no admin user-creation UI, only the seed.
+   the dev database rather than the scripts. Real accounts no longer depend on
+   the seed: senior management creates them on the Staff screen, and everyone
+   can change their own password from the user menu. The first account on a
+   fresh production database still has to be made by hand — see the runbook
+   below.
 
-4. **Nothing is monitored.** The 5xx filter is wired and has no transport:
-   with `SENTRY_DSN` unset, a production fault is written to stdout and
-   nowhere else.
+4. **Nothing is monitored.** The 5xx filter is wired and has no transport,
+   and there is no environment variable that gives it one — `setErrorReporter()`
+   is never called, so the reporter is null. A production fault is written to
+   stdout and nowhere else. Wiring a transport is a code change.
 
 5. **Email is unconfigured.** `MAIL_HOST` points at Mailpit. Password reset
    OTPs will not reach anyone until a real relay is set.
@@ -61,3 +66,28 @@ below was checked against the code or by running something.
 - **§23 التوسع المستقبلي** — the manual lists it as future scope: customer
   portal, field app, WhatsApp, online payment, accounting integration, maps,
   AI, multi-branch, SaaS. None is built and none is claimed.
+
+## First sign-in on a fresh database
+
+Both seeds refuse to run with `NODE_ENV=production`, so a real deployment
+starts with no accounts and nothing to sign in as. One script exists for that
+single moment:
+
+```bash
+docker compose -f compose.prod.yml exec backend pnpm admin:create
+```
+
+It asks for an email, a full name, and a password twice — the password is not
+echoed, and is never accepted as a command-line argument, because arguments are
+readable in shell history and in the process list. It creates one
+`SENIOR_MANAGEMENT` account and refuses to run again once any account exists,
+so it cannot later be used to mint an administrator around the checks the API
+enforces.
+
+Everything after that first account is done in the app: senior management
+creates accounts and sets roles on the Staff screen, and every user changes
+their own password from the user menu.
+
+For unattended provisioning the same script reads four lines from a pipe
+(email, full name, password, password) instead of prompting. That puts the
+password wherever the pipe came from, so prefer the interactive form.
