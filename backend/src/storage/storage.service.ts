@@ -71,14 +71,41 @@ export class StorageService implements OnModuleInit {
       if (!this.bucket) {
         throw new Error('STORAGE_DRIVER=s3 requires S3_BUCKET to be set');
       }
+      // S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY are preferred over the
+      // AWS_-prefixed names, and exist because of where this runs. On a
+      // serverless host the platform is itself on Lambda, and the Lambda
+      // runtime sets AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY to the
+      // function's own execution role. Configuring the bucket's keys under
+      // those names means either the platform refuses them or the runtime
+      // wins — and the failure reads as "access denied to your own bucket",
+      // which sends you looking at the bucket policy instead of the names.
+      //
+      // With neither pair set, the SDK's default chain still applies, so an
+      // EC2 instance role or a local ~/.aws/credentials keeps working.
+      const accessKeyId =
+        process.env.S3_ACCESS_KEY_ID ?? process.env.AWS_ACCESS_KEY_ID;
+      const secretAccessKey =
+        process.env.S3_SECRET_ACCESS_KEY ?? process.env.AWS_SECRET_ACCESS_KEY;
+
       this.s3 = new S3Client({
         region: process.env.S3_REGION ?? 'us-east-1',
         // endpoint lets this point at MinIO / R2 / Spaces, not only AWS.
         ...(process.env.S3_ENDPOINT
           ? { endpoint: process.env.S3_ENDPOINT, forcePathStyle: true }
           : {}),
+        ...(accessKeyId && secretAccessKey
+          ? { credentials: { accessKeyId, secretAccessKey } }
+          : {}),
       });
-      this.logger.log(`Storage driver: s3 (bucket ${this.bucket})`);
+
+      const source = process.env.S3_ACCESS_KEY_ID
+        ? 'S3_ACCESS_KEY_ID'
+        : process.env.AWS_ACCESS_KEY_ID
+          ? 'AWS_ACCESS_KEY_ID'
+          : 'the default credential chain';
+      this.logger.log(
+        `Storage driver: s3 (bucket ${this.bucket}, credentials from ${source})`,
+      );
     } else {
       await mkdir(this.localDir, { recursive: true });
       this.logger.log(`Storage driver: local (${this.localDir})`);

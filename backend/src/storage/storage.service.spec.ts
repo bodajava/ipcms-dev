@@ -176,3 +176,71 @@ describe('StorageService (s3 driver)', () => {
     expect(urls[1]).toContain('b/two.jpg');
   });
 });
+
+describe('StorageService credential naming', () => {
+  // Vercel and other serverless hosts run on Lambda, whose runtime sets
+  // AWS_ACCESS_KEY_ID to the function's own execution role. The bucket's keys
+  // therefore need names of their own, and those names must win.
+  //
+  // Which credentials were actually used is readable from the signature:
+  // SigV4 puts the access key id in X-Amz-Credential.
+  const BUCKET_KEY = 'AKIABUCKETOWNKEY1234';
+  const PLATFORM_KEY = 'AKIAPLATFORMROLE5678';
+  const SECRET = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY';
+
+  const clear = () => {
+    for (const k of [
+      'S3_ACCESS_KEY_ID',
+      'S3_SECRET_ACCESS_KEY',
+      'AWS_ACCESS_KEY_ID',
+      'AWS_SECRET_ACCESS_KEY',
+    ]) {
+      delete process.env[k];
+    }
+  };
+
+  const signedWith = async (): Promise<string> => {
+    process.env.STORAGE_DRIVER = 's3';
+    process.env.S3_BUCKET = 'test-bucket';
+    process.env.S3_REGION = 'us-east-1';
+    const service = new StorageService();
+    await service.onModuleInit();
+    const url = await service.resolveUrl('work-orders/2026/x.jpg');
+    return decodeURIComponent(
+      new URL(url).searchParams.get('X-Amz-Credential') ?? '',
+    );
+  };
+
+  beforeEach(clear);
+  afterAll(() => {
+    clear();
+    process.env.STORAGE_DRIVER = 'local';
+    delete process.env.S3_BUCKET;
+  });
+
+  it('uses S3_ACCESS_KEY_ID when it is set', async () => {
+    process.env.S3_ACCESS_KEY_ID = BUCKET_KEY;
+    process.env.S3_SECRET_ACCESS_KEY = SECRET;
+    expect(await signedWith()).toContain(BUCKET_KEY);
+  });
+
+  it('falls back to AWS_ACCESS_KEY_ID, so existing setups keep working', async () => {
+    process.env.AWS_ACCESS_KEY_ID = BUCKET_KEY;
+    process.env.AWS_SECRET_ACCESS_KEY = SECRET;
+    expect(await signedWith()).toContain(BUCKET_KEY);
+  });
+
+  it('prefers S3_ over AWS_ when the platform has set its own', async () => {
+    // This is the case that matters on Vercel: both are present, and picking
+    // the wrong one fails as "access denied to your own bucket", which sends
+    // you reading the bucket policy rather than the variable names.
+    process.env.S3_ACCESS_KEY_ID = BUCKET_KEY;
+    process.env.S3_SECRET_ACCESS_KEY = SECRET;
+    process.env.AWS_ACCESS_KEY_ID = PLATFORM_KEY;
+    process.env.AWS_SECRET_ACCESS_KEY = SECRET;
+
+    const credential = await signedWith();
+    expect(credential).toContain(BUCKET_KEY);
+    expect(credential).not.toContain(PLATFORM_KEY);
+  });
+});
