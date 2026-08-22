@@ -16,6 +16,9 @@ generator client {
   moduleFormat = "cjs"
 }
 
+// Connection URLs live in prisma.config.ts, not here — Prisma 7 removed
+// `url` and `directUrl` from the schema. The app connects through the driver
+// adapter with DATABASE_URL; the CLI reads the config file.
 datasource db {
   provider = "postgresql"
 }
