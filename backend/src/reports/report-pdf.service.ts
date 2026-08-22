@@ -14,6 +14,11 @@ import { Type } from 'class-transformer';
 import PDFDocument from 'pdfkit';
 import { existsSync } from 'node:fs';
 
+const bundledRegularFont =
+  require.resolve('@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff');
+const bundledBoldFont =
+  require.resolve('@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-700-normal.woff');
+
 export class OfficialReportColumnDto {
   @IsString() @MaxLength(80) key: string;
   @IsString() @MaxLength(120) label: string;
@@ -54,6 +59,7 @@ export class ReportPdfService {
   async create(dto: OfficialReportPdfDto): Promise<Buffer> {
     const regularFont = this.findFont([
       process.env.REPORT_PDF_FONT,
+      bundledRegularFont,
       '/usr/share/fonts/noto/NotoSansArabic-Regular.ttf',
       '/System/Library/Fonts/Supplemental/Arial Unicode.ttf',
       '/System/Library/Fonts/SFArabic.ttf',
@@ -65,6 +71,7 @@ export class ReportPdfService {
     }
     const boldFont = this.findFont([
       process.env.REPORT_PDF_BOLD_FONT,
+      bundledBoldFont,
       '/usr/share/fonts/noto/NotoSansArabic-Bold.ttf',
       regularFont,
     ])!;
