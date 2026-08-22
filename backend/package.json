@@ -25,7 +25,8 @@
     "db:reset": "prisma migrate reset --force && tsx prisma/seed-demo.ts",
     "db:demo": "tsx prisma/seed-demo.ts",
     "cycle:check": "node ../scripts/cycle-check.mjs",
-    "admin:create": "tsx prisma/create-admin.ts"
+    "admin:create": "tsx prisma/create-admin.ts",
+    "s3:check": "node ../scripts/s3-check.mjs"
   },
   "dependencies": {
     "@apollo/server": "^5.5.1",
