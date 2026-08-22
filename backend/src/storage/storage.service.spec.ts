@@ -87,3 +87,92 @@ describe('StorageService (local driver)', () => {
     ).resolves.toBeUndefined();
   });
 });
+
+describe('StorageService URL resolution (local driver)', () => {
+  const dir = join(tmpdir(), `psases-storage-resolve-${Date.now()}`);
+  let service: StorageService;
+
+  beforeAll(async () => {
+    process.env.STORAGE_DRIVER = 'local';
+    process.env.STORAGE_LOCAL_DIR = dir;
+    process.env.STORAGE_PUBLIC_URL = 'http://localhost:4000';
+    service = new StorageService();
+    await service.onModuleInit();
+  });
+
+  afterAll(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('serves a key from the public base', async () => {
+    await expect(service.resolveUrl('work-orders/2026/abc.jpg')).resolves.toBe(
+      'http://localhost:4000/uploads/work-orders/2026/abc.jpg',
+    );
+  });
+
+  it('passes a stored full URL through untouched', async () => {
+    // Rows written before photos moved to keys hold a whole URL. Treating one
+    // as a key would produce .../uploads/https://... and a broken image.
+    const legacy = 'http://localhost:4000/uploads/work-orders/2026/old.jpg';
+    await expect(service.resolveUrl(legacy)).resolves.toBe(legacy);
+  });
+});
+
+describe('StorageService (s3 driver)', () => {
+  let service: StorageService;
+
+  beforeAll(async () => {
+    process.env.STORAGE_DRIVER = 's3';
+    process.env.S3_BUCKET = 'test-bucket';
+    process.env.S3_REGION = 'us-east-1';
+    delete process.env.S3_ENDPOINT;
+    delete process.env.STORAGE_PUBLIC_URL;
+    // Signing is arithmetic over the request and the secret — no network and
+    // no real account. These let the genuine signer run instead of a stub, so
+    // the test exercises the same code path production does.
+    process.env.AWS_ACCESS_KEY_ID = 'AKIAIOSFODNN7EXAMPLE';
+    process.env.AWS_SECRET_ACCESS_KEY =
+      'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY';
+
+    service = new StorageService();
+    await service.onModuleInit();
+  });
+
+  afterAll(() => {
+    process.env.STORAGE_DRIVER = 'local';
+    delete process.env.S3_BUCKET;
+    delete process.env.AWS_ACCESS_KEY_ID;
+    delete process.env.AWS_SECRET_ACCESS_KEY;
+  });
+
+  it('signs a key rather than returning a bare bucket URL', async () => {
+    const url = await service.resolveUrl('work-orders/2026/abc.jpg');
+
+    expect(url).toContain('test-bucket');
+    expect(url).toContain('work-orders/2026/abc.jpg');
+    // The signature is the point: an unsigned URL against a private bucket is
+    // an access-denied page where a photograph should be.
+    expect(url).toContain('X-Amz-Signature=');
+  });
+
+  it('signs a URL that expires, and within the hour', async () => {
+    const url = new URL(await service.resolveUrl('work-orders/2026/abc.jpg'));
+    const expires = Number(url.searchParams.get('X-Amz-Expires'));
+
+    expect(expires).toBeGreaterThan(0);
+    expect(expires).toBeLessThanOrEqual(3600);
+  });
+
+  it('still passes a stored full URL through untouched', async () => {
+    const legacy = 'https://cdn.example.com/work-orders/2026/old.jpg';
+    await expect(service.resolveUrl(legacy)).resolves.toBe(legacy);
+  });
+
+  it('resolves a list in order', async () => {
+    const urls = await service.resolveUrls(['a/one.jpg', 'b/two.jpg']);
+
+    expect(urls).toHaveLength(2);
+    expect(urls[0]).toContain('a/one.jpg');
+    expect(urls[1]).toContain('b/two.jpg');
+  });
+});

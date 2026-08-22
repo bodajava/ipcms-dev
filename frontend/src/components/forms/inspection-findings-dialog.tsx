@@ -109,14 +109,17 @@ export function InspectionFindingsDialog({
         recommendations: recommendations || undefined,
         previousTreatment: previousTreatment || undefined,
         notes: notes || undefined,
-        photoUrls: photos.map((photo) => photo.url),
+        // The key is what gets stored, not the URL: the bucket is private and
+        // the URL the upload handed back is a signature that expires within
+        // the hour. The server signs a fresh one whenever the photo is read.
+        photoUrls: photos.map((photo) => photo.key),
         findings: findings.map((f) => ({
           pestTypeId: f.pestTypeId,
           severity: f.severity,
           areaId: f.areaId || undefined,
           evidence: f.evidence || undefined,
           locationNote: f.locationNote || undefined,
-          photoUrl: f.photo?.url,
+          photoUrl: f.photo?.key,
         })),
       }),
     onSuccess: () => {

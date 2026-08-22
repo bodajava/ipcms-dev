@@ -94,7 +94,9 @@ export function CompleteVisitDialog({
         treatmentNotes: treatmentNotes || undefined,
         postServiceAdvice: advice || undefined,
         customerSignature: signature ?? undefined,
-        photoUrls: photos.map((p) => p.url),
+        // Store the key, not the URL: the bucket is private and the URL from
+        // the upload is a short-lived signature. The server re-signs on read.
+        photoUrls: photos.map((p) => p.key),
         materials: lines
           .filter((l) => l.batchId && Number(l.quantity) > 0)
           .map((l) => ({

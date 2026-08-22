@@ -8,7 +8,9 @@ import {
   S3Client,
   PutObjectCommand,
   DeleteObjectCommand,
+  GetObjectCommand,
 } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'crypto';
 import { mkdir, writeFile, unlink } from 'fs/promises';
 import { join } from 'path';
@@ -17,6 +19,16 @@ export interface StoredFile {
   key: string;
   url: string;
 }
+
+/**
+ * How long a viewing link stays valid.
+ *
+ * These are photographs of customers' premises — kitchens, storerooms, an
+ * infestation in a named business. Long enough to open a work order and read
+ * it without the images dying mid-session; short enough that a link copied out
+ * of a browser, forwarded, or left in a log stops working the same hour.
+ */
+const SIGNED_URL_TTL_SECONDS = 15 * 60;
 
 // Work-order evidence is photos taken on a phone. Anything outside this list
 // is rejected rather than stored — an upload endpoint that accepts arbitrary
@@ -117,16 +129,45 @@ export class StorageService implements OnModuleInit {
           ContentType: file.mimetype,
         }),
       );
-      const base =
-        this.publicBase ||
-        `https://${this.bucket}.s3.${process.env.S3_REGION ?? 'us-east-1'}.amazonaws.com`;
-      return { key, url: `${base.replace(/\/$/, '')}/${key}` };
+    } else {
+      const target = join(this.localDir, key);
+      await mkdir(join(target, '..'), { recursive: true });
+      await writeFile(target, file.buffer);
     }
 
-    const target = join(this.localDir, key);
-    await mkdir(join(target, '..'), { recursive: true });
-    await writeFile(target, file.buffer);
-    return { key, url: `${this.publicBase.replace(/\/$/, '')}/uploads/${key}` };
+    // The key is what callers persist. The URL is for showing the photo back
+    // immediately after upload, and on S3 it expires — see resolveUrl.
+    return { key, url: await this.resolveUrl(key) };
+  }
+
+  /**
+   * Turns a stored key into a URL that can be put in an <img> right now.
+   *
+   * The bucket is private, so an S3 object has no URL that works on its own:
+   * this signs a short-lived one per request. Nothing durable should ever hold
+   * the result — persist the key and call this on the way out.
+   *
+   * Rows written before the switch hold a full URL rather than a key. Those
+   * pass through untouched, so old work orders keep rendering instead of
+   * turning into broken images.
+   */
+  async resolveUrl(keyOrUrl: string): Promise<string> {
+    if (/^https?:\/\//i.test(keyOrUrl)) return keyOrUrl;
+
+    if (this.driver === 's3') {
+      return getSignedUrl(
+        this.s3!,
+        new GetObjectCommand({ Bucket: this.bucket, Key: keyOrUrl }),
+        { expiresIn: SIGNED_URL_TTL_SECONDS },
+      );
+    }
+
+    return `${this.publicBase.replace(/\/$/, '')}/uploads/${keyOrUrl}`;
+  }
+
+  /** resolveUrl over a list, signed in parallel. */
+  resolveUrls(keysOrUrls: string[]): Promise<string[]> {
+    return Promise.all(keysOrUrls.map((k) => this.resolveUrl(k)));
   }
 
   async remove(key: string): Promise<void> {

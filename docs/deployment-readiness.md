@@ -46,6 +46,9 @@ below was checked against the code or by running something.
 5. **Storage must move to S3.** The local driver writes to the container
    filesystem, which is lost on every redeploy. The app warns at boot if it
    starts with `local` while `NODE_ENV=production`, but does not refuse.
+   The bucket stays private: uploads persist the object key, and every read
+   signs a URL that expires in 15 minutes, so no photograph of a customer's
+   premises is reachable without a session.
 
 ## Not blocking, but incomplete
 
