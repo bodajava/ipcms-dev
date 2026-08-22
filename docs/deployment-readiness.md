@@ -43,12 +43,17 @@ below was checked against the code or by running something.
 4. **Email is unconfigured.** `MAIL_HOST` points at Mailpit. Password reset
    OTPs will not reach anyone until a real relay is set.
 
-5. **Storage must move to S3.** The local driver writes to the container
-   filesystem, which is lost on every redeploy. The app warns at boot if it
-   starts with `local` while `NODE_ENV=production`, but does not refuse.
-   The bucket stays private: uploads persist the object key, and every read
-   signs a URL that expires in 15 minutes, so no photograph of a customer's
-   premises is reachable without a session.
+5. **Storage: S3 is configured and verified** (2026-08-22). Bucket
+   `company-for-work` in `us-east-1`, reached by a dedicated IAM user whose
+   policy names only that bucket's ARN. Checked against the real bucket, not
+   read off a console page: an upload returned a key, the signed URL fetched
+   back byte-identical content, the *unsigned* URL returned **403** — which is
+   what proves the bucket is private — and after deletion the signed URL
+   returned 404. The probe object was removed.
+
+   The local driver remains the default and is still what runs in development.
+   The app warns at boot if it starts with `local` while `NODE_ENV=production`,
+   but does not refuse.
 
 ## Not blocking, but incomplete
 
