@@ -3,8 +3,8 @@ import { expect, type Page, type BrowserContext } from "@playwright/test";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 export const TEST_USER = {
-  email: "admin@psases.dev",
-  password: "ChangeMe123!",
+  email: process.env.E2E_USER_EMAIL ?? "admin@psases.dev",
+  password: process.env.E2E_USER_PASSWORD ?? "ChangeMe123!",
 };
 
 // Establishes the session WITHOUT navigating `page`. A login helper that

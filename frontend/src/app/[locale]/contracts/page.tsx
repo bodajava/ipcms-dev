@@ -9,6 +9,10 @@ import { Button } from "@/components/ui/button";
 import { ContractVisitsDialog } from "@/components/reports/contract-visits-dialog";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { ContractActionsDialog } from "@/components/forms/contract-actions-dialog";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
+import { ScopedProfitabilityDialog } from "@/components/reports/scoped-profitability-dialog";
 
 export default function ContractsPage() {
   const t = useTranslations("contracts");
@@ -16,6 +20,11 @@ export default function ContractsPage() {
   const locale = useLocale();
   const [page, setPage] = useState(1);
   const [auditing, setAuditing] = useState<ContractRow | null>(null);
+  const [managing, setManaging] = useState<ContractRow | null>(null);
+  const [profitability, setProfitability] = useState<ContractRow | null>(null);
+  const { user } = useAuth();
+  const mayManage = can(user?.role, "manageContracts");
+  const maySeeProfitability = can(user?.role, "seeProfitability");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["contracts", page],
@@ -53,9 +62,11 @@ export default function ContractsPage() {
       header: t("columns.action"),
       align: "end",
       cell: (r) => (
-        <Button size="sm" variant="outline" onClick={() => setAuditing(r)}>
-          {t("visitsReportAction")}
-        </Button>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button size="sm" variant="outline" onClick={() => setAuditing(r)}>{t("visitsReportAction")}</Button>
+          {maySeeProfitability ? <Button size="sm" variant="outline" onClick={() => setProfitability(r)}>{t("profitabilityAction")}</Button> : null}
+          {mayManage ? <Button size="sm" onClick={() => setManaging(r)}>{t("manageAction")}</Button> : null}
+        </div>
       ),
     },
   ];
@@ -78,6 +89,8 @@ export default function ContractsPage() {
           onClose={() => setAuditing(null)}
         />
       )}
+      {managing ? <ContractActionsDialog contract={managing} onClose={() => setManaging(null)} /> : null}
+      {profitability ? <ScopedProfitabilityDialog scope="contract" subject={{ id: profitability.id, reference: profitability.reference, name: profitability.customer.name }} onClose={() => setProfitability(null)} /> : null}
     </DashboardShell>
   );
 }

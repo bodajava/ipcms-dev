@@ -25,7 +25,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
  */
 export default function MyDayPage() {
   const t = useTranslations("field.myDay");
-  const locale = useLocale();
   const { user } = useAuth();
 
   return (

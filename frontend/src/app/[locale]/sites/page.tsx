@@ -8,12 +8,17 @@ import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { Input } from "@/components/ui/input";
 import { NewSiteDialog } from "@/components/forms/new-site-dialog";
+import { SiteAreasDialog } from "@/components/forms/site-areas-dialog";
+import { SiteHistoryDialog } from "@/components/reports/site-history-dialog";
+import { Button } from "@/components/ui/button";
 
 export default function SitesPage() {
   const t = useTranslations("sites");
   const locale = useLocale();
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
+  const [managing, setManaging] = useState<SiteRow | null>(null);
+  const [history, setHistory] = useState<SiteRow | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["sites", page, q],
@@ -24,6 +29,11 @@ export default function SitesPage() {
   const columns: Column<SiteRow>[] = [
     { header: t("columns.name"), cell: (r) => r.name, className: "font-medium" },
     { header: t("columns.customer"), cell: (r) => r.customer.name },
+    {
+      header: t("columns.branch"),
+      cell: (r) => r.branch ? (locale === "ar" ? r.branch.nameAr : r.branch.nameEn) : "—",
+      className: "text-muted-foreground",
+    },
     { header: t("columns.city"), cell: (r) => r.city, className: "text-muted-foreground" },
     {
       header: t("columns.address"),
@@ -41,11 +51,25 @@ export default function SitesPage() {
     },
     { header: t("columns.areas"), cell: (r) => r._count.areas, align: "end" },
     { header: t("columns.visits"), cell: (r) => r._count.visits, align: "end" },
+    {
+      header: t("columns.action"),
+      align: "end",
+      cell: (row) => (
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button size="sm" variant="outline" onClick={() => setHistory(row)}>
+            {t("viewHistory")}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setManaging(row)}>
+            {t("manageAreas")}
+          </Button>
+        </div>
+      ),
+    },
   ];
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Input
           value={q}
           placeholder={t("searchPlaceholder")}
@@ -67,6 +91,8 @@ export default function SitesPage() {
         totalPages={data?.totalPages ?? 1}
         onPageChange={setPage}
       />
+      {managing ? <SiteAreasDialog site={managing} onClose={() => setManaging(null)} /> : null}
+      {history ? <SiteHistoryDialog site={history} onClose={() => setHistory(null)} /> : null}
     </DashboardShell>
   );
 }

@@ -98,6 +98,7 @@ export class StaffService {
         fullName: true,
         email: true,
         role: { select: { name: true } },
+        branch: { select: { id: true, code: true, nameAr: true, nameEn: true } },
         credentials: { orderBy: { expiresOn: 'asc' } },
       },
     });
@@ -110,6 +111,7 @@ export class StaffService {
       fullName: u.fullName,
       email: u.email,
       role: u.role.name,
+      branch: u.branch,
       credentials: u.credentials.map((c) => ({
         ...c,
         expired: c.expiresOn ? c.expiresOn < now : false,

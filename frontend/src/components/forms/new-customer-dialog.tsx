@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { createCustomer } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
@@ -43,12 +43,13 @@ export function NewCustomerDialog() {
   type Values = z.infer<typeof schema>;
 
   const {
-    register, handleSubmit, reset, setValue, watch,
+    control, register, handleSubmit, reset, setValue,
     formState: { errors },
   } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { type: "COMMERCIAL" },
   });
+  const selectedType = useWatch({ control, name: "type" });
 
   const mutation = useMutation({
     mutationFn: (v: Values) =>
@@ -94,7 +95,7 @@ export function NewCustomerDialog() {
 
       <Field label={t("fields.type")} error={errors.type?.message}>
         <Select
-          value={watch("type")}
+          value={selectedType}
           onValueChange={(v) => setValue("type", v as Values["type"])}
         >
           <SelectTrigger><SelectValue /></SelectTrigger>

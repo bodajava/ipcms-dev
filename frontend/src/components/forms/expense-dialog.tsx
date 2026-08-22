@@ -38,6 +38,7 @@ const CATEGORIES = [
  */
 export function NewExpenseDialog() {
   const t = useTranslations("expenses.form");
+  const tForms = useTranslations("forms");
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -68,7 +69,7 @@ export function NewExpenseDialog() {
       setReference("");
       setIncurredOn(today);
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   if (!can(user?.role, "recordExpense")) return null;

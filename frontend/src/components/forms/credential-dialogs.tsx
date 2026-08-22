@@ -27,6 +27,7 @@ const KINDS = [
 /** Records a qualification, licence or document against a person (§13). */
 export function NewCredentialDialog() {
   const t = useTranslations("staff.form");
+  const tForms = useTranslations("forms");
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -67,7 +68,7 @@ export function NewCredentialDialog() {
       setIssuedOn(today);
       setExpiresOn("");
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   if (!can(user?.role, "manageStaff")) return null;

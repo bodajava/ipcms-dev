@@ -57,7 +57,15 @@ export class UpdateProjectDto {
   @IsOptional()
   status?: ProjectStatus;
   @ApiPropertyOptional() @IsUUID() @IsOptional() managerId?: string;
+  @ApiPropertyOptional() @IsUUID() @IsOptional() siteId?: string;
+  @ApiPropertyOptional() @IsDateString() @IsOptional() startDate?: string;
   @ApiPropertyOptional() @IsDateString() @IsOptional() endDate?: string;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  budget?: number;
   @ApiPropertyOptional() @IsString() @IsOptional() description?: string;
 }
 
@@ -127,10 +135,14 @@ export class ProjectsService {
 
   async update(id: string, dto: UpdateProjectDto) {
     await this.findOne(id);
-    const { endDate, ...rest } = dto;
+    const { startDate, endDate, ...rest } = dto;
     return this.prisma.project.update({
       where: { id },
-      data: { ...rest, ...(endDate ? { endDate: new Date(endDate) } : {}) },
+      data: {
+        ...rest,
+        ...(startDate ? { startDate: new Date(startDate) } : {}),
+        ...(endDate ? { endDate: new Date(endDate) } : {}),
+      },
     });
   }
 }

@@ -21,6 +21,9 @@ describe('ReferenceService — every kind names a real Prisma model', () => {
     'customer',
     'project',
     'safetyIncident',
+    'treatmentPlan',
+    'purchaseOrder',
+    'purchaseReceipt',
   ] as const;
 
   it('resolves each kind to a delegate that can count', () => {

@@ -37,6 +37,8 @@ import { InventoryModule } from './inventory/inventory.module';
 import { ComplaintsModule } from './complaints/complaints.module';
 import { InvoicesModule } from './invoices/invoices.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { BranchesModule } from './branches/branches.module';
+import { ProcurementModule } from './procurement/procurement.module';
 
 @Module({
   imports: [
@@ -58,6 +60,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     AuditModule,
     // Business modules, in the order the manual's operating cycle runs.
     ReferenceDataModule,
+    BranchesModule,
     CustomersModule,
     ProjectsModule,
     AssetsModule,
@@ -75,6 +78,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     VisitsModule,
     WorkOrdersModule,
     InventoryModule,
+    ProcurementModule,
     ComplaintsModule,
     InvoicesModule,
     DashboardModule,

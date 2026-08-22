@@ -1,0 +1,136 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
+import { getWorkOrder, reviewWorkOrder, type WorkOrderRow } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+export function WorkOrderReviewDialog({
+  workOrder,
+  onClose,
+}: {
+  workOrder: WorkOrderRow;
+  onClose: () => void;
+}) {
+  const t = useTranslations("workOrders.review");
+  const tForms = useTranslations("forms");
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const [reviewNotes, setReviewNotes] = useState("");
+  const detail = useQuery({
+    queryKey: ["work-order", workOrder.id],
+    queryFn: () => getWorkOrder(workOrder.id),
+  });
+
+  const review = useMutation({
+    mutationFn: (approved: boolean) =>
+      reviewWorkOrder(workOrder.id, {
+        approved,
+        reviewNotes: reviewNotes || undefined,
+      }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["work-orders"] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard"] }),
+      ]);
+      onClose();
+    },
+  });
+
+  const data = detail.data;
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>
+            {workOrder.reference} — {workOrder.visit.site.customer.name} — {workOrder.visit.site.name}
+          </DialogDescription>
+        </DialogHeader>
+
+        {detail.isLoading ? (
+          <div className="h-40 animate-pulse rounded-lg bg-muted" />
+        ) : data ? (
+          <div className="grid gap-4">
+            <section className="grid gap-2 rounded-lg border p-3">
+              <h3 className="font-medium">{t("execution")}</h3>
+              <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+                {data.treatmentNotes || t("notRecorded")}
+              </p>
+              {data.postServiceAdvice ? (
+                <p className="whitespace-pre-wrap text-sm">
+                  <span className="font-medium">{t("advice")}: </span>{data.postServiceAdvice}
+                </p>
+              ) : null}
+            </section>
+
+            <section className="grid gap-2 rounded-lg border p-3">
+              <h3 className="font-medium">{t("materials")}</h3>
+              {data.materials.length ? data.materials.map((material) => (
+                <div key={material.id} className="flex flex-wrap justify-between gap-2 text-sm">
+                  <span>{locale === "ar" ? material.batch.product.nameAr : material.batch.product.nameEn} · {material.batch.batchNo}</span>
+                  <span className="tabular-nums">{material.quantity} {material.batch.product.unit}</span>
+                </div>
+              )) : <p className="text-sm text-muted-foreground">{t("noMaterials")}</p>}
+            </section>
+
+            <section className="grid gap-2 rounded-lg border p-3">
+              <h3 className="font-medium">{t("observations")}</h3>
+              {data.observations.length ? data.observations.map((observation) => (
+                <div key={observation.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span>
+                    {locale === "ar" ? observation.pestType.nameAr : observation.pestType.nameEn}
+                    {observation.locationNote ? ` · ${observation.locationNote}` : ""}
+                  </span>
+                  <StatusBadge value={observation.severity} namespace="severity" />
+                </div>
+              )) : <p className="text-sm text-muted-foreground">{t("noObservations")}</p>}
+            </section>
+
+            <section className="grid gap-2 rounded-lg border p-3">
+              <div className="flex flex-wrap gap-4 text-sm">
+                <span>{t("photos", { count: data.photoUrls.length })}</span>
+                <span>{data.customerSignature ? t("signed") : t("notSigned")}</span>
+              </div>
+              {data.photoUrls.length ? (
+                <div className="flex flex-wrap gap-2">
+                  {data.photoUrls.map((url) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img key={url} src={url} alt={t("evidencePhoto")} className="size-24 rounded-lg border object-cover" />
+                  ))}
+                </div>
+              ) : null}
+            </section>
+
+            <label className="grid gap-1.5 text-sm font-medium">
+              {t("notes")}
+              <Textarea value={reviewNotes} onChange={(event) => setReviewNotes(event.target.value)} placeholder={t("notesHint")} />
+            </label>
+          </div>
+        ) : (
+          <p className="text-sm text-destructive">{t("loadError")}</p>
+        )}
+
+        {review.isError ? <p className="text-sm text-destructive">{tForms("error")}</p> : null}
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>{tForms("cancel")}</Button>
+          <Button type="button" variant="outline" disabled={review.isPending || !data} onClick={() => review.mutate(false)}>{t("reject")}</Button>
+          <Button type="button" disabled={review.isPending || !data} onClick={() => review.mutate(true)}>{t("approve")}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -38,6 +38,7 @@ export class CreateAssetDto {
   @ApiPropertyOptional() @IsString() @IsOptional() plateNumber?: string;
   @ApiPropertyOptional() @IsDateString() @IsOptional() nextServiceAt?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
+  @ApiPropertyOptional() @IsUUID() @IsOptional() branchId?: string;
 }
 
 export class UpdateAssetDto {
@@ -48,6 +49,7 @@ export class UpdateAssetDto {
   status?: AssetStatus;
   @ApiPropertyOptional() @IsDateString() @IsOptional() nextServiceAt?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
+  @ApiPropertyOptional() @IsUUID() @IsOptional() branchId?: string;
 }
 
 export class AssignAssetDto {
@@ -90,7 +92,10 @@ export class AssetsService {
         skip: dto.skip,
         take: dto.pageSize,
         orderBy: { code: 'asc' },
-        include: { assignedTo: { select: { id: true, fullName: true } } },
+        include: {
+          assignedTo: { select: { id: true, fullName: true } },
+          branch: { select: { id: true, code: true, nameAr: true, nameEn: true } },
+        },
       }),
       this.prisma.asset.count({ where }),
     ]);
@@ -104,14 +109,20 @@ export class AssetsService {
     return this.prisma.asset.findMany({
       where: { nextServiceAt: { not: null, lte: cutoff } },
       orderBy: { nextServiceAt: 'asc' },
-      include: { assignedTo: { select: { id: true, fullName: true } } },
+      include: {
+        assignedTo: { select: { id: true, fullName: true } },
+        branch: { select: { id: true, code: true, nameAr: true, nameEn: true } },
+      },
     });
   }
 
   async findOne(id: string) {
     const asset = await this.prisma.asset.findUnique({
       where: { id },
-      include: { assignedTo: { select: { id: true, fullName: true } } },
+      include: {
+        assignedTo: { select: { id: true, fullName: true } },
+        branch: { select: { id: true, code: true, nameAr: true, nameEn: true } },
+      },
     });
     if (!asset) throw new NotFoundException('Asset not found');
     return asset;

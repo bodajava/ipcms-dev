@@ -23,6 +23,11 @@ backend/generated/
 npm-debug.log*
 pnpm-debug.log*
 
+# generated reports and local test artifacts
+output/
+frontend/test-results/
+frontend/playwright-report/
+
 # os
 .DS_Store
 

@@ -7,6 +7,7 @@ import { useState } from "react";
 import {
   completeWorkOrder,
   getBatches,
+  getPestTypes,
   type MyDayVisit,
   type BatchRow,
   type UploadedPhoto,
@@ -38,6 +39,15 @@ interface MaterialLine {
   dosageNote: string;
 }
 
+interface ObservationLine {
+  pestTypeId: string;
+  severity: string;
+  locationNote: string;
+  notes: string;
+}
+
+const SEVERITIES = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
+
 export function CompleteVisitDialog({
   visit,
   workOrderId,
@@ -54,6 +64,7 @@ export function CompleteVisitDialog({
   const queryClient = useQueryClient();
 
   const [lines, setLines] = useState<MaterialLine[]>([]);
+  const [observations, setObservations] = useState<ObservationLine[]>([]);
   const [treatmentNotes, setTreatmentNotes] = useState("");
   const [advice, setAdvice] = useState("");
   const [signature, setSignature] = useState<string | null>(null);
@@ -65,10 +76,21 @@ export function CompleteVisitDialog({
     queryFn: getBatches,
     enabled: open,
   });
+  const { data: pestTypes } = useQuery({
+    queryKey: ["pest-types"],
+    queryFn: getPestTypes,
+    enabled: open,
+  });
 
   const mutation = useMutation({
     mutationFn: () =>
       completeWorkOrder(workOrderId, {
+        observations: observations.map((observation) => ({
+          pestTypeId: observation.pestTypeId,
+          severity: observation.severity,
+          locationNote: observation.locationNote || undefined,
+          notes: observation.notes || undefined,
+        })),
         treatmentNotes: treatmentNotes || undefined,
         postServiceAdvice: advice || undefined,
         customerSignature: signature ?? undefined,
@@ -94,6 +116,11 @@ export function CompleteVisitDialog({
 
   function submit() {
     setLocalError(null);
+
+    if (observations.some((observation) => !observation.pestTypeId || !observation.severity)) {
+      setLocalError(t("errors.observation"));
+      return;
+    }
 
     // Quantities are checked here as well as on the server: the server owns
     // the real stock check, but catching an over-issue before the round trip
@@ -127,6 +154,112 @@ export function CompleteVisitDialog({
         </DialogHeader>
 
         <div className="grid gap-5 py-2">
+          <section className="grid gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-sm font-medium">{t("observations")}</label>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setObservations((rows) => [
+                    ...rows,
+                    { pestTypeId: "", severity: "MEDIUM", locationNote: "", notes: "" },
+                  ])
+                }
+              >
+                <Plus className="size-4" />
+                {t("addObservation")}
+              </Button>
+            </div>
+            {!observations.length ? (
+              <p className="text-xs text-muted-foreground">{t("noObservations")}</p>
+            ) : null}
+            {observations.map((observation, index) => (
+              <div key={index} className="grid gap-2 rounded-md border p-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Select
+                    value={observation.pestTypeId}
+                    onValueChange={(value) =>
+                      setObservations((rows) =>
+                        rows.map((row, rowIndex) =>
+                          rowIndex === index ? { ...row, pestTypeId: value } : row,
+                        ),
+                      )
+                    }
+                  >
+                    <SelectTrigger aria-label={t("pest")}>
+                      <SelectValue placeholder={t("choosePest")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {pestTypes?.map((pest) => (
+                        <SelectItem key={pest.id} value={pest.id}>
+                          {locale === "ar" ? pest.nameAr : pest.nameEn}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={observation.severity}
+                    onValueChange={(value) =>
+                      setObservations((rows) =>
+                        rows.map((row, rowIndex) =>
+                          rowIndex === index ? { ...row, severity: value } : row,
+                        ),
+                      )
+                    }
+                  >
+                    <SelectTrigger aria-label={t("severity")}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {SEVERITIES.map((severity) => (
+                        <SelectItem key={severity} value={severity}>
+                          {t(`severities.${severity}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex items-start gap-2">
+                  <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+                    <Input
+                      value={observation.locationNote}
+                      placeholder={t("observationLocation")}
+                      onChange={(event) =>
+                        setObservations((rows) =>
+                          rows.map((row, rowIndex) =>
+                            rowIndex === index ? { ...row, locationNote: event.target.value } : row,
+                          ),
+                        )
+                      }
+                    />
+                    <Input
+                      value={observation.notes}
+                      placeholder={t("observationNotes")}
+                      onChange={(event) =>
+                        setObservations((rows) =>
+                          rows.map((row, rowIndex) =>
+                            rowIndex === index ? { ...row, notes: event.target.value } : row,
+                          ),
+                        )
+                      }
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t("removeObservation")}
+                    onClick={() =>
+                      setObservations((rows) => rows.filter((_, rowIndex) => rowIndex !== index))
+                    }
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </section>
+
           <section className="grid gap-1.5">
             <label className="text-sm font-medium">{t("treatmentNotes")}</label>
             <Textarea
@@ -205,7 +338,7 @@ export function CompleteVisitDialog({
                       <label className="text-xs text-muted-foreground">{t("dosage")}</label>
                       <Input
                         value={line.dosageNote}
-                        placeholder="25 ml/L"
+                        placeholder={t("dosagePlaceholder")}
                         onChange={(e) =>
                           setLines((prev) =>
                             prev.map((l, idx) =>
@@ -251,7 +384,7 @@ export function CompleteVisitDialog({
 
           {(localError || mutation.isError) && (
             <p className="text-sm text-destructive">
-              {localError ?? (mutation.error as Error)?.message ?? t("errors.generic")}
+              {localError ?? t("errors.generic")}
             </p>
           )}
         </div>

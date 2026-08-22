@@ -4,6 +4,8 @@
     "tagline": "Operations platform"
   },
   "nav": {
+    "menu": "Main navigation",
+    "openMenu": "Open navigation menu",
     "dashboard": "Dashboard",
     "customers": "Customers",
     "sites": "Sites",
@@ -22,7 +24,9 @@
     "teams": "Teams",
     "quality": "Quality & safety",
     "staff": "Staff",
-    "expenses": "Expenses"
+    "expenses": "Expenses",
+    "branches": "Branches",
+    "purchases": "Purchasing"
   },
   "theme": {
     "light": "Light",
@@ -250,6 +254,28 @@
     "title": "Customers",
     "subtitle": "Customer files, contacts and their sites.",
     "searchPlaceholder": "Search by name or code…",
+    "openAction": "Open file",
+    "file": {
+      "title": "Customer file",
+      "details": "Customer details",
+      "name": "Customer name",
+      "type": "Type",
+      "taxNumber": "Tax number",
+      "notes": "Notes",
+      "saveDetails": "Save details",
+      "contacts": "Contacts",
+      "primary": "Primary",
+      "noContacts": "No contacts have been added.",
+      "addContact": "Add contact",
+      "editContact": "Edit contact",
+      "removeContact": "Delete contact",
+      "contactName": "Name",
+      "contactRole": "Role",
+      "phone": "Phone",
+      "email": "Email",
+      "makePrimary": "Primary contact",
+      "updateContact": "Save contact"
+    },
     "columns": {
       "code": "Code",
       "name": "Name",
@@ -285,6 +311,7 @@
     "profitabilityAction": "Margin",
     "profitability": {
       "title": "Revenue and cost to serve",
+      "error": "Could not load profitability figures.",
       "revenue": "Revenue (EGP)",
       "cost": "Cost to serve (EGP)",
       "contribution": "Contribution margin (EGP)",
@@ -302,29 +329,77 @@
     "columns": {
       "name": "Site",
       "customer": "Customer",
+      "branch": "Branch",
       "city": "City",
       "address": "Address",
       "area": "Area (m²)",
       "areas": "Zones",
-      "visits": "Visits"
+      "visits": "Visits",
+      "action": "Action"
+    },
+    "manageAreas": "Manage areas",
+    "viewHistory": "View history",
+    "areas": {
+      "title": "Site structure",
+      "empty": "No buildings, floors, zones or rooms have been added yet.",
+      "addTitle": "Add an area",
+      "editTitle": "Edit area",
+      "name": "Name",
+      "kind": "Type",
+      "parent": "Inside",
+      "noParent": "Top level",
+      "areaSqm": "Area (m²)",
+      "sqm": "m²",
+      "inside": "inside {parent}",
+      "add": "Add area",
+      "update": "Update area",
+      "edit": "Edit area",
+      "remove": "Delete area",
+      "error": "The area could not be saved. Child areas and inspection findings must be moved before deleting a used area.",
+      "kinds": {
+        "BUILDING": "Building",
+        "FLOOR": "Floor",
+        "ZONE": "Zone",
+        "ROOM": "Room"
+      }
     },
     "form": {
       "trigger": "New site",
       "title": "New site",
       "fields": {
         "customer": "Customer",
+        "branch": "Branch",
         "name": "Site name",
         "address": "Address",
         "city": "City",
         "areaSqm": "Area (m²)",
-        "accessNotes": "Access notes"
+        "facilityType": "Facility type",
+        "activityNotes": "Nature of activity",
+        "accessNotes": "Access notes",
+        "riskNotes": "Known risks"
       },
       "placeholders": {
         "customer": "Choose a customer",
+        "branch": "Choose a branch (optional)",
         "name": "e.g. Plant 2 — cold store",
         "address": "Street and district",
         "city": "e.g. Cairo",
-        "accessNotes": "Gate codes, working hours, who to ask for"
+        "facilityType": "Choose the premises type",
+        "activityNotes": "Food handling, storage, production or other activity",
+        "accessNotes": "Gate codes, working hours, who to ask for",
+        "riskNotes": "Sensitive areas, hazards or restrictions"
+      },
+      "facilityTypes": {
+        "RESTAURANT": "Restaurant",
+        "FOOD_PRODUCTION": "Food production",
+        "WAREHOUSE": "Warehouse",
+        "RETAIL": "Retail",
+        "OFFICE": "Office",
+        "HOTEL": "Hotel",
+        "HOSPITAL": "Hospital",
+        "SCHOOL": "School",
+        "RESIDENTIAL_BUILDING": "Residential building",
+        "OTHER": "Other"
       },
       "validation": {
         "customer": "Choose a customer.",
@@ -383,6 +458,7 @@
       "evidence": "Evidence seen",
       "addFinding": "Add finding",
       "removeFinding": "Remove finding",
+      "findingPhoto": "Photo of this finding",
       "overallSeverity": "Overall risk",
       "recommendations": "Recommendations",
       "recommendationsHint": "What the customer should change",
@@ -400,6 +476,11 @@
       "entryPointsHint": "How they are getting in",
       "hygiene": "Hygiene, storage and drainage",
       "hygieneHint": "Housekeeping conditions that let the problem continue"
+      ,"previousTreatment": "Previous treatment and its result",
+      "previousTreatmentHint": "What was previously applied, when, and whether it worked",
+      "sitePhotos": "General site photos",
+      "notes": "Additional notes",
+      "notesHint": "Anything else relevant to the inspection"
     },
     "planAction": "Plan",
     "plan": {
@@ -448,20 +529,91 @@
       "visits": "Visits",
       "action": "Action"
     },
-    "visitsReportAction": "Visits"
+    "visitsReportAction": "Visits",
+    "manageAction": "Manage",
+    "profitabilityAction": "Profitability",
+    "manage": {
+      "title": "Manage contract",
+      "scheduleTitle": "Generate the visit programme",
+      "technician": "Default technician",
+      "team": "Default team",
+      "assignLater": "Assign later",
+      "generate": "Generate missing visits",
+      "created": "{count, plural, =0 {The schedule was already complete} one {# visit created} other {# visits created}}",
+      "renewTitle": "Renewal",
+      "renewAction": "Prepare renewal",
+      "startDate": "New start date",
+      "endDate": "New end date",
+      "frequency": "Frequency",
+      "visitsPerPeriod": "Visits per period",
+      "confirmRenewal": "Create renewed contract",
+      "statusTitle": "Contract status",
+      "updateStatus": "Update status"
+    }
   },
   "schedule": {
     "title": "Schedule",
     "subtitle": "Planned and completed visits.",
+    "manageAction": "Manage",
+    "priorities": {
+      "LOW": "Low",
+      "NORMAL": "Normal",
+      "HIGH": "High",
+      "URGENT": "Urgent"
+    },
     "columns": {
       "reference": "Ref",
       "customer": "Customer",
       "site": "Site",
       "service": "Service",
       "kind": "Type",
+      "priority": "Priority",
       "technician": "Technician",
       "status": "Status",
-      "scheduled": "Scheduled"
+      "scheduled": "Scheduled",
+      "action": "Action"
+    },
+    "form": {
+      "trigger": "New visit",
+      "title": "Schedule a visit",
+      "description": "Create routine, emergency, follow-up or inspection work and assign it now or later.",
+      "site": "Site",
+      "chooseSite": "Choose a site",
+      "scheduledAt": "Date and time",
+      "kind": "Visit type",
+      "priority": "Priority",
+      "service": "Service",
+      "technician": "Technician",
+      "team": "Team",
+      "notes": "Scope and notes",
+      "optional": "Optional",
+      "assignLater": "Assign later",
+      "kinds": {
+        "INSPECTION": "Inspection",
+        "ROUTINE": "Routine",
+        "EMERGENCY": "Emergency",
+        "RE_TREATMENT": "Re-treatment",
+        "FOLLOW_UP": "Follow-up"
+      },
+      "priorities": {
+        "LOW": "Low",
+        "NORMAL": "Normal",
+        "HIGH": "High",
+        "URGENT": "Urgent"
+      }
+    },
+    "manage": {
+      "title": "Assign and reschedule",
+      "scheduledAt": "Date and time",
+      "technician": "Technician",
+      "team": "Team",
+      "status": "Status",
+      "unassigned": "Unassigned",
+      "statuses": {
+        "SCHEDULED": "Scheduled",
+        "MISSED": "Missed",
+        "CANCELLED": "Cancelled"
+      }
     }
   },
   "workOrders": {
@@ -475,7 +627,28 @@
       "status": "Status",
       "materials": "Materials",
       "completed": "Completed",
+      "review": "Review",
       "action": "Action"
+    },
+    "reviewAction": "Review",
+    "review": {
+      "title": "Review completed service",
+      "execution": "Treatment performed",
+      "notRecorded": "No treatment notes were recorded.",
+      "advice": "Post-service advice",
+      "materials": "Materials used",
+      "noMaterials": "No materials were recorded.",
+      "observations": "Pests observed",
+      "noObservations": "No pests were observed.",
+      "photos": "{count, plural, one {# evidence photo} other {# evidence photos}}",
+      "signed": "Customer signature captured",
+      "notSigned": "No customer signature",
+      "evidencePhoto": "Service evidence",
+      "notes": "Review notes",
+      "notesHint": "Reason for rejection, or approval notes",
+      "loadError": "The work-order details could not be loaded.",
+      "reject": "Reject",
+      "approve": "Approve service"
     },
     "checklistAction": "Checklist",
     "checklist": {
@@ -510,7 +683,48 @@
       "registration": "Registration",
       "onHand": "On hand",
       "reorderLevel": "Reorder at",
-      "batches": "Batches"
+      "batches": "Batches",
+      "action": "Action"
+    },
+    "productForm": {
+      "trigger": "New product",
+      "title": "Register product or material",
+      "editTrigger": "Edit",
+      "editTitle": "Edit product",
+      "code": "Code",
+      "kind": "Product type",
+      "nameEn": "English name",
+      "nameAr": "Arabic name",
+      "unit": "Stock unit",
+      "activeIngredient": "Active ingredient",
+      "registrationNo": "Registration number",
+      "supplier": "Supplier",
+      "packSize": "Pack size",
+      "packDescription": "Pack description",
+      "reorderLevel": "Reorder level",
+      "unitCost": "Standard unit cost",
+      "sdsUrl": "Safety data sheet URL"
+    },
+    "warehouses": {
+      "trigger": "Warehouses",
+      "title": "Warehouses and mobile stores",
+      "code": "Code",
+      "name": "Name",
+      "kind": "Type",
+      "branch": "Branch",
+      "branchPlaceholder": "Choose a branch (optional)",
+      "add": "Add warehouse",
+      "kinds": {
+        "MAIN": "Main warehouse",
+        "BRANCH": "Branch warehouse",
+        "VEHICLE": "Vehicle store",
+        "TECHNICIAN": "Technician store"
+      }
+    },
+    "custody": {
+      "trigger": "Custody",
+      "title": "Materials held in custody",
+      "empty": "No material is currently recorded in personal custody."
     },
     "receive": {
       "trigger": "Receive stock",
@@ -606,6 +820,12 @@
       "action": "Action"
     },
     "resolveAction": "Resolve",
+    "assignAction": "Assign",
+    "assign": {
+      "title": "Assign complaint",
+      "responsible": "Responsible person",
+      "choose": "Choose a supervisor or quality officer"
+    },
     "form": {
       "trigger": "New complaint",
       "title": "New complaint",
@@ -683,7 +903,9 @@
       "issueNow": "Issue immediately",
       "fields": {
         "customer": "Customer",
-        "contract": "Contract",
+      "contract": "Contract",
+      "project": "Project",
+      "visit": "Visit",
         "lines": "Lines",
         "quantity": "Qty",
         "unitPrice": "Unit price",
@@ -693,7 +915,9 @@
       },
       "placeholders": {
         "customer": "Choose a customer",
-        "contract": "Optional",
+      "contract": "Optional",
+      "project": "Optional project",
+      "visit": "Optional visit for this line",
         "description": "Description"
       },
       "validation": {
@@ -747,6 +971,21 @@
     },
     "complete": {
       "title": "Record the work",
+      "observations": "Pests observed during the visit",
+      "addObservation": "Add observation",
+      "noObservations": "No pests observed yet.",
+      "pest": "Pest",
+      "choosePest": "Choose a pest",
+      "severity": "Severity",
+      "severities": {
+        "LOW": "Low",
+        "MEDIUM": "Medium",
+        "HIGH": "High",
+        "CRITICAL": "Critical"
+      },
+      "observationLocation": "Where it was observed",
+      "observationNotes": "Observation notes",
+      "removeObservation": "Remove observation",
       "treatmentNotes": "What was done",
       "treatmentPlaceholder": "Treatment applied, areas covered, findings",
       "materials": "Materials used",
@@ -756,6 +995,7 @@
       "quantity": "Quantity",
       "available": "available",
       "dosage": "Dosage",
+      "dosagePlaceholder": "e.g. 25 ml/L",
       "removeMaterial": "Remove material",
       "advice": "Post-service advice",
       "advicePlaceholder": "What the customer should do before the next visit",
@@ -764,6 +1004,7 @@
       "submit": "Submit for review",
       "submitting": "Submitting…",
       "errors": {
+        "observation": "Choose the pest and severity for every observation.",
         "quantity": "Enter a quantity greater than zero for each material.",
         "notEnough": "Only {available} left of {product}.",
         "generic": "Could not submit. Please try again."
@@ -786,6 +1027,17 @@
     "forbidden": "Your role does not have access to this report.",
     "error": "Could not load this report.",
     "empty": "Nothing to report.",
+    "statusLabel": "Status",
+    "pdf": {
+      "download": "Official PDF",
+      "preparing": "Preparing…",
+      "error": "PDF failed",
+      "section": "Section",
+      "item": "Item",
+      "details": "Details",
+      "result": "Result",
+      "status": "Status"
+    },
     "revenue": {
       "title": "Revenue and collection",
       "invoiced": "Invoiced (EGP)",
@@ -843,8 +1095,17 @@
       "reorderAt": "Reorder at",
       "batches": "Batches"
     },
+    "materialConsumption": {
+      "title": "Pesticide and material consumption",
+      "empty": "No materials were recorded against completed work in this window.",
+      "code": "Code",
+      "product": "Product",
+      "quantity": "Quantity used",
+      "workOrders": "Work orders"
+    },
     "document": {
       "loading": "Loading…",
+      "error": "Could not load this document.",
       "close": "Close"
     },
     "inspectionReport": {
@@ -857,6 +1118,8 @@
     },
     "serviceReport": {
       "title": "Service report",
+      "observations": "Pests observed",
+      "noObservations": "No pests were observed during this visit.",
       "carriedOut": "Carried out by {by} on {at}",
       "materials": "Materials used",
       "noMaterials": "No materials recorded.",
@@ -902,6 +1165,51 @@
       "fromEntries": "{count, plural, one {# entry} other {# entries}}",
       "beforeOverhead": "Before overhead",
       "byCategory": "By category"
+    },
+    "siteHistory": {
+      "title": "Site history",
+      "inspections": "Inspections",
+      "visits": "Visits",
+      "complaints": "Complaints",
+      "reference": "Ref",
+      "date": "Date",
+      "status": "Status",
+      "findings": "Findings",
+      "service": "Service",
+      "technician": "Technician",
+      "materials": "Materials used",
+      "subject": "Subject",
+      "rootCause": "Root cause",
+      "noInspections": "No inspections recorded.",
+      "noVisits": "No visits recorded.",
+      "noComplaints": "No complaints recorded."
+    },
+    "complaintAnalysis": {
+      "title": "Complaint analysis",
+      "empty": "No complaints in this window.",
+      "total": "Total complaints",
+      "open": "Open",
+      "resolved": "Resolved",
+      "averageDays": "Average resolution time",
+      "daysValue": "{days} days",
+      "rootCauses": "Recurring root causes",
+      "reference": "Ref",
+      "customer": "Customer",
+      "subject": "Subject",
+      "severity": "Severity",
+      "status": "Status",
+      "rootCause": "Root cause"
+    },
+    "retreatments": {
+      "title": "Re-treatment and rework",
+      "empty": "No re-treatment jobs recorded.",
+      "reference": "Ref",
+      "customer": "Customer",
+      "site": "Site",
+      "status": "Status",
+      "reason": "Reason",
+      "cost": "Direct cost (EGP)",
+      "incompleteCost": "Some material costs are missing; this is a minimum cost."
     }
   },
   "quotes": {
@@ -997,19 +1305,33 @@
       "status": "Status",
       "contracts": "Contracts",
       "visits": "Visits",
-      "starts": "Starts"
+      "starts": "Starts",
+      "action": "Action"
     },
+    "manageAction": "Manage",
+    "profitabilityAction": "Profitability",
     "form": {
       "trigger": "New project",
       "title": "New project",
       "name": "Project name",
       "customer": "Customer",
       "customerPlaceholder": "Choose a customer",
+      "site": "Site",
+      "sitePlaceholder": "Choose a site",
+      "siteDisabled": "Choose a customer first",
       "manager": "Manager",
       "managerPlaceholder": "Choose a manager",
       "startDate": "Start date",
       "endDate": "End date",
       "budget": "Budget (EGP)"
+    },
+    "manage": {
+      "title": "Manage project",
+      "name": "Project name",
+      "status": "Status",
+      "manager": "Manager",
+      "managerPlaceholder": "Choose a manager",
+      "endDate": "End date"
     }
   },
   "assets": {
@@ -1019,6 +1341,7 @@
       "code": "Code",
       "name": "Asset",
       "kind": "Type",
+      "branch": "Branch",
       "identifier": "Serial / plate",
       "status": "Status",
       "holder": "Held by",
@@ -1035,6 +1358,8 @@
       "name": "Name",
       "kind": "Type",
       "serialNumber": "Serial number",
+      "branch": "Branch",
+      "branchPlaceholder": "Choose a branch (optional)",
       "plateNumber": "Plate number",
       "nextServiceAt": "Next service due",
       "kinds": {
@@ -1065,6 +1390,7 @@
     "title": "Teams",
     "subtitle": "Field crews and who is on them.",
     "loading": "Loading teams…",
+    "error": "Could not load the teams.",
     "empty": "No teams yet.",
     "noMembers": "Nobody on this team yet.",
     "visitCount": "{count, plural, =0 {No visits} one {# visit} other {# visits}}",
@@ -1083,7 +1409,9 @@
     "form": {
       "trigger": "New team",
       "title": "New team",
-      "name": "Team name"
+      "name": "Team name",
+      "branch": "Branch",
+      "branchPlaceholder": "Choose a branch (optional)"
     },
     "addMemberDialog": {
       "title": "Add member",
@@ -1122,7 +1450,24 @@
     "subtitle": "Incidents, near misses and the service checklists.",
     "checklists": "Service checklists",
     "critical": "Critical",
+    "templateForm": {
+      "trigger": "New checklist",
+      "title": "Create service checklist",
+      "description": "Create a bilingual checklist used during supervisor and quality review.",
+      "code": "Code",
+      "nameEn": "English name",
+      "nameAr": "Arabic name",
+      "items": "Checklist items",
+      "item": "Item {number}",
+      "promptEn": "English instruction",
+      "promptAr": "Arabic instruction",
+      "critical": "A failure blocks service approval",
+      "remove": "Remove item",
+      "addItem": "Add item",
+      "required": "The code, both names, and both languages for every item are required."
+    },
     "closeAction": "Close",
+    "investigateAction": "Investigate",
     "columns": {
       "reference": "Ref",
       "kind": "Type",
@@ -1186,6 +1531,7 @@
     "title": "Staff",
     "subtitle": "Training, certificates and licences.",
     "loading": "Loading staff…",
+    "error": "Could not load the staff records.",
     "attention": "Needs attention before dispatch",
     "expired": "Expired",
     "expiringSoon": "Expiring soon",
@@ -1245,6 +1591,7 @@
       "subtitle": "Who can sign in, and as what.",
       "loading": "Loading…",
       "you": "you",
+      "branchPlaceholder": "No branch",
       "deactivate": "Deactivate",
       "activate": "Activate",
       "form": {
@@ -1254,12 +1601,159 @@
         "fullName": "Full name",
         "email": "Email",
         "role": "Role",
+        "branch": "Branch",
+        "branchPlaceholder": "Choose a branch (optional)",
         "password": "Password",
         "passwordHint": "At least 8 characters. They can change it themselves once signed in.",
         "validation": {
           "password": "Use at least 8 characters."
         }
       }
+    }
+  },
+  "branches": {
+    "title": "Branches",
+    "subtitle": "Operating locations, people, stock and assets by branch.",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "columns": {
+      "code": "Code",
+      "name": "Branch",
+      "city": "City",
+      "people": "People",
+      "sites": "Sites",
+      "warehouses": "Warehouses",
+      "assets": "Assets",
+      "status": "Status",
+      "action": "Action"
+    },
+    "form": {
+      "trigger": "Add branch",
+      "editTrigger": "Edit",
+      "title": "Add a branch",
+      "editTitle": "Edit branch",
+      "description": "The branch can own staff, teams, warehouses, assets and serviced sites.",
+      "code": "Branch code",
+      "nameAr": "Arabic name",
+      "nameEn": "English name",
+      "city": "City",
+      "address": "Address",
+      "phone": "Phone",
+      "email": "Email"
+    }
+  },
+  "purchases": {
+    "title": "Purchasing",
+    "subtitle": "Suppliers, purchase orders, approvals and goods receipts.",
+    "searchPlaceholder": "Search by order number or supplier…",
+    "allStatuses": "All statuses",
+    "columns": {
+      "reference": "Order",
+      "supplier": "Supplier",
+      "warehouse": "Warehouse",
+      "branch": "Branch",
+      "date": "Order date",
+      "status": "Status",
+      "total": "Total",
+      "action": "Action"
+    },
+    "statuses": {
+      "DRAFT": "Draft",
+      "PENDING_APPROVAL": "Pending approval",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "PARTIALLY_RECEIVED": "Partially received",
+      "RECEIVED": "Received"
+    },
+    "actions": {
+      "submit": "Submit",
+      "approve": "Approve"
+    },
+    "suppliers": {
+      "trigger": "Suppliers",
+      "title": "Supplier management",
+      "description": "Maintain supplier details and purchasing availability.",
+      "active": "Active",
+      "inactive": "Inactive",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "edit": "Edit",
+      "new": "New supplier",
+      "addTitle": "Add supplier",
+      "editTitle": "Edit supplier",
+      "empty": "No suppliers have been added.",
+      "orders": "{count, plural, =0 {No orders} one {# order} other {# orders}}",
+      "code": "Supplier code",
+      "name": "Supplier name",
+      "taxNumber": "Tax number",
+      "contactName": "Contact person",
+      "phone": "Phone",
+      "email": "Email",
+      "address": "Address"
+    },
+    "form": {
+      "trigger": "New purchase order",
+      "title": "Create purchase order",
+      "description": "The order starts as a draft, then moves through approval before stock can be received.",
+      "supplier": "Supplier",
+      "supplierPlaceholder": "Choose a supplier",
+      "warehouse": "Receiving warehouse",
+      "warehousePlaceholder": "Choose a warehouse",
+      "branch": "Branch",
+      "branchPlaceholder": "Choose a branch (optional)",
+      "expectedAt": "Expected delivery",
+      "lines": "Order lines",
+      "addLine": "Add line",
+      "product": "Product",
+      "productPlaceholder": "Choose a product",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Optional specification",
+      "quantity": "Quantity",
+      "unitCost": "Unit cost",
+      "removeLine": "Remove line {number}",
+      "notes": "Notes and delivery terms",
+      "taxRate": "Tax rate (%)",
+      "total": "Order total",
+      "validation": {
+        "master": "Choose an active supplier and a receiving warehouse.",
+        "lines": "Every line needs a product, a quantity above zero and a valid unit cost."
+      }
+    },
+    "detail": {
+      "title": "Purchase order {reference}",
+      "supplier": "Supplier",
+      "warehouse": "Warehouse",
+      "orderedAt": "Ordered",
+      "expectedAt": "Expected",
+      "product": "Product",
+      "ordered": "Ordered",
+      "received": "Received",
+      "unitCost": "Unit cost",
+      "lineTotal": "Line total",
+      "subtotal": "Subtotal",
+      "tax": "Tax",
+      "total": "Total",
+      "rejectedReason": "Rejection reason: {reason}",
+      "receipts": "Goods receipts",
+      "noReceipts": "No goods have been received against this order."
+    },
+    "reject": {
+      "trigger": "Reject",
+      "title": "Reject {reference}",
+      "reason": "Reason for rejection"
+    },
+    "receive": {
+      "trigger": "Receive",
+      "title": "Receive goods for {reference}",
+      "description": "Enter this delivery only. Any outstanding quantity remains open for a later receipt.",
+      "remaining": "{quantity} remaining",
+      "quantity": "Quantity received",
+      "batchNo": "Batch number",
+      "expiryDate": "Expiry date",
+      "notes": "Receipt notes",
+      "confirm": "Post receipt"
     }
   },
   "expenseCategory": {

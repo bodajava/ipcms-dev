@@ -51,6 +51,7 @@ const SEVERITIES = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
  */
 export function NewIncidentDialog() {
   const t = useTranslations("quality.form");
+  const tForms = useTranslations("forms");
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -90,7 +91,7 @@ export function NewIncidentDialog() {
       setSiteId("");
       setDescription("");
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   if (!can(user?.role, "reportIncident")) return null;
@@ -219,7 +220,7 @@ export function CloseIncidentDialog({
       queryClient.invalidateQueries({ queryKey: ["incidents"] });
       onClose();
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   return (

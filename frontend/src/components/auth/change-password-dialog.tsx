@@ -42,7 +42,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
   const mutation = useMutation({
     mutationFn: () => changePassword({ currentPassword, newPassword }),
     onSuccess: () => setDone(true),
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   return (

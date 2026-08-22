@@ -26,7 +26,10 @@ export function InspectionReportDialog({
   onClose: () => void;
 }) {
   const t = useTranslations("reports.inspectionReport");
+  const tPdf = useTranslations("reports.pdf");
   const tFindings = useTranslations("inspections.findings");
+  const tSeverity = useTranslations("severity");
+  const tStatus = useTranslations("status");
   const locale = useLocale();
 
   const { data, isLoading, error } = useQuery({
@@ -41,6 +44,32 @@ export function InspectionReportDialog({
       isLoading={isLoading}
       error={error}
       onClose={onClose}
+      pdfFilename={`inspection-${inspection.reference}`}
+      pdf={data ? {
+        title: t("title"),
+        subtitle: `${inspection.reference} · ${data.customer.name} · ${data.site.name}`,
+        summary: [
+          { label: tPdf("status"), value: tStatus(data.status) },
+          { label: tFindings("overallSeverity"), value: data.overallSeverity ? tSeverity(data.overallSeverity) : "—" },
+          { label: t("inspectedBy", { name: "" }), value: data.inspector?.fullName ?? "—" },
+        ],
+        columns: [
+          { key: "section", label: tPdf("section") },
+          { key: "item", label: tPdf("item") },
+          { key: "result", label: tPdf("result") },
+          { key: "details", label: tPdf("details") },
+        ],
+        rows: [
+          ...data.findings.map((row) => ({ section: tFindings("findingsLabel"), item: locale === "ar" ? row.pestAr : row.pestEn, result: tSeverity(row.severity), details: [row.area, row.locationNote, row.evidence].filter(Boolean).join(" · ") })),
+          { section: tFindings("foodAndWater"), item: data.foodAndWaterSources, result: "", details: "" },
+          { section: tFindings("entryPoints"), item: data.entryPoints, result: "", details: "" },
+          { section: tFindings("hygiene"), item: data.hygieneAndStorage, result: "", details: "" },
+          { section: t("otherFactors"), item: data.contributingFactors, result: "", details: "" },
+          { section: tFindings("recommendations"), item: data.recommendations, result: "", details: "" },
+          { section: t("previousTreatment"), item: data.previousTreatment, result: "", details: "" },
+          { section: t("notes"), item: data.notes, result: "", details: "" },
+        ].filter((row) => row.item),
+      } : undefined}
     >
       {data && (
         <>

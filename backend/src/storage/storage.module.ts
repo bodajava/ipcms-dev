@@ -62,6 +62,38 @@ export class UploadsController {
   ) {
     return this.storage.save(file, 'work-orders');
   }
+
+  @Roles(
+    RoleName.TECHNICIAN,
+    RoleName.SUPERVISOR,
+    RoleName.OPERATIONS_MANAGER,
+    RoleName.SENIOR_MANAGEMENT,
+    RoleName.QUALITY_OFFICER,
+  )
+  @Post('inspection-photo')
+  @ApiOperation({
+    summary: 'Upload one inspection photo; returns its key and public URL',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES } }),
+  )
+  async uploadInspectionPhoto(
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [new MaxFileSizeValidator({ maxSize: MAX_UPLOAD_BYTES })],
+      }),
+    )
+    file: Express.Multer.File,
+  ) {
+    return this.storage.save(file, 'inspections');
+  }
 }
 
 @Global()

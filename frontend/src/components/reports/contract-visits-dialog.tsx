@@ -26,6 +26,7 @@ export function ContractVisitsDialog({
   onClose: () => void;
 }) {
   const t = useTranslations("reports.contractVisits");
+  const statusT = useTranslations("status");
   const locale = useLocale();
 
   const { data, isLoading, error } = useQuery({
@@ -49,6 +50,25 @@ export function ContractVisitsDialog({
       isLoading={isLoading}
       error={error}
       onClose={onClose}
+      pdfFilename={`contract-visits-${contract.reference}`}
+      pdf={data ? {
+        title: t("title"),
+        subtitle: `${contract.reference} · ${contract.customer.name}`,
+        summary: [
+          { label: t("scheduled"), value: String(data.totals.scheduled) },
+          { label: t("completed"), value: String(data.totals.completed) },
+          { label: t("missed"), value: String(data.totals.missed) },
+          { label: t("rate"), value: data.totals.completionRate == null ? t("noRate") : `${data.totals.completionRate}%` },
+        ],
+        columns: [
+          { key: "reference", label: t("visitsLabel") },
+          { key: "date", label: t("scheduled") },
+          { key: "status", label: t("rate") },
+          { key: "service", label: t("completed") },
+          { key: "technician", label: t("missed") },
+        ],
+        rows: data.visits.map((row) => ({ reference: row.reference, date: date(row.scheduledAt), status: statusT(row.status), service: row.service, technician: row.technician })),
+      } : undefined}
     >
       {data && (
         <>

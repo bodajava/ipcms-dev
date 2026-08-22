@@ -44,6 +44,8 @@ model User {
   passwordHash    String
   role            Role           @relation(fields: [roleId], references: [id])
   roleId          String
+  branch          Branch?        @relation(fields: [branchId], references: [id])
+  branchId        String?
   isActive        Boolean        @default(true)
   refreshTokens   RefreshToken[]
   auditLogs       AuditLog[]
@@ -51,30 +53,62 @@ model User {
 
   // Operational back-relations. Named relations are required because several
   // of these point at the same model from different fields.
-  teamMemberships    TeamMember[]
-  inspections        Inspection[]    @relation("InspectionInspector")
-  quotesCreated      Quote[]         @relation("QuoteCreatedBy")
-  visitsAssigned     Visit[]         @relation("VisitTechnician")
-  workOrdersReviewed WorkOrder[]     @relation("WorkOrderReviewer")
-  stockMovements     StockMovement[] @relation("StockMovementBy")
-  assetsAssigned     Asset[]         @relation("AssetAssignee")
-  complaintsAssigned Complaint[]     @relation("ComplaintAssignee")
-  paymentsRecorded   Payment[]       @relation("PaymentRecordedBy")
-  checklistAnswers   WorkOrderChecklistAnswer[] @relation("ChecklistAnswerer")
-  incidentsReported  SafetyIncident[] @relation("IncidentReporter")
-  incidentsInvolving SafetyIncident[] @relation("IncidentInvolved")
-  expensesRecorded   Expense[]        @relation("ExpenseRecorder")
-  stockHeld          StockMovement[]  @relation("StockCustody")
-  credentials        StaffCredential[] @relation("StaffCredentials")
-  attendance         Attendance[]      @relation("StaffAttendance")
-  attendanceRecorded Attendance[]      @relation("AttendanceRecorder")
+  teamMemberships        TeamMember[]
+  inspections            Inspection[]               @relation("InspectionInspector")
+  quotesCreated          Quote[]                    @relation("QuoteCreatedBy")
+  visitsAssigned         Visit[]                    @relation("VisitTechnician")
+  workOrdersReviewed     WorkOrder[]                @relation("WorkOrderReviewer")
+  stockMovements         StockMovement[]            @relation("StockMovementBy")
+  assetsAssigned         Asset[]                    @relation("AssetAssignee")
+  complaintsAssigned     Complaint[]                @relation("ComplaintAssignee")
+  paymentsRecorded       Payment[]                  @relation("PaymentRecordedBy")
+  checklistAnswers       WorkOrderChecklistAnswer[] @relation("ChecklistAnswerer")
+  incidentsReported      SafetyIncident[]           @relation("IncidentReporter")
+  incidentsInvolving     SafetyIncident[]           @relation("IncidentInvolved")
+  expensesRecorded       Expense[]                  @relation("ExpenseRecorder")
+  stockHeld              StockMovement[]            @relation("StockCustody")
+  credentials            StaffCredential[]          @relation("StaffCredentials")
+  attendance             Attendance[]               @relation("StaffAttendance")
+  attendanceRecorded     Attendance[]               @relation("AttendanceRecorder")
+  purchaseOrdersCreated  PurchaseOrder[]            @relation("PurchaseCreatedBy")
+  purchaseOrdersApproved PurchaseOrder[]            @relation("PurchaseApprovedBy")
+  purchaseReceipts       PurchaseReceipt[]          @relation("PurchaseReceivedBy")
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
   // Labour cost per hour for field staff. Null for anyone whose time is not
   // charged to a job.
   hourlyRate Decimal? @db.Decimal(10, 2)
 
+  @@index([branchId])
+}
+
+// Operating branches own people, teams, stock locations, assets and serviced
+// sites. Relations are optional so an existing single-branch installation can
+// upgrade without silently assigning records to an invented branch.
+model Branch {
+  id       String  @id @default(uuid())
+  code     String  @unique
+  nameAr   String
+  nameEn   String
+  city     String?
+  address  String?
+  phone    String?
+  email    String?
+  isActive Boolean @default(true)
+
+  users          User[]
+  teams          Team[]
+  warehouses     Warehouse[]
+  assets         Asset[]
+  sites          Site[]
+  purchaseOrders PurchaseOrder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([nameAr])
+  @@index([nameEn])
 }
 
 // Refresh tokens are stored hashed (never the raw token) and rotated on
@@ -178,20 +212,22 @@ model CustomerContact {
 }
 
 model Site {
-  id          String   @id @default(uuid())
-  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  customerId  String
-  name        String
-  address     String
-  city        String
-  areaSqm     Decimal? @db.Decimal(10, 2)
+  id            String        @id @default(uuid())
+  customer      Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerId    String
+  branch        Branch?       @relation(fields: [branchId], references: [id])
+  branchId      String?
+  name          String
+  address       String
+  city          String
+  areaSqm       Decimal?      @db.Decimal(10, 2)
   // §4 "نوع المنشأة وطبيعة النشاط" — an attribute of the premises, not of the
   // customer, since one customer can hold sites of different kinds.
   facilityType  FacilityType?
   activityNotes String?
-  accessNotes String?
-  riskNotes   String?
-  isActive    Boolean  @default(true)
+  accessNotes   String?
+  riskNotes     String?
+  isActive      Boolean       @default(true)
 
   areas       SiteArea[]
   inspections Inspection[]
@@ -205,6 +241,7 @@ model Site {
   updatedAt DateTime @updatedAt
 
   @@index([customerId])
+  @@index([branchId])
 }
 
 // Buildings / floors / zones / rooms, kept as one self-referencing tree
@@ -245,12 +282,11 @@ model PestType {
   nameAr   String
   category String?
 
-  findings InspectionFinding[]
-
-  @@index([nameEn])
-  planItems TreatmentPlanItem[]
+  findings          InspectionFinding[]
+  planItems         TreatmentPlanItem[]
   visitObservations VisitObservation[]
 
+  @@index([nameEn])
 }
 
 enum SeverityLevel {
@@ -304,15 +340,14 @@ model Inspection {
   findings InspectionFinding[]
   quotes   Quote[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  treatmentPlan TreatmentPlan?
 
   @@index([customerId])
   @@index([siteId])
   @@index([status])
   @@index([scheduledAt])
-  treatmentPlan TreatmentPlan?
-
 }
 
 model InspectionFinding {
@@ -488,9 +523,13 @@ model Team {
   id       String  @id @default(uuid())
   name     String  @unique
   isActive Boolean @default(true)
+  branch   Branch? @relation(fields: [branchId], references: [id])
+  branchId String?
 
   members TeamMember[]
   visits  Visit[]
+
+  @@index([branchId])
 }
 
 model TeamMember {
@@ -530,17 +569,17 @@ enum VisitStatus {
 }
 
 model Visit {
-  id            String       @id @default(uuid())
-  reference     String       @unique
-  contract      Contract?    @relation(fields: [contractId], references: [id])
+  id            String        @id @default(uuid())
+  reference     String        @unique
+  contract      Contract?     @relation(fields: [contractId], references: [id])
   contractId    String?
-  site          Site         @relation(fields: [siteId], references: [id])
+  site          Site          @relation(fields: [siteId], references: [id])
   siteId        String
-  serviceType   ServiceType? @relation(fields: [serviceTypeId], references: [id])
+  serviceType   ServiceType?  @relation(fields: [serviceTypeId], references: [id])
   serviceTypeId String?
-  team          Team?        @relation(fields: [teamId], references: [id])
+  team          Team?         @relation(fields: [teamId], references: [id])
   teamId        String?
-  technician    User?        @relation("VisitTechnician", fields: [technicianId], references: [id])
+  technician    User?         @relation("VisitTechnician", fields: [technicianId], references: [id])
   technicianId  String?
   kind          VisitKind     @default(ROUTINE)
   priority      VisitPriority @default(NORMAL)
@@ -564,15 +603,14 @@ model Visit {
   project   Project?   @relation(fields: [projectId], references: [id])
   projectId String?
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  invoiceLines InvoiceLine[]
 
   @@index([siteId])
   @@index([status])
   @@index([scheduledAt])
   @@index([technicianId])
-  invoiceLines InvoiceLine[]
-
 }
 
 enum WorkOrderStatus {
@@ -606,15 +644,14 @@ model WorkOrder {
   reviewedAt   DateTime?
   reviewNotes  String?
 
-  materials       WorkOrderMaterial[]
+  materials        WorkOrderMaterial[]
   checklistAnswers WorkOrderChecklistAnswer[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([status])
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
   observations VisitObservation[]
 
+  @@index([status])
 }
 
 model WorkOrderMaterial {
@@ -677,7 +714,8 @@ model Product {
   unitCost           Decimal?      @db.Decimal(12, 4)
   isActive           Boolean       @default(true)
 
-  batches ProductBatch[]
+  batches            ProductBatch[]
+  purchaseOrderLines PurchaseOrderLine[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -698,20 +736,20 @@ model ProductBatch {
   warehouseId String
   quantity    Decimal   @default(0) @db.Decimal(10, 3)
 
-  movements          StockMovement[]
-  workOrderMaterials WorkOrderMaterial[]
+  movements            StockMovement[]
+  workOrderMaterials   WorkOrderMaterial[]
+  purchaseReceiptLines PurchaseReceiptLine[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  // What this batch actually cost, which is not always the standard cost —
+  // purchase prices move. Job costing uses this and falls back to the
+  // product's standard cost.
+  unitCost  Decimal? @db.Decimal(12, 4)
 
   @@unique([productId, batchNo, warehouseId])
   @@index([expiryDate])
   @@index([warehouseId])
-  // What this batch actually cost, which is not always the standard cost —
-  // purchase prices move. Job costing uses this and falls back to the
-  // product's standard cost.
-  unitCost Decimal? @db.Decimal(12, 4)
-
 }
 
 enum WarehouseKind {
@@ -727,9 +765,14 @@ model Warehouse {
   name     String
   kind     WarehouseKind @default(MAIN)
   isActive Boolean       @default(true)
+  branch   Branch?       @relation(fields: [branchId], references: [id])
+  branchId String?
 
-  batches   ProductBatch[]
-  movements StockMovement[]
+  batches        ProductBatch[]
+  movements      StockMovement[]
+  purchaseOrders PurchaseOrder[]
+
+  @@index([branchId])
 }
 
 // §11 lists the movement types the company actually performs; each row is an
@@ -757,24 +800,148 @@ model StockMovement {
   reference   String?
   notes       String?
 
-  performedBy   User?    @relation("StockMovementBy", fields: [performedById], references: [id])
+  performedBy   User?   @relation("StockMovementBy", fields: [performedById], references: [id])
   performedById String?
 
   // §11 "عهدة سيارة أو فني": who took the stock, as distinct from who keyed
   // the movement in. A running holding is derived from these rather than
   // stored, so the ledger stays the single source of truth — there is no
   // second balance to drift out of step with it.
-  issuedTo     User?   @relation("StockCustody", fields: [issuedToId], references: [id])
-  issuedToId   String?
-  issuedToAsset Asset? @relation("StockCustodyAsset", fields: [issuedToAssetId], references: [id])
+  issuedTo        User?   @relation("StockCustody", fields: [issuedToId], references: [id])
+  issuedToId      String?
+  issuedToAsset   Asset?  @relation("StockCustodyAsset", fields: [issuedToAssetId], references: [id])
   issuedToAssetId String?
 
-  createdAt     DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@index([batchId])
   @@index([warehouseId])
   @@index([createdAt])
   @@index([issuedToId])
+}
+
+// ---------------------------------------------------------------------------
+// Procurement (manual §2/§11: supplier → order → approval → stock receipt)
+// ---------------------------------------------------------------------------
+
+enum PurchaseOrderStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PARTIALLY_RECEIVED
+  RECEIVED
+  CANCELLED
+}
+
+model Supplier {
+  id          String  @id @default(uuid())
+  code        String  @unique
+  name        String
+  taxNumber   String?
+  contactName String?
+  phone       String?
+  email       String?
+  address     String?
+  notes       String?
+  isActive    Boolean @default(true)
+
+  purchaseOrders PurchaseOrder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([name])
+}
+
+model PurchaseOrder {
+  id          String              @id @default(uuid())
+  reference   String              @unique
+  supplier    Supplier            @relation(fields: [supplierId], references: [id])
+  supplierId  String
+  warehouse   Warehouse           @relation(fields: [warehouseId], references: [id])
+  warehouseId String
+  branch      Branch?             @relation(fields: [branchId], references: [id])
+  branchId    String?
+  status      PurchaseOrderStatus @default(DRAFT)
+  orderedAt   DateTime            @default(now())
+  expectedAt  DateTime?
+  notes       String?
+  subtotal    Decimal             @default(0) @db.Decimal(12, 2)
+  taxRate     Decimal             @default(0) @db.Decimal(5, 2)
+  taxTotal    Decimal             @default(0) @db.Decimal(12, 2)
+  total       Decimal             @default(0) @db.Decimal(12, 2)
+
+  submittedAt    DateTime?
+  approvedAt     DateTime?
+  rejectedAt     DateTime?
+  rejectedReason String?
+
+  createdBy    User?   @relation("PurchaseCreatedBy", fields: [createdById], references: [id])
+  createdById  String?
+  approvedBy   User?   @relation("PurchaseApprovedBy", fields: [approvedById], references: [id])
+  approvedById String?
+
+  lines    PurchaseOrderLine[]
+  receipts PurchaseReceipt[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([supplierId])
+  @@index([warehouseId])
+  @@index([branchId])
+  @@index([status])
+  @@index([orderedAt])
+}
+
+model PurchaseOrderLine {
+  id               String        @id @default(uuid())
+  purchaseOrder    PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  purchaseOrderId  String
+  product          Product       @relation(fields: [productId], references: [id])
+  productId        String
+  description      String?
+  quantity         Decimal       @db.Decimal(10, 3)
+  receivedQuantity Decimal       @default(0) @db.Decimal(10, 3)
+  unitCost         Decimal       @db.Decimal(12, 4)
+  lineTotal        Decimal       @db.Decimal(12, 2)
+
+  receiptLines PurchaseReceiptLine[]
+
+  @@index([purchaseOrderId])
+  @@index([productId])
+}
+
+model PurchaseReceipt {
+  id              String                @id @default(uuid())
+  reference       String                @unique
+  purchaseOrder   PurchaseOrder         @relation(fields: [purchaseOrderId], references: [id])
+  purchaseOrderId String
+  receivedAt      DateTime              @default(now())
+  notes           String?
+  receivedBy      User?                 @relation("PurchaseReceivedBy", fields: [receivedById], references: [id])
+  receivedById    String?
+  lines           PurchaseReceiptLine[]
+  createdAt       DateTime              @default(now())
+
+  @@index([purchaseOrderId])
+  @@index([receivedAt])
+}
+
+model PurchaseReceiptLine {
+  id                  String            @id @default(uuid())
+  receipt             PurchaseReceipt   @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  receiptId           String
+  purchaseOrderLine   PurchaseOrderLine @relation(fields: [purchaseOrderLineId], references: [id])
+  purchaseOrderLineId String
+  batch               ProductBatch      @relation(fields: [batchId], references: [id])
+  batchId             String
+  quantity            Decimal           @db.Decimal(10, 3)
+
+  @@index([receiptId])
+  @@index([purchaseOrderLineId])
+  @@index([batchId])
 }
 
 // ---------------------------------------------------------------------------
@@ -814,15 +981,17 @@ model Asset {
   lastServiceAt DateTime?
   nextServiceAt DateTime?
   notes         String?
+  branch        Branch?     @relation(fields: [branchId], references: [id])
+  branchId      String?
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  stockHeld StockMovement[] @relation("StockCustodyAsset")
+  expenses  Expense[]
 
   @@index([status])
   @@index([nextServiceAt])
-  stockHeld StockMovement[] @relation("StockCustodyAsset")
-  expenses Expense[]
-
+  @@index([branchId])
 }
 
 // ---------------------------------------------------------------------------
@@ -857,13 +1026,12 @@ model Complaint {
   assignedToId     String?
   resolvedAt       DateTime?
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  retreatments Visit[]  @relation("ComplaintRetreatment")
 
   @@index([customerId])
   @@index([status])
-  retreatments Visit[] @relation("ComplaintRetreatment")
-
 }
 
 // ---------------------------------------------------------------------------
@@ -889,8 +1057,8 @@ model Invoice {
   // §16 allows an invoice to hang off a contract, a project, or specific
   // visits. A project is billed as one job; the visits are named on the
   // lines, since that is where "the call on 12 August" belongs.
-  project   Project? @relation(fields: [projectId], references: [id])
-  projectId String?
+  project    Project?      @relation(fields: [projectId], references: [id])
+  projectId  String?
   status     InvoiceStatus @default(DRAFT)
   issueDate  DateTime      @default(now())
   dueDate    DateTime
@@ -920,12 +1088,11 @@ model InvoiceLine {
   quantity    Decimal @default(1) @db.Decimal(10, 2)
   unitPrice   Decimal @db.Decimal(12, 2)
   lineTotal   Decimal @db.Decimal(12, 2)
+  // The visit this line is charging for, when the line is for one.
+  visit       Visit?  @relation(fields: [visitId], references: [id])
+  visitId     String?
 
   @@index([invoiceId])
-  // The visit this line is charging for, when the line is for one.
-  visit   Visit?  @relation(fields: [visitId], references: [id])
-  visitId String?
-
 }
 
 enum PaymentMethod {
@@ -986,14 +1153,13 @@ model Project {
   contracts Contract[]
   visits    Visit[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  invoices  Invoice[]
+  expenses  Expense[]
 
   @@index([customerId])
   @@index([status])
-  invoices Invoice[]
-  expenses Expense[]
-
 }
 
 // ---------------------------------------------------------------------------
@@ -1097,9 +1263,9 @@ model SafetyIncident {
 
   // Who was involved, and who is looking into it. Both optional: an
   // observation may name nobody.
-  involves     User?  @relation("IncidentInvolved", fields: [involvesId], references: [id])
+  involves     User?   @relation("IncidentInvolved", fields: [involvesId], references: [id])
   involvesId   String?
-  reportedBy   User   @relation("IncidentReporter", fields: [reportedById], references: [id])
+  reportedBy   User    @relation("IncidentReporter", fields: [reportedById], references: [id])
   reportedById String
 
   // §14 makes the same demand of complaints: closing without a cause and an
@@ -1143,9 +1309,9 @@ model StaffCredential {
   // the two must not be conflated when deciding who can work.
   expiresOn DateTime?
 
-  reference     String?
-  documentUrl   String?
-  notes         String?
+  reference   String?
+  documentUrl String?
+  notes       String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1185,7 +1351,7 @@ model TreatmentPlan {
   inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
   inspectionId String     @unique
 
-  summary String?
+  summary  String?
   // Set when the customer accepts the plan, so an agreed plan can be told
   // apart from a proposed one.
   agreedAt DateTime?
@@ -1272,9 +1438,9 @@ model VisitObservation {
   workOrder   WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
   workOrderId String
 
-  pestType   PestType      @relation(fields: [pestTypeId], references: [id])
-  pestTypeId String
-  severity   SeverityLevel
+  pestType     PestType      @relation(fields: [pestTypeId], references: [id])
+  pestTypeId   String
+  severity     SeverityLevel
   // Where on the site, in the technician's words.
   locationNote String?
   notes        String?
@@ -1308,13 +1474,13 @@ enum ExpenseCategory {
 // it plainly belongs to one — fuel for a van, a part for a sprayer — without
 // that becoming an allocation rule.
 model Expense {
-  id       String          @id @default(uuid())
-  category ExpenseCategory
-  amount   Decimal         @db.Decimal(12, 2)
-  incurredOn DateTime
+  id          String          @id @default(uuid())
+  category    ExpenseCategory
+  amount      Decimal         @db.Decimal(12, 2)
+  incurredOn  DateTime
   description String
 
-  asset     Asset?  @relation(fields: [assetId], references: [id])
+  asset     Asset?   @relation(fields: [assetId], references: [id])
   assetId   String?
   project   Project? @relation(fields: [projectId], references: [id])
   projectId String?

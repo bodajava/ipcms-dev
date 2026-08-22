@@ -145,6 +145,7 @@ describe('InventoryService — oversell guard', () => {
         batchId: 'batch-1',
         kind: StockMovementKind.ISSUE,
         quantity: 0.3,
+        notes: 'Issued for service',
       },
       user,
     );

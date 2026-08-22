@@ -7,12 +7,21 @@ import { getProjects, type ProjectRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
-import { NewProjectDialog } from "@/components/forms/project-dialogs";
+import { ManageProjectDialog, NewProjectDialog } from "@/components/forms/project-dialogs";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
+import { ScopedProfitabilityDialog } from "@/components/reports/scoped-profitability-dialog";
 
 export default function ProjectsPage() {
   const t = useTranslations("projects");
   const locale = useLocale();
   const [page, setPage] = useState(1);
+  const [managing, setManaging] = useState<ProjectRow | null>(null);
+  const [profitability, setProfitability] = useState<ProjectRow | null>(null);
+  const { user } = useAuth();
+  const mayManage = can(user?.role, "manageProjects");
+  const maySeeProfitability = can(user?.role, "seeProfitability");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["projects", page],
@@ -55,6 +64,11 @@ export default function ProjectsPage() {
       align: "end",
       className: "tabular-nums text-muted-foreground whitespace-nowrap",
     },
+    ...(mayManage || maySeeProfitability ? [{
+      header: t("columns.action"),
+      align: "end" as const,
+      cell: (row: ProjectRow) => <div className="flex flex-wrap justify-end gap-2">{maySeeProfitability ? <Button size="sm" variant="outline" onClick={() => setProfitability(row)}>{t("profitabilityAction")}</Button> : null}{mayManage ? <Button size="sm" variant="outline" onClick={() => setManaging(row)}>{t("manageAction")}</Button> : null}</div>,
+    }] : []),
   ];
 
   return (
@@ -72,6 +86,8 @@ export default function ProjectsPage() {
         totalPages={data?.totalPages ?? 1}
         onPageChange={setPage}
       />
+      {managing ? <ManageProjectDialog project={managing} onClose={() => setManaging(null)} /> : null}
+      {profitability ? <ScopedProfitabilityDialog scope="project" subject={{ id: profitability.id, reference: profitability.reference, name: profitability.name }} onClose={() => setProfitability(null)} /> : null}
     </DashboardShell>
   );
 }

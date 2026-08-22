@@ -147,7 +147,7 @@ export class AuthController {
   async me(@CurrentUser() user: JwtPayload) {
     const record = await this.prisma.user.findUnique({
       where: { id: user.sub },
-      include: { role: true },
+      include: { role: true, branch: true },
     });
     if (!record) return null;
     return {
@@ -155,6 +155,7 @@ export class AuthController {
       email: record.email,
       fullName: record.fullName,
       role: record.role.name,
+      branch: record.branch,
     };
   }
 
@@ -166,7 +167,7 @@ export class AuthController {
   })
   async listUsers() {
     const users = await this.prisma.user.findMany({
-      include: { role: true },
+      include: { role: true, branch: true },
       orderBy: { createdAt: 'asc' },
     });
     return users.map((u) => ({
@@ -175,6 +176,7 @@ export class AuthController {
       fullName: u.fullName,
       role: u.role.name,
       isActive: u.isActive,
+      branch: u.branch,
     }));
   }
 

@@ -90,7 +90,7 @@ export function ChecklistDialog({
       }
       onClose();
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   // An item not yet touched defaults to PASS, which is what the submit

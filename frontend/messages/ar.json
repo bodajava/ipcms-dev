@@ -4,6 +4,8 @@
     "tagline": "منصة التشغيل"
   },
   "nav": {
+    "menu": "التنقل الرئيسي",
+    "openMenu": "فتح قائمة التنقل",
     "dashboard": "لوحة التحكم",
     "customers": "العملاء",
     "sites": "المواقع",
@@ -22,7 +24,9 @@
     "teams": "الفرق",
     "quality": "الجودة والسلامة",
     "staff": "الموظفون",
-    "expenses": "المصروفات"
+    "expenses": "المصروفات",
+    "branches": "الفروع",
+    "purchases": "المشتريات"
   },
   "theme": {
     "light": "فاتح",
@@ -250,6 +254,28 @@
     "title": "العملاء",
     "subtitle": "ملفات العملاء وجهات الاتصال والمواقع التابعة.",
     "searchPlaceholder": "ابحث بالاسم أو الكود…",
+    "openAction": "فتح الملف",
+    "file": {
+      "title": "ملف العميل",
+      "details": "بيانات العميل",
+      "name": "اسم العميل",
+      "type": "النوع",
+      "taxNumber": "الرقم الضريبي",
+      "notes": "ملاحظات",
+      "saveDetails": "حفظ البيانات",
+      "contacts": "جهات الاتصال",
+      "primary": "أساسية",
+      "noContacts": "لم تتم إضافة جهات اتصال.",
+      "addContact": "إضافة جهة اتصال",
+      "editContact": "تعديل جهة الاتصال",
+      "removeContact": "حذف جهة الاتصال",
+      "contactName": "الاسم",
+      "contactRole": "الصفة الوظيفية",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "makePrimary": "جهة الاتصال الأساسية",
+      "updateContact": "حفظ جهة الاتصال"
+    },
     "columns": {
       "code": "الكود",
       "name": "الاسم",
@@ -285,6 +311,7 @@
     "profitabilityAction": "الهامش",
     "profitability": {
       "title": "الإيراد وتكلفة الخدمة",
+      "error": "تعذّر تحميل بيانات الربحية.",
       "revenue": "الإيراد (ج.م)",
       "cost": "تكلفة الخدمة (ج.م)",
       "contribution": "هامش المساهمة (ج.م)",
@@ -302,29 +329,77 @@
     "columns": {
       "name": "الموقع",
       "customer": "العميل",
+      "branch": "الفرع",
       "city": "المدينة",
       "address": "العنوان",
       "area": "المساحة (م²)",
       "areas": "المناطق",
-      "visits": "الزيارات"
+      "visits": "الزيارات",
+      "action": "إجراء"
+    },
+    "manageAreas": "إدارة المناطق",
+    "viewHistory": "عرض التاريخ",
+    "areas": {
+      "title": "هيكل الموقع",
+      "empty": "لم تتم إضافة مبانٍ أو أدوار أو مناطق أو غرف بعد.",
+      "addTitle": "إضافة منطقة",
+      "editTitle": "تعديل المنطقة",
+      "name": "الاسم",
+      "kind": "النوع",
+      "parent": "داخل",
+      "noParent": "مستوى رئيسي",
+      "areaSqm": "المساحة (م²)",
+      "sqm": "م²",
+      "inside": "داخل {parent}",
+      "add": "إضافة المنطقة",
+      "update": "حفظ التعديل",
+      "edit": "تعديل المنطقة",
+      "remove": "حذف المنطقة",
+      "error": "تعذّر حفظ المنطقة. يجب نقل المناطق الفرعية ونتائج المعاينات قبل حذف منطقة مستخدمة.",
+      "kinds": {
+        "BUILDING": "مبنى",
+        "FLOOR": "دور",
+        "ZONE": "منطقة",
+        "ROOM": "غرفة"
+      }
     },
     "form": {
       "trigger": "موقع جديد",
       "title": "موقع جديد",
       "fields": {
         "customer": "العميل",
+        "branch": "الفرع",
         "name": "اسم الموقع",
         "address": "العنوان",
         "city": "المدينة",
         "areaSqm": "المساحة (م²)",
-        "accessNotes": "ملاحظات الدخول"
+        "facilityType": "نوع المنشأة",
+        "activityNotes": "طبيعة النشاط",
+        "accessNotes": "ملاحظات الدخول",
+        "riskNotes": "المخاطر المعروفة"
       },
       "placeholders": {
         "customer": "اختر عميلاً",
+        "branch": "اختر الفرع (اختياري)",
         "name": "مثال: مصنع 2 — الثلاجة",
         "address": "الشارع والحي",
         "city": "مثال: القاهرة",
-        "accessNotes": "أكواد البوابة، مواعيد العمل، الشخص المسؤول"
+        "facilityType": "اختر نوع المنشأة",
+        "activityNotes": "تداول أغذية أو تخزين أو إنتاج أو نشاط آخر",
+        "accessNotes": "أكواد البوابة، مواعيد العمل، الشخص المسؤول",
+        "riskNotes": "المناطق الحساسة أو المخاطر أو القيود"
+      },
+      "facilityTypes": {
+        "RESTAURANT": "مطعم",
+        "FOOD_PRODUCTION": "إنتاج غذائي",
+        "WAREHOUSE": "مخزن",
+        "RETAIL": "متجر بيع بالتجزئة",
+        "OFFICE": "مكتب",
+        "HOTEL": "فندق",
+        "HOSPITAL": "مستشفى",
+        "SCHOOL": "مدرسة",
+        "RESIDENTIAL_BUILDING": "مبنى سكني",
+        "OTHER": "أخرى"
       },
       "validation": {
         "customer": "اختر عميلاً.",
@@ -383,6 +458,7 @@
       "evidence": "الدليل المرصود",
       "addFinding": "إضافة رصد",
       "removeFinding": "حذف الرصد",
+      "findingPhoto": "صورة هذا الرصد",
       "overallSeverity": "التقييم العام للخطورة",
       "recommendations": "التوصيات",
       "recommendationsHint": "ما ينبغي على العميل تغييره",
@@ -400,6 +476,11 @@
       "entryPointsHint": "كيف تدخل الآفة إلى المكان",
       "hygiene": "النظافة والتخزين والصرف",
       "hygieneHint": "الظروف التي تسمح باستمرار المشكلة"
+      ,"previousTreatment": "المعالجة السابقة ونتيجتها",
+      "previousTreatmentHint": "ما الذي طُبق سابقًا ومتى وهل نجح",
+      "sitePhotos": "صور عامة للموقع",
+      "notes": "ملاحظات إضافية",
+      "notesHint": "أي معلومات أخرى مرتبطة بالمعاينة"
     },
     "planAction": "الخطة",
     "plan": {
@@ -448,20 +529,91 @@
       "visits": "الزيارات",
       "action": "إجراء"
     },
-    "visitsReportAction": "الزيارات"
+    "visitsReportAction": "الزيارات",
+    "manageAction": "إدارة",
+    "profitabilityAction": "الربحية",
+    "manage": {
+      "title": "إدارة العقد",
+      "scheduleTitle": "إنشاء برنامج الزيارات",
+      "technician": "الفني الافتراضي",
+      "team": "الفريق الافتراضي",
+      "assignLater": "يُحدد لاحقًا",
+      "generate": "إنشاء الزيارات الناقصة",
+      "created": "{count, plural, =0 {جدول الزيارات مكتمل بالفعل} one {تم إنشاء زيارة واحدة} two {تم إنشاء زيارتين} few {تم إنشاء # زيارات} other {تم إنشاء # زيارة}}",
+      "renewTitle": "التجديد",
+      "renewAction": "إعداد التجديد",
+      "startDate": "تاريخ البداية الجديد",
+      "endDate": "تاريخ النهاية الجديد",
+      "frequency": "التكرار",
+      "visitsPerPeriod": "عدد الزيارات في الفترة",
+      "confirmRenewal": "إنشاء العقد المجدد",
+      "statusTitle": "حالة العقد",
+      "updateStatus": "تحديث الحالة"
+    }
   },
   "schedule": {
     "title": "الجدولة",
     "subtitle": "الزيارات المخططة والمنفذة.",
+    "manageAction": "إدارة",
+    "priorities": {
+      "LOW": "منخفضة",
+      "NORMAL": "عادية",
+      "HIGH": "عالية",
+      "URGENT": "عاجلة"
+    },
     "columns": {
       "reference": "المرجع",
       "customer": "العميل",
       "site": "الموقع",
       "service": "الخدمة",
       "kind": "النوع",
+      "priority": "الأولوية",
       "technician": "الفني",
       "status": "الحالة",
-      "scheduled": "الموعد"
+      "scheduled": "الموعد",
+      "action": "إجراء"
+    },
+    "form": {
+      "trigger": "زيارة جديدة",
+      "title": "جدولة زيارة",
+      "description": "أنشئ زيارة دورية أو طارئة أو متابعة أو معاينة وحدد المسؤول الآن أو لاحقًا.",
+      "site": "الموقع",
+      "chooseSite": "اختر الموقع",
+      "scheduledAt": "التاريخ والوقت",
+      "kind": "نوع الزيارة",
+      "priority": "الأولوية",
+      "service": "الخدمة",
+      "technician": "الفني",
+      "team": "الفريق",
+      "notes": "نطاق العمل والملاحظات",
+      "optional": "اختياري",
+      "assignLater": "يُحدد لاحقًا",
+      "kinds": {
+        "INSPECTION": "معاينة",
+        "ROUTINE": "دورية",
+        "EMERGENCY": "طارئة",
+        "RE_TREATMENT": "إعادة معالجة",
+        "FOLLOW_UP": "متابعة"
+      },
+      "priorities": {
+        "LOW": "منخفضة",
+        "NORMAL": "عادية",
+        "HIGH": "عالية",
+        "URGENT": "عاجلة"
+      }
+    },
+    "manage": {
+      "title": "الإسناد وإعادة الجدولة",
+      "scheduledAt": "التاريخ والوقت",
+      "technician": "الفني",
+      "team": "الفريق",
+      "status": "الحالة",
+      "unassigned": "غير مسندة",
+      "statuses": {
+        "SCHEDULED": "مجدولة",
+        "MISSED": "فات موعدها",
+        "CANCELLED": "ملغاة"
+      }
     }
   },
   "workOrders": {
@@ -475,7 +627,28 @@
       "status": "الحالة",
       "materials": "الخامات",
       "completed": "تاريخ التنفيذ",
+      "review": "المراجعة",
       "action": "إجراء"
+    },
+    "reviewAction": "مراجعة",
+    "review": {
+      "title": "مراجعة الخدمة المنفذة",
+      "execution": "المعالجة المنفذة",
+      "notRecorded": "لم تُسجل تفاصيل المعالجة.",
+      "advice": "توصيات ما بعد الخدمة",
+      "materials": "الخامات المستخدمة",
+      "noMaterials": "لم تُسجل خامات مستخدمة.",
+      "observations": "الآفات المرصودة",
+      "noObservations": "لم تُرصد آفات.",
+      "photos": "{count, plural, one {صورة إثبات واحدة} two {صورتا إثبات} few {# صور إثبات} other {# صورة إثبات}}",
+      "signed": "تم الحصول على توقيع العميل",
+      "notSigned": "لم يُسجل توقيع العميل",
+      "evidencePhoto": "صورة إثبات الخدمة",
+      "notes": "ملاحظات المراجعة",
+      "notesHint": "سبب الرفض أو ملاحظات الاعتماد",
+      "loadError": "تعذّر تحميل تفاصيل أمر العمل.",
+      "reject": "رفض",
+      "approve": "اعتماد الخدمة"
     },
     "checklistAction": "قائمة الفحص",
     "checklist": {
@@ -510,7 +683,48 @@
       "registration": "رقم التسجيل",
       "onHand": "المتاح",
       "reorderLevel": "حد الطلب",
-      "batches": "التشغيلات"
+      "batches": "التشغيلات",
+      "action": "إجراء"
+    },
+    "productForm": {
+      "trigger": "منتج جديد",
+      "title": "تسجيل منتج أو خامة",
+      "editTrigger": "تعديل",
+      "editTitle": "تعديل المنتج",
+      "code": "الكود",
+      "kind": "نوع المنتج",
+      "nameEn": "الاسم بالإنجليزية",
+      "nameAr": "الاسم بالعربية",
+      "unit": "وحدة المخزون",
+      "activeIngredient": "المادة الفعالة",
+      "registrationNo": "رقم التسجيل",
+      "supplier": "المورد",
+      "packSize": "حجم العبوة",
+      "packDescription": "وصف العبوة",
+      "reorderLevel": "حد إعادة الطلب",
+      "unitCost": "تكلفة الوحدة القياسية",
+      "sdsUrl": "رابط مستند بيانات السلامة"
+    },
+    "warehouses": {
+      "trigger": "المخازن",
+      "title": "المخازن ونقاط التخزين المتنقلة",
+      "code": "الكود",
+      "name": "الاسم",
+      "kind": "النوع",
+      "branch": "الفرع",
+      "branchPlaceholder": "اختر الفرع (اختياري)",
+      "add": "إضافة مخزن",
+      "kinds": {
+        "MAIN": "مخزن رئيسي",
+        "BRANCH": "مخزن فرع",
+        "VEHICLE": "مخزن سيارة",
+        "TECHNICIAN": "عهدة فني"
+      }
+    },
+    "custody": {
+      "trigger": "العهد",
+      "title": "الخامات المسجلة كعهدة",
+      "empty": "لا توجد خامات مسجلة حاليًا كعهدة شخصية."
     },
     "receive": {
       "trigger": "استلام بضاعة",
@@ -606,6 +820,12 @@
       "action": "إجراء"
     },
     "resolveAction": "حل الشكوى",
+    "assignAction": "تعيين مسؤول",
+    "assign": {
+      "title": "تعيين مسؤول عن الشكوى",
+      "responsible": "المسؤول",
+      "choose": "اختر مشرفًا أو مسؤول جودة"
+    },
     "form": {
       "trigger": "شكوى جديدة",
       "title": "شكوى جديدة",
@@ -683,7 +903,9 @@
       "issueNow": "إصدار فوري",
       "fields": {
         "customer": "العميل",
-        "contract": "العقد",
+      "contract": "العقد",
+      "project": "المشروع",
+      "visit": "الزيارة",
         "lines": "البنود",
         "quantity": "الكمية",
         "unitPrice": "سعر الوحدة",
@@ -693,7 +915,9 @@
       },
       "placeholders": {
         "customer": "اختر عميلاً",
-        "contract": "اختياري",
+      "contract": "اختياري",
+      "project": "مشروع اختياري",
+      "visit": "زيارة اختيارية لهذا البند",
         "description": "الوصف"
       },
       "validation": {
@@ -747,6 +971,21 @@
     },
     "complete": {
       "title": "تسجيل العمل",
+      "observations": "الآفات المرصودة أثناء الزيارة",
+      "addObservation": "إضافة رصد",
+      "noObservations": "لم تُرصد آفات بعد.",
+      "pest": "الآفة",
+      "choosePest": "اختر الآفة",
+      "severity": "درجة الإصابة",
+      "severities": {
+        "LOW": "منخفضة",
+        "MEDIUM": "متوسطة",
+        "HIGH": "عالية",
+        "CRITICAL": "حرجة"
+      },
+      "observationLocation": "مكان الرصد",
+      "observationNotes": "ملاحظات الرصد",
+      "removeObservation": "حذف الرصد",
       "treatmentNotes": "ما تم تنفيذه",
       "treatmentPlaceholder": "المعالجة المطبقة، المناطق المغطاة، الملاحظات",
       "materials": "الخامات المستخدمة",
@@ -756,6 +995,7 @@
       "quantity": "الكمية",
       "available": "المتاح",
       "dosage": "الجرعة",
+      "dosagePlaceholder": "مثال: 25 مل/لتر",
       "removeMaterial": "حذف الخامة",
       "advice": "توصيات ما بعد الخدمة",
       "advicePlaceholder": "ما ينبغي على العميل فعله قبل الزيارة القادمة",
@@ -764,6 +1004,7 @@
       "submit": "إرسال للمراجعة",
       "submitting": "جارٍ الإرسال…",
       "errors": {
+        "observation": "اختر الآفة ودرجة الإصابة لكل رصد.",
         "quantity": "أدخل كمية أكبر من صفر لكل خامة.",
         "notEnough": "المتبقي من {product} هو {available} فقط.",
         "generic": "تعذّر الإرسال. حاول مرة أخرى."
@@ -786,6 +1027,17 @@
     "forbidden": "دورك الوظيفي لا يملك صلاحية عرض هذا التقرير.",
     "error": "تعذّر تحميل التقرير.",
     "empty": "لا توجد بيانات.",
+    "statusLabel": "الحالة",
+    "pdf": {
+      "download": "PDF رسمي",
+      "preparing": "جارٍ التجهيز…",
+      "error": "تعذّر إنشاء PDF",
+      "section": "القسم",
+      "item": "البند",
+      "details": "التفاصيل",
+      "result": "النتيجة",
+      "status": "الحالة"
+    },
     "revenue": {
       "title": "الإيرادات والتحصيل",
       "invoiced": "المفوتر (ج.م)",
@@ -843,8 +1095,17 @@
       "reorderAt": "حد الطلب",
       "batches": "التشغيلات"
     },
+    "materialConsumption": {
+      "title": "استهلاك المبيدات والخامات",
+      "empty": "لا توجد خامات مسجلة على أعمال مكتملة في هذه الفترة.",
+      "code": "الكود",
+      "product": "الصنف",
+      "quantity": "الكمية المستخدمة",
+      "workOrders": "أوامر الشغل"
+    },
     "document": {
       "loading": "جارٍ التحميل…",
+      "error": "تعذّر تحميل هذا المستند.",
       "close": "إغلاق"
     },
     "inspectionReport": {
@@ -857,6 +1118,8 @@
     },
     "serviceReport": {
       "title": "تقرير الخدمة",
+      "observations": "الآفات المرصودة",
+      "noObservations": "لم تُرصد آفات أثناء هذه الزيارة.",
       "carriedOut": "نفّذها {by} في {at}",
       "materials": "الخامات المستخدمة",
       "noMaterials": "لم تُسجَّل خامات.",
@@ -902,6 +1165,51 @@
       "fromEntries": "{count, plural, zero {لا قيود} one {قيد واحد} two {قيدان} few {# قيود} many {# قيدًا} other {# قيد}}",
       "beforeOverhead": "قبل المصاريف غير المباشرة",
       "byCategory": "حسب البند"
+    },
+    "siteHistory": {
+      "title": "تاريخ الموقع",
+      "inspections": "المعاينات",
+      "visits": "الزيارات",
+      "complaints": "الشكاوى",
+      "reference": "المرجع",
+      "date": "التاريخ",
+      "status": "الحالة",
+      "findings": "النتائج",
+      "service": "الخدمة",
+      "technician": "الفني",
+      "materials": "الخامات المستخدمة",
+      "subject": "الموضوع",
+      "rootCause": "السبب الجذري",
+      "noInspections": "لا توجد معاينات مسجّلة.",
+      "noVisits": "لا توجد زيارات مسجّلة.",
+      "noComplaints": "لا توجد شكاوى مسجّلة."
+    },
+    "complaintAnalysis": {
+      "title": "تحليل الشكاوى",
+      "empty": "لا توجد شكاوى في هذه الفترة.",
+      "total": "إجمالي الشكاوى",
+      "open": "المفتوحة",
+      "resolved": "المحلولة",
+      "averageDays": "متوسط مدة الحل",
+      "daysValue": "{days} يوم",
+      "rootCauses": "الأسباب الجذرية المتكررة",
+      "reference": "المرجع",
+      "customer": "العميل",
+      "subject": "الموضوع",
+      "severity": "الخطورة",
+      "status": "الحالة",
+      "rootCause": "السبب الجذري"
+    },
+    "retreatments": {
+      "title": "إعادة المعالجة وإعادة التنفيذ",
+      "empty": "لا توجد أعمال إعادة معالجة مسجّلة.",
+      "reference": "المرجع",
+      "customer": "العميل",
+      "site": "الموقع",
+      "status": "الحالة",
+      "reason": "السبب",
+      "cost": "التكلفة المباشرة (ج.م)",
+      "incompleteCost": "بعض تكاليف الخامات غير مسجّلة؛ الرقم المعروض هو الحد الأدنى."
     }
   },
   "quotes": {
@@ -997,19 +1305,33 @@
       "status": "الحالة",
       "contracts": "العقود",
       "visits": "الزيارات",
-      "starts": "البداية"
+      "starts": "البداية",
+      "action": "إجراء"
     },
+    "manageAction": "إدارة",
+    "profitabilityAction": "الربحية",
     "form": {
       "trigger": "مشروع جديد",
       "title": "مشروع جديد",
       "name": "اسم المشروع",
       "customer": "العميل",
       "customerPlaceholder": "اختر العميل",
+      "site": "الموقع",
+      "sitePlaceholder": "اختر الموقع",
+      "siteDisabled": "اختر العميل أولًا",
       "manager": "المسؤول",
       "managerPlaceholder": "اختر المسؤول",
       "startDate": "تاريخ البداية",
       "endDate": "تاريخ النهاية",
       "budget": "الميزانية (ج.م)"
+    },
+    "manage": {
+      "title": "إدارة المشروع",
+      "name": "اسم المشروع",
+      "status": "الحالة",
+      "manager": "المسؤول",
+      "managerPlaceholder": "اختر المسؤول",
+      "endDate": "تاريخ النهاية"
     }
   },
   "assets": {
@@ -1019,6 +1341,7 @@
       "code": "الكود",
       "name": "الأصل",
       "kind": "النوع",
+      "branch": "الفرع",
       "identifier": "المسلسل / اللوحة",
       "status": "الحالة",
       "holder": "في عهدة",
@@ -1035,6 +1358,8 @@
       "name": "الاسم",
       "kind": "النوع",
       "serialNumber": "الرقم المسلسل",
+      "branch": "الفرع",
+      "branchPlaceholder": "اختر الفرع (اختياري)",
       "plateNumber": "رقم اللوحة",
       "nextServiceAt": "موعد الصيانة القادمة",
       "kinds": {
@@ -1065,6 +1390,7 @@
     "title": "الفرق",
     "subtitle": "فرق العمل الميدانية وأعضاؤها.",
     "loading": "جارٍ تحميل الفرق…",
+    "error": "تعذّر تحميل الفرق.",
     "empty": "لا توجد فرق بعد.",
     "noMembers": "لا يوجد أعضاء في هذا الفريق بعد.",
     "visitCount": "{count, plural, =0 {لا زيارات} one {زيارة واحدة} two {زيارتان} few {# زيارات} many {# زيارة} other {# زيارة}}",
@@ -1083,7 +1409,9 @@
     "form": {
       "trigger": "فريق جديد",
       "title": "فريق جديد",
-      "name": "اسم الفريق"
+      "name": "اسم الفريق",
+      "branch": "الفرع",
+      "branchPlaceholder": "اختر الفرع (اختياري)"
     },
     "addMemberDialog": {
       "title": "إضافة عضو",
@@ -1122,7 +1450,24 @@
     "subtitle": "الحوادث والحوادث الوشيكة وقوائم فحص الخدمة.",
     "checklists": "قوائم فحص الخدمة",
     "critical": "حرج",
+    "templateForm": {
+      "trigger": "قائمة فحص جديدة",
+      "title": "إنشاء قائمة فحص خدمة",
+      "description": "أنشئ قائمة ثنائية اللغة تُستخدم في مراجعة المشرف والجودة.",
+      "code": "الكود",
+      "nameEn": "الاسم بالإنجليزية",
+      "nameAr": "الاسم بالعربية",
+      "items": "بنود قائمة الفحص",
+      "item": "البند {number}",
+      "promptEn": "التعليمات بالإنجليزية",
+      "promptAr": "التعليمات بالعربية",
+      "critical": "عدم المطابقة يمنع اعتماد الخدمة",
+      "remove": "حذف البند",
+      "addItem": "إضافة بند",
+      "required": "الكود والاسمان ونص البند باللغتين مطلوبة لكل بند."
+    },
     "closeAction": "إغلاق",
+    "investigateAction": "بدء التحقيق",
     "columns": {
       "reference": "المرجع",
       "kind": "النوع",
@@ -1186,6 +1531,7 @@
     "title": "الموظفون",
     "subtitle": "التدريب والشهادات والرخص.",
     "loading": "جارٍ تحميل الموظفين…",
+    "error": "تعذّر تحميل سجلات الموظفين.",
     "attention": "يحتاج مراجعة قبل الإسناد",
     "expired": "منتهية",
     "expiringSoon": "قاربت على الانتهاء",
@@ -1245,6 +1591,7 @@
       "subtitle": "مين يقدر يدخل، وبأي دور.",
       "loading": "جارٍ التحميل…",
       "you": "أنت",
+      "branchPlaceholder": "بدون فرع",
       "deactivate": "إيقاف",
       "activate": "تفعيل",
       "form": {
@@ -1254,12 +1601,159 @@
         "fullName": "الاسم بالكامل",
         "email": "البريد الإلكتروني",
         "role": "الدور",
+        "branch": "الفرع",
+        "branchPlaceholder": "اختر الفرع (اختياري)",
         "password": "كلمة المرور",
         "passwordHint": "8 أحرف على الأقل. يمكنه تغييرها بنفسه بعد الدخول.",
         "validation": {
           "password": "استخدم 8 أحرف على الأقل."
         }
       }
+    }
+  },
+  "branches": {
+    "title": "الفروع",
+    "subtitle": "إدارة مواقع التشغيل والموظفين والمخزون والأصول حسب الفرع.",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "activate": "تفعيل",
+    "deactivate": "إيقاف",
+    "columns": {
+      "code": "الكود",
+      "name": "الفرع",
+      "city": "المدينة",
+      "people": "الموظفون",
+      "sites": "المواقع",
+      "warehouses": "المخازن",
+      "assets": "الأصول",
+      "status": "الحالة",
+      "action": "الإجراء"
+    },
+    "form": {
+      "trigger": "إضافة فرع",
+      "editTrigger": "تعديل",
+      "title": "إضافة فرع",
+      "editTitle": "تعديل الفرع",
+      "description": "يمكن ربط الموظفين والفرق والمخازن والأصول والمواقع التي يخدمها النظام بهذا الفرع.",
+      "code": "كود الفرع",
+      "nameAr": "الاسم بالعربية",
+      "nameEn": "الاسم بالإنجليزية",
+      "city": "المدينة",
+      "address": "العنوان",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني"
+    }
+  },
+  "purchases": {
+    "title": "المشتريات",
+    "subtitle": "الموردون وأوامر الشراء والاعتمادات وأذون استلام البضاعة.",
+    "searchPlaceholder": "ابحث برقم الأمر أو اسم المورد…",
+    "allStatuses": "كل الحالات",
+    "columns": {
+      "reference": "أمر الشراء",
+      "supplier": "المورد",
+      "warehouse": "المخزن",
+      "branch": "الفرع",
+      "date": "تاريخ الأمر",
+      "status": "الحالة",
+      "total": "الإجمالي",
+      "action": "الإجراء"
+    },
+    "statuses": {
+      "DRAFT": "مسودة",
+      "PENDING_APPROVAL": "بانتظار الاعتماد",
+      "APPROVED": "معتمد",
+      "REJECTED": "مرفوض",
+      "PARTIALLY_RECEIVED": "مستلم جزئيًا",
+      "RECEIVED": "تم الاستلام"
+    },
+    "actions": {
+      "submit": "إرسال للاعتماد",
+      "approve": "اعتماد"
+    },
+    "suppliers": {
+      "trigger": "الموردون",
+      "title": "إدارة الموردين",
+      "description": "إدارة بيانات الموردين وإتاحة التعامل معهم في المشتريات.",
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "activate": "تفعيل",
+      "deactivate": "إيقاف",
+      "edit": "تعديل",
+      "new": "مورد جديد",
+      "addTitle": "إضافة مورد",
+      "editTitle": "تعديل المورد",
+      "empty": "لم تتم إضافة موردين بعد.",
+      "orders": "{count, plural, =0 {لا توجد أوامر} one {أمر واحد} two {أمران} few {# أوامر} many {# أمرًا} other {# أمر}}",
+      "code": "كود المورد",
+      "name": "اسم المورد",
+      "taxNumber": "الرقم الضريبي",
+      "contactName": "مسؤول التواصل",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "address": "العنوان"
+    },
+    "form": {
+      "trigger": "أمر شراء جديد",
+      "title": "إنشاء أمر شراء",
+      "description": "يبدأ الأمر كمسودة، ثم يمر بالاعتماد قبل السماح باستلام المخزون.",
+      "supplier": "المورد",
+      "supplierPlaceholder": "اختر المورد",
+      "warehouse": "مخزن الاستلام",
+      "warehousePlaceholder": "اختر المخزن",
+      "branch": "الفرع",
+      "branchPlaceholder": "اختر الفرع (اختياري)",
+      "expectedAt": "موعد التوريد المتوقع",
+      "lines": "بنود أمر الشراء",
+      "addLine": "إضافة بند",
+      "product": "الصنف",
+      "productPlaceholder": "اختر الصنف",
+      "descriptionLabel": "الوصف",
+      "descriptionPlaceholder": "مواصفات إضافية اختيارية",
+      "quantity": "الكمية",
+      "unitCost": "تكلفة الوحدة",
+      "removeLine": "حذف البند {number}",
+      "notes": "الملاحظات وشروط التوريد",
+      "taxRate": "نسبة الضريبة (%)",
+      "total": "إجمالي الأمر",
+      "validation": {
+        "master": "اختر موردًا نشطًا ومخزن الاستلام.",
+        "lines": "يجب اختيار صنف لكل بند وإدخال كمية أكبر من صفر وتكلفة صحيحة."
+      }
+    },
+    "detail": {
+      "title": "أمر الشراء {reference}",
+      "supplier": "المورد",
+      "warehouse": "المخزن",
+      "orderedAt": "تاريخ الطلب",
+      "expectedAt": "موعد التوريد",
+      "product": "الصنف",
+      "ordered": "المطلوب",
+      "received": "المستلم",
+      "unitCost": "تكلفة الوحدة",
+      "lineTotal": "إجمالي البند",
+      "subtotal": "الإجمالي قبل الضريبة",
+      "tax": "الضريبة",
+      "total": "الإجمالي",
+      "rejectedReason": "سبب الرفض: {reason}",
+      "receipts": "أذون استلام البضاعة",
+      "noReceipts": "لم يتم استلام بضاعة على هذا الأمر بعد."
+    },
+    "reject": {
+      "trigger": "رفض",
+      "title": "رفض الأمر {reference}",
+      "reason": "سبب الرفض"
+    },
+    "receive": {
+      "trigger": "استلام",
+      "title": "استلام بضاعة للأمر {reference}",
+      "description": "أدخل الكمية الموجودة في هذه الشحنة فقط، وستظل أي كمية متبقية مفتوحة لاستلام لاحق.",
+      "remaining": "متبقي {quantity}",
+      "quantity": "الكمية المستلمة",
+      "batchNo": "رقم التشغيلة",
+      "expiryDate": "تاريخ الصلاحية",
+      "notes": "ملاحظات الاستلام",
+      "confirm": "تسجيل الاستلام"
     }
   },
   "expenseCategory": {

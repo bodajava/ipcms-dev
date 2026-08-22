@@ -44,6 +44,8 @@ export class CustomerContactDto {
   isPrimary?: boolean;
 }
 
+export class UpdateCustomerContactDto extends PartialType(CustomerContactDto) {}
+
 export class CreateCustomerDto {
   @ApiProperty()
   @IsString()
@@ -76,4 +78,9 @@ export class CreateCustomerDto {
 // a customer update.
 export class UpdateCustomerDto extends PartialType(
   OmitType(CreateCustomerDto, ['contacts'] as const),
-) {}
+) {
+  @ApiPropertyOptional()
+  @IsBoolean()
+  @IsOptional()
+  isActive?: boolean;
+}

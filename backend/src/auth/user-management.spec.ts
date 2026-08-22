@@ -52,7 +52,7 @@ function stub({
   } as unknown as PrismaService;
 
   return {
-    service: new AuthService(prisma, {} as never, {}),
+    service: new AuthService(prisma, {} as never),
     updates,
   };
 }
@@ -118,7 +118,7 @@ describe('AuthService — changing your own password', () => {
       },
       refreshToken: { updateMany: () => Promise.resolve({}) },
     } as unknown as PrismaService;
-    return new AuthService(prisma, {} as never, {});
+    return new AuthService(prisma, {} as never);
   }
 
   it('refuses a wrong current password', async () => {

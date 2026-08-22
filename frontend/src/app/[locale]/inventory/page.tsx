@@ -13,6 +13,13 @@ import {
   ReceiveStockDialog,
   AdjustStockDialog,
 } from "@/components/forms/inventory-dialogs";
+import {
+  CustodyDialog,
+  ProductDialog,
+  WarehousesDialog,
+} from "@/components/forms/inventory-master-dialogs";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 
 export default function InventoryPage() {
   const t = useTranslations("inventory");
@@ -21,6 +28,8 @@ export default function InventoryPage() {
   const locale = useLocale();
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
+  const { user } = useAuth();
+  const mayManage = can(user?.role, "manageStock");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["products", page, q],
@@ -68,6 +77,13 @@ export default function InventoryPage() {
       className: "tabular-nums text-muted-foreground",
     },
     { header: t("columns.batches"), cell: (r) => r.batchCount, align: "end" },
+    ...(mayManage
+      ? [{
+          header: t("columns.action"),
+          align: "end" as const,
+          cell: (row: ProductRow) => <ProductDialog product={row} />,
+        }]
+      : []),
   ];
 
   return (
@@ -83,9 +99,12 @@ export default function InventoryPage() {
             setPage(1);
           }}
         />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <CustodyDialog />
+          {mayManage ? <WarehousesDialog /> : null}
+          {mayManage ? <ProductDialog /> : null}
           <TransferStockDialog />
-        <AdjustStockDialog />
+          <AdjustStockDialog />
           <ReceiveStockDialog />
         </div>
       </div>

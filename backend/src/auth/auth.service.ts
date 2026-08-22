@@ -21,6 +21,7 @@ type UserWithRole = {
   fullName: string;
   isActive: boolean;
   role: { name: string };
+  branch?: { id: string; code: string; nameAr: string; nameEn: string } | null;
 };
 
 @Injectable()
@@ -33,7 +34,7 @@ export class AuthService {
   async login(email: string, password: string) {
     const user = await this.prisma.user.findUnique({
       where: { email },
-      include: { role: true },
+      include: { role: true, branch: true },
     });
     if (!user || !user.isActive) {
       throw new UnauthorizedException('Invalid email or password');
@@ -51,7 +52,7 @@ export class AuthService {
     const tokenHash = this.hashToken(rawToken);
     const record = await this.prisma.refreshToken.findUnique({
       where: { tokenHash },
-      include: { user: { include: { role: true } } },
+      include: { user: { include: { role: true, branch: true } } },
     });
     if (!record) throw new UnauthorizedException('Invalid refresh token');
 
@@ -130,6 +131,7 @@ export class AuthService {
     fullName: string;
     role: RoleName;
     password: string;
+    branchId?: string;
   }) {
     const existing = await this.prisma.user.findUnique({
       where: { email: dto.email },
@@ -150,9 +152,10 @@ export class AuthService {
         email: dto.email,
         fullName: dto.fullName,
         roleId: role.id,
+        branchId: dto.branchId,
         passwordHash: await bcrypt.hash(dto.password, 12),
       },
-      include: { role: true },
+      include: { role: true, branch: true },
     });
     return {
       id: user.id,
@@ -160,6 +163,7 @@ export class AuthService {
       fullName: user.fullName,
       role: user.role.name,
       isActive: user.isActive,
+      branch: user.branch,
     };
   }
 
@@ -174,7 +178,7 @@ export class AuthService {
   async updateUser(
     actorId: string,
     userId: string,
-    dto: { role?: RoleName; isActive?: boolean; fullName?: string },
+    dto: { role?: RoleName; isActive?: boolean; fullName?: string; branchId?: string },
   ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -218,8 +222,9 @@ export class AuthService {
         ...(dto.fullName ? { fullName: dto.fullName } : {}),
         ...(role ? { roleId: role.id } : {}),
         ...(dto.isActive === undefined ? {} : { isActive: dto.isActive }),
+        ...(dto.branchId === undefined ? {} : { branchId: dto.branchId || null }),
       },
-      include: { role: true },
+      include: { role: true, branch: true },
     });
 
     // A deactivated account keeps a live refresh token otherwise, and would
@@ -232,6 +237,7 @@ export class AuthService {
       fullName: updated.fullName,
       role: updated.role.name,
       isActive: updated.isActive,
+      branch: updated.branch,
     };
   }
 
@@ -264,6 +270,7 @@ export class AuthService {
         email: user.email,
         fullName: user.fullName,
         role: user.role.name,
+        branch: user.branch ?? null,
       },
     };
   }

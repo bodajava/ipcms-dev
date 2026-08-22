@@ -143,6 +143,7 @@ export class WorkOrdersService {
           },
         },
         materials: { include: { batch: { include: { product: true } } } },
+        observations: { include: { pestType: true } },
         reviewedBy: { select: { id: true, fullName: true } },
       },
     });

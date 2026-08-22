@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { createInspection, getCustomers, getSites, getTechnicians } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
@@ -37,7 +37,7 @@ export function NewInspectionDialog() {
   type Values = z.infer<typeof schema>;
 
   const {
-    register, handleSubmit, reset, setValue, watch,
+    control, register, handleSubmit, reset, setValue,
     formState: { errors },
   } = useForm<Values>({
     resolver: zodResolver(schema),
@@ -46,7 +46,9 @@ export function NewInspectionDialog() {
     defaultValues: { customerId: "", siteId: "", scheduledAt: "", inspectorId: "" },
   });
 
-  const customerId = watch("customerId");
+  const customerId = useWatch({ control, name: "customerId" });
+  const siteId = useWatch({ control, name: "siteId" });
+  const inspectorId = useWatch({ control, name: "inspectorId" });
 
   const { data: customers } = useQuery({
     queryKey: ["customers", "all-for-picker"],
@@ -127,7 +129,7 @@ export function NewInspectionDialog() {
 
       <Field label={t("fields.site")} error={errors.siteId?.message}>
         <Select
-          value={watch("siteId")}
+          value={siteId}
           onValueChange={(v) => setValue("siteId", v, { shouldValidate: true })}
           disabled={!customerId}
         >
@@ -148,7 +150,7 @@ export function NewInspectionDialog() {
 
       <Field label={t("fields.inspector")}>
         <Select
-          value={watch("inspectorId")}
+          value={inspectorId}
           onValueChange={(v) => setValue("inspectorId", v)}
         >
           <SelectTrigger><SelectValue placeholder={t("placeholders.inspector")} /></SelectTrigger>

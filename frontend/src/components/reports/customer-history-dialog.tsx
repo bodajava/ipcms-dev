@@ -25,6 +25,7 @@ export function CustomerHistoryDialog({
   onClose: () => void;
 }) {
   const t = useTranslations("reports.customerHistory");
+  const statusT = useTranslations("status");
   const locale = useLocale();
 
   const { data, isLoading, error } = useQuery({
@@ -48,6 +49,30 @@ export function CustomerHistoryDialog({
       isLoading={isLoading}
       error={error}
       onClose={onClose}
+      pdfFilename={`customer-history-${customer.code}`}
+      pdf={data ? {
+        title: t("title"),
+        subtitle: `${customer.code} · ${customer.name}`,
+        summary: [
+          { label: t("sites"), value: String(data.totals.sites) },
+          { label: t("contracts"), value: String(data.totals.contracts) },
+          { label: t("complaints"), value: String(data.totals.complaints) },
+          { label: t("invoiced"), value: money(data.totals.invoiced) },
+          { label: t("paid"), value: money(data.totals.paid) },
+          { label: t("outstanding"), value: money(data.totals.outstanding) },
+        ],
+        columns: [
+          { key: "category", label: t("title") },
+          { key: "reference", label: t("contractsLabel") },
+          { key: "status", label: t("complaintsLabel") },
+          { key: "details", label: t("sitesLabel") },
+        ],
+        rows: [
+          ...data.sites.map((row) => ({ category: t("sitesLabel"), reference: row.name, status: row.city, details: t("visitsAndInspections", { visits: row.visits, inspections: row.inspections }) })),
+          ...data.contracts.map((row) => ({ category: t("contractsLabel"), reference: row.reference, status: statusT(row.status), details: `${date(row.startDate)} — ${date(row.endDate)} · ${t("visitCount", { count: row.visits })}` })),
+          ...data.complaints.map((row) => ({ category: t("complaintsLabel"), reference: row.reference, status: statusT(row.status), details: row.subject })),
+        ],
+      } : undefined}
     >
       {data && (
         <>

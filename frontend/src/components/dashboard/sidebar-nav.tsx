@@ -17,6 +17,8 @@ import {
   MessageCircleWarning,
   Package,
   Receipt,
+  Building2,
+  ShoppingCart,
   Users,
   Wallet,
   Wrench,
@@ -34,7 +36,9 @@ const items = [
   { key: "schedule", href: "/schedule", icon: CalendarClock },
   { key: "workOrders", href: "/work-orders", icon: Wrench },
   { key: "projects", href: "/projects", icon: Briefcase },
+  { key: "branches", href: "/branches", icon: Building2 },
   { key: "inventory", href: "/inventory", icon: Package },
+  { key: "purchases", href: "/purchases", icon: ShoppingCart },
   { key: "assets", href: "/assets", icon: Truck },
   { key: "teams", href: "/teams", icon: UsersRound },
   { key: "staff", href: "/staff", icon: IdCard },
@@ -45,7 +49,7 @@ const items = [
   { key: "reports", href: "/reports", icon: BarChart3 },
 ] as const;
 
-export function SidebarNav() {
+export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
 
@@ -65,9 +69,10 @@ export function SidebarNav() {
             <li key={key}>
               <Link
                 href={href}
+                onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={
-                  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors " +
+                  "flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors " +
                   // A soft tint rather than a solid bar: the nav should
                   // show where you are, not compete with the content. The
                   // text uses --accent-text because full-strength amber on a

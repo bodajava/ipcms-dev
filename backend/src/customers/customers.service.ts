@@ -2,7 +2,12 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { CreateCustomerDto, UpdateCustomerDto } from './customers.dto';
+import {
+  CreateCustomerDto,
+  CustomerContactDto,
+  UpdateCustomerContactDto,
+  UpdateCustomerDto,
+} from './customers.dto';
 
 @Injectable()
 export class CustomersService {
@@ -81,5 +86,46 @@ export class CustomersService {
       where: { id },
       data: { isActive: false },
     });
+  }
+
+  async addContact(customerId: string, dto: CustomerContactDto) {
+    await this.findOne(customerId);
+    return this.prisma.$transaction(async (tx) => {
+      if (dto.isPrimary) {
+        await tx.customerContact.updateMany({
+          where: { customerId },
+          data: { isPrimary: false },
+        });
+      }
+      return tx.customerContact.create({ data: { ...dto, customerId } });
+    });
+  }
+
+  async updateContact(
+    customerId: string,
+    contactId: string,
+    dto: UpdateCustomerContactDto,
+  ) {
+    const contact = await this.prisma.customerContact.findUnique({ where: { id: contactId } });
+    if (!contact || contact.customerId !== customerId) {
+      throw new NotFoundException('Customer contact not found');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      if (dto.isPrimary) {
+        await tx.customerContact.updateMany({
+          where: { customerId, id: { not: contactId } },
+          data: { isPrimary: false },
+        });
+      }
+      return tx.customerContact.update({ where: { id: contactId }, data: dto });
+    });
+  }
+
+  async removeContact(customerId: string, contactId: string) {
+    const contact = await this.prisma.customerContact.findUnique({ where: { id: contactId } });
+    if (!contact || contact.customerId !== customerId) {
+      throw new NotFoundException('Customer contact not found');
+    }
+    return this.prisma.customerContact.delete({ where: { id: contactId } });
   }
 }
