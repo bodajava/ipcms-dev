@@ -87,7 +87,16 @@ export class AuthController {
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const raw = readCookie(req, REFRESH_TOKEN_COOKIE);
     await this.authService.logout(raw);
-    res.clearCookie(REFRESH_TOKEN_COOKIE, { path: '/auth' });
+    // The attributes have to match the ones the cookie was set with, or the
+    // browser treats it as a different cookie and leaves the original in
+    // place — a logout that reports success and does not log anyone out.
+    const crossSite = process.env.NODE_ENV === 'production';
+    res.clearCookie(REFRESH_TOKEN_COOKIE, {
+      path: '/auth',
+      sameSite: crossSite ? 'none' : 'lax',
+      secure: crossSite,
+      httpOnly: true,
+    });
     return { success: true };
   }
 
@@ -216,10 +225,22 @@ export class AuthController {
   }
 
   private setRefreshCookie(res: Response, token: string, maxAgeMs: number) {
+    // In development the API and the app share localhost, so 'lax' holds and
+    // is the stricter choice.
+    //
+    // Deployed, they are on different hosts — and on a platform like Vercel
+    // different *sites*, because vercel.app is a public suffix, so
+    // api.vercel.app and app.vercel.app are no more same-site than two
+    // unrelated domains. A 'lax' cookie is then silently dropped by the
+    // browser on the sign-in response: the request succeeds, a token comes
+    // back, and the session still never starts. Safari discards it hardest.
+    // 'none' is what makes a cross-site cookie legal, and it requires Secure.
+    const crossSite = process.env.NODE_ENV === 'production';
+
     res.cookie(REFRESH_TOKEN_COOKIE, token, {
       httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      sameSite: crossSite ? 'none' : 'lax',
+      secure: crossSite,
       path: '/auth',
       maxAge: maxAgeMs,
     });
