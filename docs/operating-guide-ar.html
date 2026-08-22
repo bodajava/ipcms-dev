@@ -1,0 +1,518 @@
+<title>دليل Pest Control Ops</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<style>
+  :root {
+    --bg:            #F7F6F3;
+    --surface:       #FFFFFF;
+    --sunken:        #EFEDE8;
+    --ink:           #1C1917;
+    --ink-soft:      #57514C;
+    --ink-faint:     #857D76;
+    --line:          #E2DFDA;
+    --line-strong:   #CFC9C1;
+    --amber:         #F59E0B;
+    --on-amber:      #1C1917;
+    --amber-text:    #B45309;
+    --amber-wash:    #FDF6E9;
+    --danger:        #B42318;
+    --danger-wash:   #FEF3F2;
+    --ok:            #067647;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:          #14110D;
+      --surface:     #1C1917;
+      --sunken:      #191512;
+      --ink:         #F5F3F0;
+      --ink-soft:    #C4BDB5;
+      --ink-faint:   #8B837B;
+      --line:        #2E2A25;
+      --line-strong: #423B33;
+      --amber:       #F59E0B;
+      --on-amber:    #1C1917;
+      --amber-text:  #FBBF24;
+      --amber-wash:  #241A0B;
+      --danger:      #F97066;
+      --danger-wash: #2A1614;
+      --ok:          #47CD89;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg:          #14110D;
+    --surface:     #1C1917;
+    --sunken:      #191512;
+    --ink:         #F5F3F0;
+    --ink-soft:    #C4BDB5;
+    --ink-faint:   #8B837B;
+    --line:        #2E2A25;
+    --line-strong: #423B33;
+    --amber:       #F59E0B;
+    --on-amber:    #1C1917;
+    --amber-text:  #FBBF24;
+    --amber-wash:  #241A0B;
+    --danger:      #F97066;
+    --danger-wash: #2A1614;
+    --ok:          #47CD89;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+    font-weight: 400;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 4rem 1.5rem 6rem;
+  }
+
+  /* ---- masthead ---------------------------------------------------- */
+
+  .masthead { border-bottom: 2px solid var(--ink); padding-bottom: 2rem; margin-bottom: 3.5rem; }
+
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .75rem;
+    letter-spacing: .14em;
+    color: var(--amber-text);
+    margin: 0 0 .9rem;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 5.5vw, 3rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -.02em;
+    margin: 0 0 .8rem;
+    text-wrap: balance;
+  }
+
+  .lede { font-size: 1.075rem; color: var(--ink-soft); margin: 0; max-width: 58ch; }
+
+  /* ---- sections ---------------------------------------------------- */
+
+  section { margin-bottom: 4rem; }
+
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    margin: 0 0 .5rem;
+    padding-bottom: .6rem;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  h2 + .section-note { color: var(--ink-faint); font-size: .95rem; margin: 0 0 2rem; }
+
+  h3 { font-size: 1.05rem; font-weight: 600; margin: 2rem 0 .5rem; }
+
+  p { margin: 0 0 1rem; }
+
+  /* ---- the cycle --------------------------------------------------- */
+
+  .cycle { display: grid; gap: 0; }
+
+  .stage {
+    display: grid;
+    grid-template-columns: 3.2rem 1fr;
+    gap: 1.25rem;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--line);
+    align-items: start;
+  }
+  .stage:last-child { border-bottom: none; }
+
+  .stage-no {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .9rem;
+    font-weight: 500;
+    color: var(--on-amber);
+    background: var(--amber);
+    width: 2.4rem;
+    height: 2.4rem;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+  }
+
+  .stage h3 { margin: .25rem 0 .35rem; font-size: 1.1rem; }
+  .stage p  { margin: 0 0 .6rem; color: var(--ink-soft); }
+  .stage p:last-child { margin-bottom: 0; }
+
+  .where {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .78rem;
+    color: var(--ink-faint);
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    background: var(--sunken);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: .15rem .5rem;
+    margin-bottom: .5rem;
+    direction: rtl;
+  }
+  .where b { color: var(--ink); font-weight: 500; }
+
+  .who {
+    font-size: .82rem;
+    color: var(--amber-text);
+    font-weight: 500;
+  }
+
+  /* ---- callouts ---------------------------------------------------- */
+
+  .note, .warn {
+    border-inline-start: 3px solid var(--amber);
+    background: var(--amber-wash);
+    padding: 1rem 1.1rem;
+    border-radius: 0 7px 7px 0;
+    margin: 1.25rem 0;
+    font-size: .95rem;
+  }
+  .warn { border-inline-start-color: var(--danger); background: var(--danger-wash); }
+  .note :last-child, .warn :last-child { margin-bottom: 0; }
+  .note strong, .warn strong { font-weight: 600; }
+
+  /* ---- tables ------------------------------------------------------ */
+
+  .scroller { overflow-x: auto; margin: 1.25rem 0; border: 1px solid var(--line); border-radius: 9px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: .93rem; min-width: 460px; background: var(--surface); }
+
+  th, td { text-align: start; padding: .7rem .9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { background: var(--sunken); font-weight: 600; font-size: .85rem; color: var(--ink-soft); white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: none; }
+  td b { font-weight: 600; }
+
+  /* ---- misc -------------------------------------------------------- */
+
+  code {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .87em;
+    background: var(--sunken);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: .08em .38em;
+    direction: ltr;
+    display: inline-block;
+  }
+
+  ul, ol { margin: 0 0 1rem; padding-inline-start: 1.3rem; }
+  li { margin-bottom: .45rem; color: var(--ink-soft); }
+  li::marker { color: var(--amber-text); }
+
+  .cred {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 1.1rem 1.25rem;
+    margin: 1.25rem 0;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: .9rem;
+    direction: ltr;
+    text-align: left;
+  }
+  .cred div { color: var(--ink); }
+  .cred span { color: var(--ink-faint); }
+
+  footer {
+    margin-top: 5rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--line);
+    color: var(--ink-faint);
+    font-size: .87rem;
+  }
+</style>
+
+<div dir="rtl" class="page">
+
+  <header class="masthead">
+    <p class="eyebrow">PEST CONTROL OPS</p>
+    <h1>دليل تشغيل المنصة</h1>
+    <p class="lede">
+      المنصة مبنية حول دورة واحدة تبدأ من العميل وتنتهي بالتحصيل والتجديد.
+      كل خطوة تعتمد على اللي قبلها — لو خطوة اتخطّت، اللي بعدها مش هيلاقي بياناته.
+    </p>
+  </header>
+
+  <section>
+    <h2>قبل ما تبدأ شغل حقيقي</h2>
+    <p class="section-note">أربع حاجات لازم تتدخل مرة واحدة، وبعدها الدورة تمشي.</p>
+
+    <div class="cred">
+      <span>الحساب الأول</span>
+      <div>bbido761@gmail.com</div>
+      <span>الصلاحية: الإدارة العليا</span>
+    </div>
+
+    <ol>
+      <li><b>الموظفين</b> — من شاشة «الموظفون» ← كارت Accounts ← «Add account». اختار الدور لكل واحد.</li>
+      <li><b>أجر الساعة للفنيين</b> — من غيره حساب تكلفة الشغلانة بيطلع ناقص، لأن التكلفة = خامات + عمالة.</li>
+      <li><b>المبيدات والمواد</b> — من «المخازن». محتاج لكل مادة: الاسم، المادة الفعّالة، <b>رقم التسجيل</b>، وحدة القياس، وسعر الوحدة.</li>
+      <li><b>المخازن وأنواع الخدمة</b> — مكان واحد على الأقل، ونوع خدمة واحد، وإلا مش هتقدر تعمل معاينة.</li>
+    </ol>
+
+    <div class="warn">
+      <p><strong>رقم تسجيل المبيد بيطبع في تقرير الخدمة اللي بيتسلّم للعميل.</strong>
+      لو سيبته فاضي، التقرير هيخرج ناقص البيان ده — وهو بيان رسمي.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>دورة العمل</h2>
+    <p class="section-note">
+      الترتيب ده مش اقتراح — كل مرحلة بتقرا من اللي قبلها.
+      «أين» = الشاشة في القايمة الجانبية. «من» = الأدوار اللي تقدر تعملها.
+    </p>
+
+    <div class="cycle">
+
+      <div class="stage">
+        <div class="stage-no">١</div>
+        <div>
+          <span class="where">العملاء › <b>عميل جديد</b></span>
+          <h3>تسجيل العميل</h3>
+          <p>الاسم، النوع (سكني / تجاري / صناعي / مطاعم…)، والرقم الضريبي لو هيتعملّه فواتير. بيتولّد له كود تلقائي.</p>
+          <p class="who">المبيعات · مدير العمليات · الإدارة العليا</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-no">٢</div>
+        <div>
+          <span class="where">المواقع › <b>موقع جديد</b></span>
+          <h3>إضافة الموقع</h3>
+          <p>العميل الواحد ممكن يكون له أكتر من موقع. حدّد <b>نوع المنشأة</b> ودي بتغيّر أسئلة المعاينة. وضيف <b>مناطق</b> جوه الموقع (مطبخ، مخزن، دورات مياه) عشان المعاينة تحدد الإصابة بالظبط فين.</p>
+          <p class="who">المبيعات · مدير العمليات · الإدارة العليا</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-no">٣</div>
+        <div>
+          <span class="where">المعاينات › <b>جدولة معاينة</b></span>
+          <h3>المعاينة</h3>
+          <p>حدّد الموقع والمعاين والتاريخ. لما المعاين يروح، بيفتح المعاينة ويسجّل <b>النتائج</b>: نوع الآفة، درجة الخطورة، المنطقة، والأدلة — مع صور.</p>
+          <p>وبيسجّل كمان مصادر الأكل والمياه، ونقاط الدخول، وحالة النظافة والتخزين. دي اللي بتحدد الخطة.</p>
+          <p class="who">جدولة: المبيعات والمشرف — تنفيذ: المشرف والفني</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-no">٤</div>
+        <div>
+          <span class="where">داخل المعاينة › <b>خطة المكافحة</b></span>
+          <h3>خطة المعالجة</h3>
+          <p>بتتبني من نتائج المعاينة. كل تدخّل له <b>نوع</b> (كيميائي، طُعوم ومصايد، ميكانيكي، سدّ منافذ، نظافة، مراقبة، متابعة) و<b>مسؤول</b> — الشركة ولا العميل.</p>
+          <p>الحاجات اللي على العميل (زي إصلاح تسريب أو سدّ فتحة) بتتسجّل هنا عشان تبقى موثّقة لو الإصابة رجعت.</p>
+          <p class="who">المشرف · مدير العمليات · الإدارة العليا</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-no">٥</div>
+        <div>
+          <span class="where">عروض الأسعار › <b>عرض سعر جديد</b></span>
+          <h3>عرض السعر</h3>
+          <p>بنود بأسعار، ونسبة ضريبة (الافتراضي ١٤٪، وقابلة للتعديل لكل عرض)، وتاريخ صلاحية. لما العميل يوافق، اضغط <b>قبول</b>.</p>
+          <p class="who">المبيعات · مدير العمليات · الإدارة العليا</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-no">٦</div>
+        <div>
+          <span class="where">العقود</span>
+          <h3>العقد</h3>
+          <p>بيتعمل من العرض المقبول. حدّد المدة و<b>عدد الزيارات</b> والتكرار (شهري، ربع سنوي…). المنصة بتولّد <b>كل الزيارات دفعة واحدة</b> على التقويم.</p>
+          <p class="who">المبيعات · مدير العمليات · الإدارة العليا</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-no">٧</div>
+        <div>
+          <span class="where">الجدولة</span>
+          <h3>إسناد الزيارات</h3>
+          <p>الزيارات بتظهر على التقويم من غير فني. المشرف بيسند كل زيارة لفني.</p>
+          <p><b>مهم:</b> فني ترخيصه أو فحصه الطبي منتهي، المنصة <b>بترفض</b> تسنده. ده مش تنبيه — ده منع.</p>
+          <p class="who">المشرف · مدير العمليات · الإدارة العليا</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-no">٨</div>
+        <div>
+          <span class="where">يومي <span style="opacity:.6">— شاشة الفني على الموبايل</span></span>
+          <h3>التنفيذ في الموقع</h3>
+          <p>الفني بيفتح «يومي» ويشوف زياراته. يضغط <b>ابدأ الزيارة</b> — ده بيفتح أمر عمل ويحوّل الحالة لـ«جاري التنفيذ».</p>
+          <p>وفي الموقع بيسجّل: <b>المشاهدات</b> (نوع الآفة ودرجتها ومكانها)، <b>المواد المستخدمة</b> من التشغيلة بالكمية، صور، ملاحظات، ونصائح ما بعد الخدمة.</p>
+          <p class="who">الفني المسند له الزيارة</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-no">٩</div>
+        <div>
+          <span class="where">تلقائي مع إقفال أمر العمل</span>
+          <h3>خصم المخزون</h3>
+          <p>المواد اللي الفني سجّلها بتتخصم من التشغيلة <b>في نفس اللحظة</b>. مفيش خطوة منفصلة، ومفيش فرصة إن المخزون يفرق عن الواقع.</p>
+          <p>لو الكمية مش متاحة، المنصة بترفض الإقفال بدل ما تخلي الرصيد بالسالب.</p>
+          <p class="who">تلقائي</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-no">١٠</div>
+        <div>
+          <span class="where">أوامر العمل › <b>مراجعة</b></span>
+          <h3>مراجعة الشغل</h3>
+          <p>أمر العمل بيروح لـ«في انتظار المراجعة». المشرف أو مسؤول الجودة بيفتحه، يشوف الصور والمواد والمشاهدات، ويعتمد أو يرفض بسبب.</p>
+          <p class="who">المشرف · مسؤول الجودة · مدير العمليات · الإدارة العليا</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-no">١١</div>
+        <div>
+          <span class="where">التقارير › <b>تقرير الخدمة</b></span>
+          <h3>تقرير الخدمة</h3>
+          <p>بيتولّد من أمر العمل المعتمد: المواد وأرقام تسجيلها، المشاهدات، توقيع العميل. بالعربي أو الإنجليزي، وبيتحمّل PDF.</p>
+          <p class="who">أي حد يقدر يشوف أمر العمل</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-no">١٢</div>
+        <div>
+          <span class="where">الفواتير › <b>فاتورة جديدة</b></span>
+          <h3>الفاتورة</h3>
+          <p>بتترّبط بالعقد أو بزيارات محددة. اعملها ← <b>إصدار</b> ← تبقى مستحقة. الفواتير المتأخرة بتتعلّم لوحدها.</p>
+          <p class="who">المالية · الإدارة العليا</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-no">١٣</div>
+        <div>
+          <span class="where">داخل الفاتورة › <b>تسجيل دفعة</b></span>
+          <h3>التحصيل</h3>
+          <p>سجّل الدفعات — كاملة أو جزئية. الفاتورة بتقفل لوحدها لما تتسدد بالكامل.</p>
+          <p class="who">المالية · الإدارة العليا</p>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-no">١٤</div>
+        <div>
+          <span class="where">العقود · الشكاوى</span>
+          <h3>المتابعة والتجديد</h3>
+          <p>الزيارات الباقية على العقد بتفضل ظاهرة على التقويم. قرب النهاية، العقد بيظهر في «قرب الانتهاء» للتجديد.</p>
+          <p>ولو العميل اشتكى، سجّل الشكوى — وتقدر تولّد منها <b>زيارة إعادة معالجة</b> مربوطة بالشكوى، فتفضل معروفة إنها إعادة مش زيارة عادية.</p>
+          <p class="who">المبيعات · مسؤول الجودة · مدير العمليات · الإدارة العليا</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <h2>مين بيشوف إيه</h2>
+    <p class="section-note">الصلاحيات مفروضة على السيرفر، مش مجرد إخفاء أزرار. الفني مش هيقدر يفتح فاتورة حتى لو كتب العنوان بإيده.</p>
+
+    <div class="scroller">
+      <table>
+        <thead>
+          <tr><th>الدور</th><th>بيعمل إيه</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>الإدارة العليا</b></td><td>كل حاجة، وكمان إنشاء الحسابات وتغيير الأدوار والربحية</td></tr>
+          <tr><td><b>مدير العمليات</b></td><td>كل التشغيل: عملاء، مواقع، معاينات، عقود، جدولة، مخازن، معدات، فرق</td></tr>
+          <tr><td><b>المبيعات</b></td><td>عملاء، مواقع، معاينات، عروض أسعار، عقود، شكاوى</td></tr>
+          <tr><td><b>المشرف</b></td><td>جدولة الزيارات وإسنادها، مراجعة الشغل، الحضور، المعاينات</td></tr>
+          <tr><td><b>الفني</b></td><td>زياراته هو بس، وإقفال أوامر العمل بتاعته</td></tr>
+          <tr><td><b>المخازن</b></td><td>المواد والتشغيلات والحركة والمعدات والسيارات</td></tr>
+          <tr><td><b>المالية</b></td><td>الفواتير والتحصيل والمصروفات والربحية</td></tr>
+          <tr><td><b>مسؤول الجودة</b></td><td>مراجعة الشغل، الشكاوى، حوادث السلامة، قوائم الفحص</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>شاشات جنب الدورة</h2>
+    <p class="section-note">مش جزء من التسلسل، بس بتغذّيه.</p>
+
+    <div class="scroller">
+      <table>
+        <thead><tr><th>الشاشة</th><th>ليه</th></tr></thead>
+        <tbody>
+          <tr><td><b>الموظفون</b></td><td>الحسابات، الحضور، والتراخيص بتواريخ انتهائها — ودي اللي بتمنع إسناد فني منتهي ترخيصه</td></tr>
+          <tr><td><b>المخازن</b></td><td>المواد، التشغيلات، الأرصدة، التحويل بين المخازن، وتنبيه قرب انتهاء الصلاحية</td></tr>
+          <tr><td><b>المعدات والسيارات</b></td><td>الأصول، إسنادها للفنيين، ومواعيد الصيانة</td></tr>
+          <tr><td><b>الجودة والسلامة</b></td><td>قوائم الفحص وحوادث السلامة</td></tr>
+          <tr><td><b>المصروفات</b></td><td>بنزين، صيانة، إيجار، رواتب — بتدخل في تقرير الإيرادات والمصروفات</td></tr>
+          <tr><td><b>المشتريات</b></td><td>الموردين وأوامر الشراء واعتمادها واستلامها</td></tr>
+          <tr><td><b>المشاريع</b></td><td>لشغل كبير مالوش عقد دوري</td></tr>
+          <tr><td><b>الفروع</b></td><td>لو الشركة أكتر من فرع</td></tr>
+          <tr><td><b>التقارير</b></td><td>تقارير الخدمة، تاريخ العميل، الإيرادات والمصروفات، أداء الفنيين</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>حاجات تعرفها من دلوقتي</h2>
+
+    <div class="note">
+      <p><strong>صور المعاينة محمية.</strong> الصور بتتخزن في مكان مقفول، والرابط اللي بيتفتح بيه صالح <b>١٥ دقيقة</b> بس. يعني رابط اتنسخ أو اتبعت في إيميل بيبطل يشتغل. مقصود — دي صور مواقع عملائك.</p>
+    </div>
+
+    <div class="note">
+      <p><strong>حجم الصورة ٤ ميجا كحد أقصى.</strong> ده حد المنصة اللي الموقع منشور عليها، مش اختيارنا. لو الفني رفع صورة أكبر هترفض.</p>
+    </div>
+
+    <div class="warn">
+      <p><strong>استرجاع كلمة السر مش شغال لسه.</strong> السيرفر بتاع الإيميل مش متظبط. لو حد نسي كلمة سره، الإدارة العليا مش هتقدر ترجّعها — الحل الوحيد إنك تعمله حساب جديد. اظبط الإيميل قبل ما تدخل موظفين كتير.</p>
+    </div>
+
+    <div class="note">
+      <p><strong>اسم الشركة مؤقت.</strong> المستندات اللي بتتسلّم للعميل بتطبع «شركة مكافحة الآفات». لازم يتحط الاسم الحقيقي والرقم الضريبي والعنوان في إعدادات السيرفر قبل ما تسلّم أي فاتورة رسمية.</p>
+    </div>
+
+    <div class="note">
+      <p><strong>مفيش أسعار في المكان الغلط.</strong> الفني مش بيشوف أسعار ولا فواتير. ده مقصود.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>حاجات صغيرة بتوفر وقت</h2>
+    <ul>
+      <li><b>البحث</b> فوق بيدوّر في العملاء والمواقع وأوامر العمل والشكاوى والفواتير والمواد مرة واحدة — <code>⌘K</code>.</li>
+      <li><b>اللغة</b> بتتغيّر من الزرار فوق على الشمال، والموقع كله بيتقلب عربي RTL أو إنجليزي.</li>
+      <li><b>الوضع الليلي</b> جنبه — مفيد للفني اللي شغال بالليل.</li>
+      <li><b>تغيير كلمة السر</b> من القايمة اللي فوق. بتسجّل خروج كل الأجهزة التانية.</li>
+      <li>الموقع شغال على الموبايل بالكامل — «يومي» متعملة للفني وهو واقف في الموقع.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>
+      الدورة الموصوفة هنا هي نفسها اللي بيمشي عليها فحص آلي بـ ١٨ خطوة مع كل تعديل على الكود،
+      من إنشاء العميل لحد الفاتورة والزيارة الجاية. لو خطوة هنا مش مطابقة للموقع، الموقع هو الصح.
+    </p>
+  </footer>
+
+</div>

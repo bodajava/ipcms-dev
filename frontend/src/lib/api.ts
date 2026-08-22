@@ -1,4 +1,16 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+/**
+ * Same origin, always — see the rewrite in next.config.ts.
+ *
+ * This used to be the backend's own address. That made the session cookie a
+ * third-party cookie, which browsers discard: in Safari every reload ended the
+ * session. Going through this origin keeps the cookie first-party, and removes
+ * the need for CORS.
+ *
+ * Deliberately not configurable from the browser. The backend's address is a
+ * server-side setting (BACKEND_ORIGIN) so there is no way to point the client
+ * back at a cross-site URL and reintroduce the bug.
+ */
+const API_URL = "/api/backend";
 
 export interface AuthUser {
   id: string;

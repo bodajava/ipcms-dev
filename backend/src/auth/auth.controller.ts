@@ -92,7 +92,7 @@ export class AuthController {
     // place — a logout that reports success and does not log anyone out.
     const crossSite = process.env.NODE_ENV === 'production';
     res.clearCookie(REFRESH_TOKEN_COOKIE, {
-      path: '/auth',
+      path: '/',
       sameSite: crossSite ? 'none' : 'lax',
       secure: crossSite,
       httpOnly: true,
@@ -241,7 +241,13 @@ export class AuthController {
       httpOnly: true,
       sameSite: crossSite ? 'none' : 'lax',
       secure: crossSite,
-      path: '/auth',
+      // '/' rather than '/auth', because the app reaches this API through a
+      // same-origin proxy: the browser stores the cookie against the app's
+      // origin, and the refresh call arrives at the proxy's path, not this
+      // one. Scoped to '/auth' the cookie would simply never be sent, and the
+      // session would end on the next reload. Still httpOnly, so no script
+      // can read it wherever it is sent.
+      path: '/',
       maxAge: maxAgeMs,
     });
   }

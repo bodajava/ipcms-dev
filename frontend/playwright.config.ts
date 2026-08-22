@@ -27,7 +27,10 @@ export default defineConfig({
   // establishes its own session instead — see write-dialogs.spec.ts.
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: `EXPOSE_TESTING_API=1 pnpm start --port ${PORT}`,
+    // BACKEND_ORIGIN is what the same-origin proxy forwards to. Without it
+    // the rewrite falls back to localhost:4000, which is where the API runs
+    // locally and in CI, so this is belt-and-braces rather than required.
+    command: `EXPOSE_TESTING_API=1 BACKEND_ORIGIN=${process.env.BACKEND_ORIGIN ?? "http://localhost:4000"} pnpm start --port ${PORT}`,
     url: `${baseURL}/en/login`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
