@@ -37,6 +37,25 @@ const nextConfig: NextConfig = {
    */
   async rewrites() {
     const backend = process.env.BACKEND_ORIGIN ?? "http://localhost:4000";
+
+    // Falling back to localhost is right in development and useless in a
+    // deployment, where the host refuses to proxy to a private address and
+    // answers 404 with DNS_HOSTNAME_RESOLVED_PRIVATE — a message that names
+    // neither this rewrite nor the variable behind it, on a page that looks
+    // merely broken. Fail the build instead, and say which variable is
+    // missing.
+    if (
+      process.env.NODE_ENV === "production" &&
+      !process.env.BACKEND_ORIGIN &&
+      !process.env.NEXT_PHASE?.includes("lint")
+    ) {
+      throw new Error(
+        "BACKEND_ORIGIN is not set. The app serves the API from its own " +
+          "origin by proxying to it, and without this it would proxy to " +
+          "localhost. Set it to the API's URL, e.g. https://api.example.com",
+      );
+    }
+
     return [
       { source: "/api/backend/:path*", destination: `${backend}/:path*` },
     ];
