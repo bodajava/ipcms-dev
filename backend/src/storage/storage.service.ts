@@ -40,7 +40,23 @@ const ALLOWED_MIME = new Map<string, string>([
   ['image/heic', '.heic'],
 ]);
 
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+/**
+ * Largest photo the API will accept.
+ *
+ * Configurable because the ceiling is not always ours. A serverless platform
+ * imposes its own request-body limit — Vercel's is 4.5MB — and it is enforced
+ * *before* the request reaches this code, so a larger value here does not
+ * raise it: the upload is rejected by the platform with an error this app
+ * never sees and cannot phrase. Phone photos routinely exceed 4.5MB, so on
+ * such a host set MAX_UPLOAD_MB to 4 and the refusal at least comes from us,
+ * naming the real limit, instead of failing opaquely on a technician standing
+ * in a customer's kitchen.
+ *
+ * The durable fix is uploading straight to the bucket with a presigned PUT,
+ * which never passes the file through the API at all. Not built yet.
+ */
+export const MAX_UPLOAD_BYTES =
+  Number(process.env.MAX_UPLOAD_MB || 10) * 1024 * 1024;
 
 /**
  * Two drivers behind one interface.
