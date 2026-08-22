@@ -47,6 +47,31 @@ export class ReferenceDataService {
       orderBy: { fullName: 'asc' },
     });
   }
+
+  complaintAssignees() {
+    return this.prisma.user.findMany({
+      where: {
+        isActive: true,
+        role: {
+          name: {
+            in: [
+              RoleName.SENIOR_MANAGEMENT,
+              RoleName.OPERATIONS_MANAGER,
+              RoleName.SUPERVISOR,
+              RoleName.QUALITY_OFFICER,
+            ],
+          },
+        },
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        role: { select: { name: true } },
+      },
+      orderBy: { fullName: 'asc' },
+    });
+  }
 }
 
 @ApiTags('reference-data')
@@ -75,6 +100,11 @@ export class ReferenceDataController {
   @Get('technicians')
   technicians() {
     return this.service.technicians();
+  }
+
+  @Get('complaint-assignees')
+  complaintAssignees() {
+    return this.service.complaintAssignees();
   }
 }
 

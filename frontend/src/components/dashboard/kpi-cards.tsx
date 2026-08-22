@@ -10,7 +10,7 @@ import {
   PackageX,
   ShieldCheck,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { getDashboardSummary, type DashboardSummary } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -57,23 +57,27 @@ const cards: {
  * should be able to skip. Rendering them at the same weight makes every
  * figure longer than it is informative.
  */
-function Money({ value }: { value: number }) {
-  const [whole, fraction] = new Intl.NumberFormat("en-EG", {
+function Money({ value, locale }: { value: number; locale: string }) {
+  const intlLocale = locale === "ar" ? "ar-EG" : "en-US";
+  const decimal = new Intl.NumberFormat(intlLocale)
+    .formatToParts(1.1)
+    .find((part) => part.type === "decimal")?.value ?? ".";
+  const [whole, fraction] = new Intl.NumberFormat(intlLocale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
     .format(value)
-    .split(".");
+    .split(decimal);
 
   // A round figure shows no decimals at all. Setting ".00" back in grey is
   // still ".00" on screen, which is the noise this was meant to remove.
-  if (fraction === "00") return <>{whole}</>;
+  if (Math.round(Math.abs(value) * 100) % 100 === 0) return <>{whole}</>;
 
   return (
     <>
       {whole}
       <span className="text-[0.7em] font-semibold text-muted-foreground">
-        .{fraction}
+        {decimal}{fraction}
       </span>
     </>
   );
@@ -81,6 +85,7 @@ function Money({ value }: { value: number }) {
 
 export function KpiCards() {
   const t = useTranslations("dashboard.kpi");
+  const locale = useLocale();
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["dashboard", "summary"],
     queryFn: getDashboardSummary,
@@ -135,7 +140,7 @@ export function KpiCards() {
                     needsAttention ? VALUE_TONE[tone] : ""
                   }`}
                 >
-                  {money ? <Money value={raw} /> : data[key]}
+                  {money ? <Money value={raw} locale={locale} /> : data[key]}
                 </span>
               )}
             </CardContent>

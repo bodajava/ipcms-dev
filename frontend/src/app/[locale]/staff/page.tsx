@@ -82,7 +82,7 @@ export default function StaffPage() {
 
       {isLoading && <p className="text-sm text-muted-foreground">{t("loading")}</p>}
       {error && (
-        <p className="text-sm text-destructive">{(error as Error).message}</p>
+        <p className="text-sm text-destructive">{t("error")}</p>
       )}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -93,6 +93,11 @@ export default function StaffPage() {
               <span className="text-xs text-muted-foreground">
                 {t(`roles.${person.role}`)}
               </span>
+              {person.branch ? (
+                <span className="text-xs text-muted-foreground">
+                  {locale === "ar" ? person.branch.nameAr : person.branch.nameEn}
+                </span>
+              ) : null}
             </CardHeader>
             <CardContent>
               {person.credentials.length === 0 ? (

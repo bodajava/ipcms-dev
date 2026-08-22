@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { CalendarCheck, HardHat, TriangleAlert } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   getDashboardSummary,
   getRevenue,
@@ -20,20 +20,24 @@ import { Card } from "@/components/ui/card";
  */
 
 // Piastres set back: the pounds are what is being read.
-function Money({ value }: { value: string | number }) {
-  const [whole, fraction] = new Intl.NumberFormat("en-EG", {
+function Money({ value, locale }: { value: string | number; locale: string }) {
+  const intlLocale = locale === "ar" ? "ar-EG" : "en-US";
+  const decimal = new Intl.NumberFormat(intlLocale)
+    .formatToParts(1.1)
+    .find((part) => part.type === "decimal")?.value ?? ".";
+  const [whole, fraction] = new Intl.NumberFormat(intlLocale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
     .format(Number(value))
-    .split(".");
+    .split(decimal);
 
   return (
     <>
       {whole}
-      {fraction !== "00" && (
+      {Math.round(Math.abs(Number(value)) * 100) % 100 !== 0 && (
         <span className="text-[0.55em] font-semibold text-muted-foreground">
-          .{fraction}
+          {decimal}{fraction}
         </span>
       )}
     </>
@@ -71,6 +75,8 @@ function Stat({
 export function HeroBand() {
   const t = useTranslations("dashboard.hero");
   const tKpi = useTranslations("dashboard.kpi");
+  const locale = useLocale();
+  const intlLocale = locale === "ar" ? "ar-EG" : "en-US";
 
   const { data } = useQuery({
     queryKey: ["dashboard", "summary"],
@@ -98,7 +104,7 @@ export function HeroBand() {
 
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
             <span className="text-[2.75rem] leading-none font-extrabold tracking-tight tabular-nums sm:text-[3.25rem]">
-              <Money value={outstanding} />
+              <Money value={outstanding} locale={locale} />
             </span>
             {overdue > 0 && (
               <span className="rounded-full bg-destructive/12 px-2.5 py-1 text-xs font-semibold text-destructive tabular-nums">
@@ -110,10 +116,10 @@ export function HeroBand() {
           {revenue && (
             <p className="text-sm text-muted-foreground tabular-nums">
               {t("collected", {
-                collected: new Intl.NumberFormat("en-EG").format(
+                collected: new Intl.NumberFormat(intlLocale).format(
                   Number(revenue.collectedTotal),
                 ),
-                invoiced: new Intl.NumberFormat("en-EG").format(
+                invoiced: new Intl.NumberFormat(intlLocale).format(
                   Number(revenue.invoicedTotal),
                 ),
                 days: revenue.windowDays,

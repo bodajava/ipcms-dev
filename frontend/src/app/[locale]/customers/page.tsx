@@ -13,6 +13,7 @@ import { can } from "@/lib/permissions";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { Input } from "@/components/ui/input";
 import { NewCustomerDialog } from "@/components/forms/new-customer-dialog";
+import { CustomerFileDialog } from "@/components/forms/customer-file-dialog";
 
 export default function CustomersPage() {
   const t = useTranslations("customers");
@@ -20,6 +21,7 @@ export default function CustomersPage() {
   const [page, setPage] = useState(1);
   const [history, setHistory] = useState<CustomerRow | null>(null);
   const [q, setQ] = useState("");
+  const [opening, setOpening] = useState<CustomerRow | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["customers", page, q],
@@ -60,16 +62,14 @@ export default function CustomersPage() {
       header: t("columns.action"),
       align: "end",
       cell: (r) => (
-        <Button size="sm" variant="outline" onClick={() => setHistory(r)}>
-          {t("historyAction")}
-        </Button>
+        <div className="flex justify-end gap-2"><Button size="sm" onClick={() => setOpening(r)}>{t("openAction")}</Button><Button size="sm" variant="outline" onClick={() => setHistory(r)}>{t("historyAction")}</Button></div>
       ),
     },
   ];
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Input
           value={q}
           placeholder={t("searchPlaceholder")}
@@ -103,6 +103,7 @@ export default function CustomersPage() {
           onClose={() => setHistory(null)}
         />
       )}
+      {opening ? <CustomerFileDialog customer={opening} onClose={() => setOpening(null)} /> : null}
     </DashboardShell>
   );
 }

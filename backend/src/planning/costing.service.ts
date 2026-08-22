@@ -108,44 +108,87 @@ export class CostingService {
     });
     if (!customer) return null;
 
+    return {
+      customer,
+      ...(await this.scopedProfitability(
+        { customerId },
+        { visit: { site: { customerId } } },
+      )),
+    };
+  }
+
+  async contractProfitability(contractId: string) {
+    const contract = await this.prisma.contract.findUnique({
+      where: { id: contractId },
+      select: {
+        id: true,
+        reference: true,
+        customer: { select: { name: true } },
+      },
+    });
+    if (!contract) return null;
+    return {
+      subject: {
+        id: contract.id,
+        code: contract.reference,
+        name: contract.customer.name,
+      },
+      ...(await this.scopedProfitability(
+        { contractId },
+        { visit: { contractId } },
+      )),
+    };
+  }
+
+  async projectProfitability(projectId: string) {
+    const project = await this.prisma.project.findUnique({
+      where: { id: projectId },
+      select: { id: true, reference: true, name: true },
+    });
+    if (!project) return null;
+    return {
+      subject: { id: project.id, code: project.reference, name: project.name },
+      ...(await this.scopedProfitability(
+        { projectId },
+        { visit: { projectId } },
+      )),
+    };
+  }
+
+  private async scopedProfitability(
+    invoiceWhere: Prisma.InvoiceWhereInput,
+    workOrderWhere: Prisma.WorkOrderWhereInput,
+  ) {
     const invoices = await this.prisma.invoice.findMany({
-      where: { customerId },
+      where: invoiceWhere,
       select: { subtotal: true },
     });
     // Tax is collected on behalf of the state, so it is not revenue.
     const revenue = invoices.reduce(
-      (sum, i) => sum.add(i.subtotal),
+      (sum, invoice) => sum.add(invoice.subtotal),
       new Prisma.Decimal(0),
     );
-
     const workOrders = await this.prisma.workOrder.findMany({
-      where: { visit: { site: { customerId } } },
+      where: workOrderWhere,
       select: { id: true },
     });
-
     let cost = new Prisma.Decimal(0);
     const incomplete: string[] = [];
-    for (const wo of workOrders) {
-      const jobCost = await this.jobCost(wo.id);
+    for (const workOrder of workOrders) {
+      const jobCost = await this.jobCost(workOrder.id);
       if (!jobCost) continue;
       cost = cost.add(jobCost.total);
       if (jobCost.missing.length > 0) incomplete.push(jobCost.reference);
     }
-
     const margin = revenue.sub(cost);
-
     return {
-      customer,
       revenue: revenue.toString(),
       cost: cost.toString(),
-      // Named for what it is: before overhead, which this system does not
-      // allocate.
       contributionMargin: margin.toString(),
       marginPercent: revenue.greaterThan(0)
         ? Number(margin.div(revenue).mul(100).toFixed(1))
         : null,
       jobsCosted: workOrders.length,
-      // Jobs whose cost is a floor rather than a figure.
       jobsWithMissingCosts: incomplete,
     };
   }

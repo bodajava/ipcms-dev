@@ -2,17 +2,21 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import {
   completeInspection,
   getInspection,
   getPestTypes,
+  uploadInspectionPhoto,
   type InspectionRow,
+  type UploadedPhoto,
 } from "@/lib/api";
 import { Field } from "@/components/forms/form-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { PhotoCapture } from "@/components/field/photo-capture";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +41,7 @@ interface Finding {
   areaId: string;
   evidence: string;
   locationNote: string;
+  photo: UploadedPhoto | null;
 }
 const emptyFinding: Finding = {
   pestTypeId: "",
@@ -44,6 +49,7 @@ const emptyFinding: Finding = {
   areaId: "",
   evidence: "",
   locationNote: "",
+  photo: null,
 };
 
 /**
@@ -64,6 +70,7 @@ export function InspectionFindingsDialog({
 }) {
   const t = useTranslations("inspections.findings");
   const tForms = useTranslations("forms");
+  const locale = useLocale();
   const queryClient = useQueryClient();
 
   const [findings, setFindings] = useState<Finding[]>([{ ...emptyFinding }]);
@@ -74,6 +81,9 @@ export function InspectionFindingsDialog({
   const [entryPoints, setEntryPoints] = useState("");
   const [hygiene, setHygiene] = useState("");
   const [recommendations, setRecommendations] = useState("");
+  const [previousTreatment, setPreviousTreatment] = useState("");
+  const [notes, setNotes] = useState("");
+  const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const { data: pestTypes } = useQuery({
@@ -97,12 +107,19 @@ export function InspectionFindingsDialog({
         entryPoints: entryPoints || undefined,
         hygieneAndStorage: hygiene || undefined,
         recommendations: recommendations || undefined,
+        previousTreatment: previousTreatment || undefined,
+        notes: notes || undefined,
+        // The key is what gets stored, not the URL: the bucket is private and
+        // the URL the upload handed back is a signature that expires within
+        // the hour. The server signs a fresh one whenever the photo is read.
+        photoUrls: photos.map((photo) => photo.key),
         findings: findings.map((f) => ({
           pestTypeId: f.pestTypeId,
           severity: f.severity,
           areaId: f.areaId || undefined,
           evidence: f.evidence || undefined,
           locationNote: f.locationNote || undefined,
+          photoUrl: f.photo?.key,
         })),
       }),
     onSuccess: () => {
@@ -110,7 +127,7 @@ export function InspectionFindingsDialog({
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       onClose();
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   const update = (i: number, patch: Partial<Finding>) =>
@@ -155,7 +172,7 @@ export function InspectionFindingsDialog({
                       <SelectContent>
                         {pestTypes?.map((p) => (
                           <SelectItem key={p.id} value={p.id}>
-                            {p.nameEn}
+                            {locale === "ar" ? p.nameAr : p.nameEn}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -220,6 +237,13 @@ export function InspectionFindingsDialog({
                       </Button>
                     )}
                   </div>
+                  <Field label={t("findingPhoto")}>
+                    <PhotoCapture
+                      photos={f.photo ? [f.photo] : []}
+                      upload={uploadInspectionPhoto}
+                      onChange={(next) => update(i, { photo: next.at(-1) ?? null })}
+                    />
+                  </Field>
                 </div>
               ))}
               <Button
@@ -250,42 +274,64 @@ export function InspectionFindingsDialog({
             </Field>
 
             <Field label={t("foodAndWater")}>
-              <textarea
+              <Textarea
                 value={foodAndWater}
                 onChange={(e) => setFoodAndWater(e.target.value)}
                 rows={2}
-                className="w-full rounded-md border bg-transparent px-3 py-2 text-sm"
                 placeholder={t("foodAndWaterHint")}
               />
             </Field>
 
             <Field label={t("entryPoints")}>
-              <textarea
+              <Textarea
                 value={entryPoints}
                 onChange={(e) => setEntryPoints(e.target.value)}
                 rows={2}
-                className="w-full rounded-md border bg-transparent px-3 py-2 text-sm"
                 placeholder={t("entryPointsHint")}
               />
             </Field>
 
             <Field label={t("hygiene")}>
-              <textarea
+              <Textarea
                 value={hygiene}
                 onChange={(e) => setHygiene(e.target.value)}
                 rows={2}
-                className="w-full rounded-md border bg-transparent px-3 py-2 text-sm"
                 placeholder={t("hygieneHint")}
               />
             </Field>
 
             <Field label={t("recommendations")}>
-              <textarea
+              <Textarea
                 value={recommendations}
                 onChange={(e) => setRecommendations(e.target.value)}
                 rows={2}
-                className="w-full rounded-md border bg-transparent px-3 py-2 text-sm"
                 placeholder={t("recommendationsHint")}
+              />
+            </Field>
+
+            <Field label={t("previousTreatment")}>
+              <Textarea
+                value={previousTreatment}
+                onChange={(event) => setPreviousTreatment(event.target.value)}
+                rows={2}
+                placeholder={t("previousTreatmentHint")}
+              />
+            </Field>
+
+            <Field label={t("sitePhotos")}>
+              <PhotoCapture
+                photos={photos}
+                upload={uploadInspectionPhoto}
+                onChange={setPhotos}
+              />
+            </Field>
+
+            <Field label={t("notes")}>
+              <Textarea
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                rows={2}
+                placeholder={t("notesHint")}
               />
             </Field>
           </div>

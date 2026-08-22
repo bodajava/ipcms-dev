@@ -5,6 +5,7 @@ import {
   IsEnum,
   IsOptional,
   IsString,
+  IsUUID,
   MinLength,
 } from 'class-validator';
 import { RoleName } from '../../../generated/prisma/enums';
@@ -21,6 +22,7 @@ export class CreateUserDto {
   @IsString()
   @MinLength(MIN_PASSWORD_LENGTH)
   password: string;
+  @ApiPropertyOptional() @IsUUID() @IsOptional() branchId?: string;
 }
 
 export class UpdateUserDto {
@@ -34,6 +36,7 @@ export class UpdateUserDto {
   @MinLength(2)
   @IsOptional()
   fullName?: string;
+  @ApiPropertyOptional() @IsUUID() @IsOptional() branchId?: string;
 }
 
 export class ChangePasswordDto {

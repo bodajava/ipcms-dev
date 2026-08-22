@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Injectable,
   Module,
+  BadRequestException,
   NotFoundException,
   Param,
   Patch,
@@ -30,10 +32,15 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { RoleName, SiteAreaKind } from '../../generated/prisma/enums';
+import {
+  FacilityType,
+  RoleName,
+  SiteAreaKind,
+} from '../../generated/prisma/enums';
 
 export class CreateSiteDto {
   @ApiProperty() @IsUUID() customerId: string;
+  @ApiPropertyOptional() @IsUUID() @IsOptional() branchId?: string;
   @ApiProperty() @IsString() @MinLength(2) name: string;
   @ApiProperty() @IsString() address: string;
   @ApiProperty() @IsString() city: string;
@@ -44,6 +51,11 @@ export class CreateSiteDto {
   areaSqm?: number;
   @ApiPropertyOptional() @IsString() @IsOptional() accessNotes?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() riskNotes?: string;
+  @ApiPropertyOptional({ enum: FacilityType })
+  @IsEnum(FacilityType)
+  @IsOptional()
+  facilityType?: FacilityType;
+  @ApiPropertyOptional() @IsString() @IsOptional() activityNotes?: string;
 }
 
 export class UpdateSiteDto extends PartialType(CreateSiteDto) {}
@@ -58,6 +70,8 @@ export class CreateSiteAreaDto {
   @IsOptional()
   areaSqm?: number;
 }
+
+export class UpdateSiteAreaDto extends PartialType(CreateSiteAreaDto) {}
 
 @Injectable()
 export class SitesService {
@@ -78,6 +92,9 @@ export class SitesService {
         orderBy: { createdAt: 'desc' },
         include: {
           customer: { select: { id: true, name: true, code: true } },
+          branch: {
+            select: { id: true, code: true, nameAr: true, nameEn: true },
+          },
           _count: { select: { areas: true, visits: true } },
         },
       }),
@@ -91,6 +108,7 @@ export class SitesService {
       where: { id },
       include: {
         customer: true,
+        branch: true,
         areas: { orderBy: { name: 'asc' } },
         contracts: { where: { status: 'ACTIVE' } },
         visits: { orderBy: { scheduledAt: 'desc' }, take: 10 },
@@ -112,7 +130,75 @@ export class SitesService {
 
   async addArea(siteId: string, dto: CreateSiteAreaDto) {
     await this.findOne(siteId);
+    if (dto.parentId)
+      await this.assertParentBelongsToSite(siteId, dto.parentId);
     return this.prisma.siteArea.create({ data: { ...dto, siteId } });
+  }
+
+  private async assertParentBelongsToSite(siteId: string, parentId: string) {
+    const parent = await this.prisma.siteArea.findUnique({
+      where: { id: parentId },
+    });
+    if (!parent || parent.siteId !== siteId) {
+      throw new BadRequestException(
+        'The selected parent belongs to another site',
+      );
+    }
+    return parent;
+  }
+
+  async updateArea(siteId: string, areaId: string, dto: UpdateSiteAreaDto) {
+    await this.findOne(siteId);
+    const area = await this.prisma.siteArea.findUnique({
+      where: { id: areaId },
+    });
+    if (!area || area.siteId !== siteId)
+      throw new NotFoundException('Site area not found');
+    if (dto.parentId === areaId) {
+      throw new BadRequestException('An area cannot be its own parent');
+    }
+    if (dto.parentId) {
+      await this.assertParentBelongsToSite(siteId, dto.parentId);
+      const descendants = await this.descendantIds(areaId);
+      if (descendants.has(dto.parentId)) {
+        throw new BadRequestException(
+          'An area cannot be moved below one of its children',
+        );
+      }
+    }
+    return this.prisma.siteArea.update({ where: { id: areaId }, data: dto });
+  }
+
+  private async descendantIds(rootId: string) {
+    const seen = new Set<string>();
+    let frontier = [rootId];
+    while (frontier.length) {
+      const children = await this.prisma.siteArea.findMany({
+        where: { parentId: { in: frontier } },
+        select: { id: true },
+      });
+      frontier = children
+        .map((child) => child.id)
+        .filter((id) => !seen.has(id));
+      frontier.forEach((id) => seen.add(id));
+    }
+    return seen;
+  }
+
+  async removeArea(siteId: string, areaId: string) {
+    await this.findOne(siteId);
+    const area = await this.prisma.siteArea.findUnique({
+      where: { id: areaId },
+      include: { _count: { select: { children: true, findings: true } } },
+    });
+    if (!area || area.siteId !== siteId)
+      throw new NotFoundException('Site area not found');
+    if (area._count.children || area._count.findings) {
+      throw new BadRequestException(
+        'Move child areas and inspection findings before deleting this area',
+      );
+    }
+    return this.prisma.siteArea.delete({ where: { id: areaId } });
   }
 }
 
@@ -172,6 +258,22 @@ export class SitesController {
   @ApiOperation({ summary: 'Add a building / floor / zone / room to the site' })
   addArea(@Param('id') id: string, @Body() dto: CreateSiteAreaDto) {
     return this.service.addArea(id, dto);
+  }
+
+  @Roles(...WRITE)
+  @Patch(':siteId/areas/:areaId')
+  updateArea(
+    @Param('siteId') siteId: string,
+    @Param('areaId') areaId: string,
+    @Body() dto: UpdateSiteAreaDto,
+  ) {
+    return this.service.updateArea(siteId, areaId, dto);
+  }
+
+  @Roles(...WRITE)
+  @Delete(':siteId/areas/:areaId')
+  removeArea(@Param('siteId') siteId: string, @Param('areaId') areaId: string) {
+    return this.service.removeArea(siteId, areaId);
   }
 }
 

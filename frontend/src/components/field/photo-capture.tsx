@@ -20,9 +20,11 @@ const MAX_PHOTOS = 8;
 export function PhotoCapture({
   photos,
   onChange,
+  upload = uploadWorkOrderPhoto,
 }: {
   photos: UploadedPhoto[];
   onChange: (photos: UploadedPhoto[]) => void;
+  upload?: (file: File) => Promise<UploadedPhoto>;
 }) {
   const t = useTranslations("field.photos");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,10 +44,11 @@ export function PhotoCapture({
 
     for (const file of chosen) {
       try {
-        uploaded.push(await uploadWorkOrderPhoto(file));
+        uploaded.push(await upload(file));
       } catch (err) {
         // One bad file must not discard the ones that already succeeded.
-        setError((err as Error).message || t("failed"));
+        console.error("Photo upload failed", err);
+        setError(t("failed"));
       } finally {
         setUploading((n) => n - 1);
       }

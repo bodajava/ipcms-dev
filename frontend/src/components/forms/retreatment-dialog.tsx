@@ -79,7 +79,7 @@ export function RetreatmentDialog({
       queryClient.invalidateQueries({ queryKey: ["retreatments"] });
       onClose();
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   return (

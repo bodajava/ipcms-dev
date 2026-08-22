@@ -318,6 +318,18 @@ export class PlanningController {
   profitability(@Param('customerId') customerId: string) {
     return this.costing.customerProfitability(customerId);
   }
+
+  @Roles(RoleName.SENIOR_MANAGEMENT, RoleName.FINANCE)
+  @Get('reports/contract-profitability/:contractId')
+  contractProfitability(@Param('contractId') contractId: string) {
+    return this.costing.contractProfitability(contractId);
+  }
+
+  @Roles(RoleName.SENIOR_MANAGEMENT, RoleName.FINANCE)
+  @Get('reports/project-profitability/:projectId')
+  projectProfitability(@Param('projectId') projectId: string) {
+    return this.costing.projectProfitability(projectId);
+  }
 }
 
 @Module({

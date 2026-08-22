@@ -30,6 +30,7 @@ import {
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
+import { StorageService } from '../storage/storage.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -93,6 +94,7 @@ export class InspectionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reference: ReferenceService,
+    private readonly storage: StorageService,
   ) {}
 
   async findAll(dto: PaginationDto, status?: InspectionStatus) {
@@ -127,7 +129,21 @@ export class InspectionsService {
       },
     });
     if (!inspection) throw new NotFoundException('Inspection not found');
-    return inspection;
+    // photoUrls and each finding's photoUrl hold storage keys, which on S3 are
+    // private until signed. Signing has to happen per response: the signature
+    // expires, so it cannot be stored.
+    const [photoUrls, findings] = await Promise.all([
+      this.storage.resolveUrls(inspection.photoUrls),
+      Promise.all(
+        inspection.findings.map(async (finding) => ({
+          ...finding,
+          photoUrl: finding.photoUrl
+            ? await this.storage.resolveUrl(finding.photoUrl)
+            : finding.photoUrl,
+        })),
+      ),
+    ]);
+    return { ...inspection, photoUrls, findings };
   }
 
   create(dto: CreateInspectionDto) {

@@ -35,7 +35,7 @@ export function DashboardShell({
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <DashboardHeader title={title} subtitle={subtitle} />
-        <main className="flex flex-1 flex-col gap-6 p-6">
+        <main className="flex flex-1 flex-col gap-6 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
           <RequireAuth>{children}</RequireAuth>
         </main>
       </div>

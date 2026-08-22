@@ -20,7 +20,14 @@ test.describe("instant navigation: the app shell commits immediately", () => {
 
   // Initial load (hard navigation): the served document is the route's
   // prerendered static shell.
-  for (const route of ["/en", "/en/customers", "/en/inventory", "/ar/customers"]) {
+  for (const route of [
+    "/en",
+    "/en/customers",
+    "/en/inventory",
+    "/en/branches",
+    "/en/purchases",
+    "/ar/customers",
+  ]) {
     test(`initial load of ${route} serves the shell`, async ({ page, baseURL }) => {
       // baseURL goes to instant(), not goto(): the page is still about:blank
       // when the lock is acquired, so the cookie needs an explicit domain.

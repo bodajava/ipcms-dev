@@ -16,10 +16,23 @@
     "baseUrl": "./",
     "incremental": true,
     "skipLibCheck": true,
-    "strictNullChecks": true,
     "forceConsistentCasingInFileNames": true,
-    "noImplicitAny": false,
-    "strictBindCallApply": false,
-    "noFallthroughCasesInSwitch": false
+
+    // `nest new` ships with strict off and noImplicitAny false, which lets an
+    // untyped parameter become `any` without the word ever appearing — a grep
+    // for `any` comes back clean while the holes are still there. Turned on;
+    // it produced no implicit-any errors, so nothing was relying on it.
+    "strict": true,
+
+    // The one exception, and only because it is wrong here rather than
+    // inconvenient: every DTO property is assigned by class-transformer from
+    // the request body, not in a constructor, so this rule fires on all ~150
+    // of them. Satisfying it would mean marking each one `!`, which asserts
+    // "trust me, this is assigned" — the opposite of what validation is for.
+    // Whether those fields are really present is enforced at runtime by the
+    // ValidationPipe, which is the only place it can be enforced.
+    "strictPropertyInitialization": false,
+
+    "noFallthroughCasesInSwitch": true
   }
 }

@@ -33,6 +33,7 @@ import {
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
+import { StorageService } from '../storage/storage.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -104,6 +105,7 @@ export class WorkOrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reference: ReferenceService,
+    private readonly storage: StorageService,
   ) {}
 
   async findAll(dto: PaginationDto, status?: WorkOrderStatus) {
@@ -143,11 +145,15 @@ export class WorkOrdersService {
           },
         },
         materials: { include: { batch: { include: { product: true } } } },
+        observations: { include: { pestType: true } },
         reviewedBy: { select: { id: true, fullName: true } },
       },
     });
     if (!wo) throw new NotFoundException('Work order not found');
-    return wo;
+    // photoUrls holds storage keys. On S3 those are private and only become
+    // viewable once signed, which has to happen per response because the
+    // signature expires.
+    return { ...wo, photoUrls: await this.storage.resolveUrls(wo.photoUrls) };
   }
 
   // Starting a visit creates its work order (one per visit) and flips the

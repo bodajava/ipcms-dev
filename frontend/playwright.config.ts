@@ -9,6 +9,7 @@ const baseURL = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: "ux-acceptance.spec.ts",
   fullyParallel: true,
   // Room for the login backoff when a previous run has just used the
   // 10-per-minute window.

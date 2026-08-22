@@ -2,6 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import type { OfficialReportPdfPayload } from "@/lib/api";
+import { OfficialPdfButton } from "@/components/reports/official-pdf-button";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +30,8 @@ export function DocumentDialog({
   isLoading,
   error,
   onClose,
+  pdf,
+  pdfFilename,
   children,
 }: {
   title: string;
@@ -35,6 +39,8 @@ export function DocumentDialog({
   isLoading?: boolean;
   error?: unknown;
   onClose: () => void;
+  pdf?: Omit<OfficialReportPdfPayload, "locale">;
+  pdfFilename?: string;
   children: React.ReactNode;
 }) {
   const t = useTranslations("reports.document");
@@ -53,13 +59,14 @@ export function DocumentDialog({
           )}
           {error != null && (
             <p className="text-sm text-destructive">
-              {(error as Error).message}
+              {t("error")}
             </p>
           )}
           {!isLoading && error == null && children}
         </div>
 
         <DialogFooter>
+          {pdf && pdfFilename ? <OfficialPdfButton payload={pdf} filename={pdfFilename} disabled={isLoading || error != null} /> : null}
           <Button variant="outline" onClick={onClose}>
             {t("close")}
           </Button>

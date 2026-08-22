@@ -30,7 +30,10 @@ RUN pnpm install --frozen-lockfile --prod
 
 # ---- runner -----------------------------------------------------------------
 FROM node:22-alpine AS runner
-RUN corepack enable && addgroup -S app && adduser -S app -G app
+RUN corepack enable \
+  && apk add --no-cache font-noto font-noto-arabic \
+  && addgroup -S app \
+  && adduser -S app -G app
 WORKDIR /app
 ENV NODE_ENV=production
 

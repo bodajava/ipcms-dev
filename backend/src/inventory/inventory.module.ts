@@ -6,6 +6,8 @@ import {
   Injectable,
   Module,
   NotFoundException,
+  Param,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -15,6 +17,7 @@ import {
   ApiProperty,
   ApiPropertyOptional,
   ApiTags,
+  PartialType,
 } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -67,7 +70,15 @@ export class CreateProductDto {
   @Min(0)
   @IsOptional()
   reorderLevel?: number;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  unitCost?: number;
 }
+
+export class UpdateProductDto extends PartialType(CreateProductDto) {}
 
 export class CreateWarehouseDto {
   @ApiProperty() @IsString() code: string;
@@ -76,7 +87,10 @@ export class CreateWarehouseDto {
   @IsEnum(WarehouseKind)
   @IsOptional()
   kind?: WarehouseKind;
+  @ApiPropertyOptional() @IsUUID() @IsOptional() branchId?: string;
 }
+
+export class UpdateWarehouseDto extends PartialType(CreateWarehouseDto) {}
 
 export class ReceiveStockDto {
   @ApiProperty() @IsUUID() productId: string;
@@ -182,16 +196,55 @@ export class InventoryService {
 
   createProduct(dto: CreateProductDto) {
     return this.prisma.product.create({
-      data: { ...dto, reorderLevel: new Prisma.Decimal(dto.reorderLevel ?? 0) },
+      data: {
+        ...dto,
+        reorderLevel: new Prisma.Decimal(dto.reorderLevel ?? 0),
+        unitCost:
+          dto.unitCost === undefined
+            ? undefined
+            : new Prisma.Decimal(dto.unitCost),
+      },
+    });
+  }
+
+  async updateProduct(id: string, dto: UpdateProductDto) {
+    const existing = await this.prisma.product.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Product not found');
+    return this.prisma.product.update({
+      where: { id },
+      data: {
+        ...dto,
+        reorderLevel:
+          dto.reorderLevel === undefined
+            ? undefined
+            : new Prisma.Decimal(dto.reorderLevel),
+        unitCost:
+          dto.unitCost === undefined
+            ? undefined
+            : new Prisma.Decimal(dto.unitCost),
+      },
     });
   }
 
   listWarehouses() {
-    return this.prisma.warehouse.findMany({ orderBy: { name: 'asc' } });
+    return this.prisma.warehouse.findMany({
+      orderBy: { name: 'asc' },
+      include: {
+        branch: {
+          select: { id: true, code: true, nameAr: true, nameEn: true },
+        },
+      },
+    });
   }
 
   createWarehouse(dto: CreateWarehouseDto) {
     return this.prisma.warehouse.create({ data: dto });
+  }
+
+  async updateWarehouse(id: string, dto: UpdateWarehouseDto) {
+    const existing = await this.prisma.warehouse.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Warehouse not found');
+    return this.prisma.warehouse.update({ where: { id }, data: dto });
   }
 
   listBatches(productId?: string, warehouseId?: string) {
@@ -524,6 +577,12 @@ export class InventoryController {
     return this.service.createProduct(dto);
   }
 
+  @Roles(...STOCK_ROLES)
+  @Patch('products/:id')
+  updateProduct(@Param('id') id: string, @Body() dto: UpdateProductDto) {
+    return this.service.updateProduct(id, dto);
+  }
+
   @Roles(...READ_ROLES)
   @Get('warehouses')
   listWarehouses() {
@@ -534,6 +593,12 @@ export class InventoryController {
   @Post('warehouses')
   createWarehouse(@Body() dto: CreateWarehouseDto) {
     return this.service.createWarehouse(dto);
+  }
+
+  @Roles(...STOCK_ROLES)
+  @Patch('warehouses/:id')
+  updateWarehouse(@Param('id') id: string, @Body() dto: UpdateWarehouseDto) {
+    return this.service.updateWarehouse(id, dto);
   }
 
   @Roles(...READ_ROLES)

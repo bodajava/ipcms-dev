@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { addTeamMember, createTeam, getTechnicians, type TeamRow } from "@/lib/api";
+import { addTeamMember, createTeam, getBranches, getTechnicians, type TeamRow } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
 import { FormDialog, Field } from "@/components/forms/form-dialog";
@@ -28,21 +28,28 @@ import {
 /** Creates a field team (manual §13). */
 export function NewTeamDialog() {
   const t = useTranslations("teams.form");
+  const tForms = useTranslations("forms");
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const mutation = useMutation({
-    mutationFn: () => createTeam(name),
+    mutationFn: () => createTeam(name, branchId || undefined),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teams"] });
       setOpen(false);
       setName("");
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
+  });
+  const branches = useQuery({
+    queryKey: ["branches"],
+    queryFn: getBranches,
+    enabled: open,
   });
 
   if (!can(user?.role, "manageTeams")) return null;
@@ -65,6 +72,12 @@ export function NewTeamDialog() {
     >
       <Field label={t("name")}>
         <Input value={name} onChange={(e) => setName(e.target.value)} required />
+      </Field>
+      <Field label={t("branch")}>
+        <Select value={branchId} onValueChange={setBranchId}>
+          <SelectTrigger><SelectValue placeholder={t("branchPlaceholder")} /></SelectTrigger>
+          <SelectContent>{branches.data?.filter((branch) => branch.isActive).map((branch) => <SelectItem key={branch.id} value={branch.id}>{branch.code} · {branch.nameAr}</SelectItem>)}</SelectContent>
+        </Select>
       </Field>
     </FormDialog>
   );
@@ -104,7 +117,7 @@ export function AddMemberDialog({
       queryClient.invalidateQueries({ queryKey: ["teams"] });
       onClose();
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   return (

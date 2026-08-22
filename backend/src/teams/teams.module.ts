@@ -31,11 +31,13 @@ import { RoleName } from '../../generated/prisma/enums';
 
 export class CreateTeamDto {
   @ApiProperty() @IsString() @MinLength(2) name: string;
+  @ApiPropertyOptional() @IsUUID() @IsOptional() branchId?: string;
 }
 
 export class UpdateTeamDto {
   @ApiPropertyOptional() @IsString() @MinLength(2) @IsOptional() name?: string;
   @ApiPropertyOptional() @IsBoolean() @IsOptional() isActive?: boolean;
+  @ApiPropertyOptional() @IsUUID() @IsOptional() branchId?: string;
 }
 
 export class AddMemberDto {
@@ -50,6 +52,9 @@ export class TeamsService {
     return this.prisma.team.findMany({
       orderBy: { name: 'asc' },
       include: {
+        branch: {
+          select: { id: true, code: true, nameAr: true, nameEn: true },
+        },
         members: {
           include: {
             user: {
@@ -71,6 +76,7 @@ export class TeamsService {
     const team = await this.prisma.team.findUnique({
       where: { id },
       include: {
+        branch: true,
         members: {
           include: {
             user: {
@@ -100,7 +106,7 @@ export class TeamsService {
   }
 
   async addMember(teamId: string, dto: AddMemberDto) {
-    await this.findOne(teamId);
+    const team = await this.findOne(teamId);
     const user = await this.prisma.user.findUnique({
       where: { id: dto.userId },
       include: { role: true },
@@ -117,6 +123,11 @@ export class TeamsService {
     if (!fieldRoles.includes(user.role.name)) {
       throw new BadRequestException(
         `${user.role.name} is not a field role and cannot join a team`,
+      );
+    }
+    if (team.branchId && user.branchId !== team.branchId) {
+      throw new BadRequestException(
+        'Assign the person to the same branch before adding them to this team',
       );
     }
 

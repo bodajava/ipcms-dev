@@ -10,7 +10,12 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CustomersService } from './customers.service';
-import { CreateCustomerDto, UpdateCustomerDto } from './customers.dto';
+import {
+  CreateCustomerDto,
+  CustomerContactDto,
+  UpdateCustomerContactDto,
+  UpdateCustomerDto,
+} from './customers.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleName } from '../../generated/prisma/enums';
@@ -70,5 +75,33 @@ export class CustomersController {
   @ApiOperation({ summary: 'Deactivate a customer (history is preserved)' })
   deactivate(@Param('id') id: string) {
     return this.service.deactivate(id);
+  }
+
+  @Roles(...WRITE_ROLES)
+  @Post(':customerId/contacts')
+  addContact(
+    @Param('customerId') customerId: string,
+    @Body() dto: CustomerContactDto,
+  ) {
+    return this.service.addContact(customerId, dto);
+  }
+
+  @Roles(...WRITE_ROLES)
+  @Patch(':customerId/contacts/:contactId')
+  updateContact(
+    @Param('customerId') customerId: string,
+    @Param('contactId') contactId: string,
+    @Body() dto: UpdateCustomerContactDto,
+  ) {
+    return this.service.updateContact(customerId, contactId, dto);
+  }
+
+  @Roles(...WRITE_ROLES)
+  @Delete(':customerId/contacts/:contactId')
+  removeContact(
+    @Param('customerId') customerId: string,
+    @Param('contactId') contactId: string,
+  ) {
+    return this.service.removeContact(customerId, contactId);
   }
 }

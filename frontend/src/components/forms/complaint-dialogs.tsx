@@ -4,9 +4,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import {
+  assignComplaint,
   closeComplaint,
   createComplaint,
   getCustomers,
+  getComplaintAssignees,
   getSites,
   resolveComplaint,
   type ComplaintRow,
@@ -25,6 +27,54 @@ import {
 } from "@/components/ui/select";
 
 const SEVERITIES = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
+
+export function AssignComplaintDialog({
+  complaint,
+  onClose,
+}: {
+  complaint: ComplaintRow;
+  onClose: () => void;
+}) {
+  const t = useTranslations("complaints.assign");
+  const tForms = useTranslations("forms");
+  const queryClient = useQueryClient();
+  const [assignedToId, setAssignedToId] = useState(complaint.assignedTo?.id ?? "");
+  const assignees = useQuery({
+    queryKey: ["complaint-assignees"],
+    queryFn: getComplaintAssignees,
+  });
+  const mutation = useMutation({
+    mutationFn: () => assignComplaint(complaint.id, assignedToId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["complaints"] });
+      onClose();
+    },
+  });
+
+  return (
+    <FormDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      triggerLabel=""
+      title={t("title")}
+      description={`${complaint.reference} — ${complaint.subject}`}
+      isPending={mutation.isPending}
+      errorMessage={mutation.isError ? tForms("error") : null}
+      onSubmit={() => assignedToId && mutation.mutate()}
+    >
+      <Field label={t("responsible")}>
+        <Select value={assignedToId} onValueChange={setAssignedToId}>
+          <SelectTrigger className="w-full"><SelectValue placeholder={t("choose")} /></SelectTrigger>
+          <SelectContent>
+            {assignees.data?.map((person) => (
+              <SelectItem key={person.id} value={person.id}>{person.fullName}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+    </FormDialog>
+  );
+}
 
 export function NewComplaintDialog() {
   const t = useTranslations("complaints.form");

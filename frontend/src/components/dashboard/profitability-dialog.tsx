@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { getCustomerProfitability, type CustomerRow } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { OfficialPdfButton } from "@/components/reports/official-pdf-button";
 import {
   Dialog,
   DialogContent,
@@ -57,7 +58,7 @@ export function ProfitabilityDialog({
             <p className="text-sm text-muted-foreground">{tForms("saving")}</p>
           )}
           {error && (
-            <p className="text-sm text-destructive">{(error as Error).message}</p>
+            <p className="text-sm text-destructive">{t("error")}</p>
           )}
 
           {data && (
@@ -106,6 +107,7 @@ export function ProfitabilityDialog({
         </div>
 
         <DialogFooter>
+          {data ? <OfficialPdfButton filename={`customer-profitability-${customer.code}`} payload={{ title: t("title"), subtitle: `${customer.code} · ${customer.name}`, summary: [{ label: t("revenue"), value: money(data.revenue) }, { label: t("cost"), value: money(data.cost) }, { label: t("contribution"), value: money(data.contributionMargin) }, { label: t("jobsCosted", { count: data.jobsCosted }), value: data.marginPercent == null ? "—" : `${data.marginPercent}%` }], columns: [{ key: "job", label: t("incomplete", { refs: "" }) }], rows: data.jobsWithMissingCosts.map((job) => ({ job })) }} /> : null}
           <Button variant="outline" onClick={onClose}>
             {t("close")}
           </Button>

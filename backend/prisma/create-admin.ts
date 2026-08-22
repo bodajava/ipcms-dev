@@ -83,7 +83,7 @@ function askTty(label: string, hidden: boolean): Promise<string> {
         if (char === BACKSPACE || char === '\b') {
           if (value.length > 0) {
             value = value.slice(0, -1);
-            if (!hidden) stdout.write('\b \b');
+            stdout.write('\b \b');
           }
           continue;
         }
@@ -91,7 +91,13 @@ function askTty(label: string, hidden: boolean): Promise<string> {
         if (char < ' ') continue;
 
         value += char;
-        if (!hidden) stdout.write(char);
+        // A hidden field echoes one asterisk per character rather than
+        // nothing at all. A completely blank prompt gives no way to tell
+        // typing from a hung terminal, and no way to notice that the keyboard
+        // was on the wrong layout or that a key did not register — which ends
+        // with an account whose password nobody knows. Length is the only
+        // thing this leaks, and it is worth that.
+        stdout.write(hidden ? '*' : char);
       }
     };
 

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserMinus } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getTeams, removeTeamMember, type TeamRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function TeamsPage() {
   const t = useTranslations("teams");
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const [addingTo, setAddingTo] = useState<TeamRow | null>(null);
   const { user } = useAuth();
@@ -38,7 +39,7 @@ export default function TeamsPage() {
       </div>
 
       {isLoading && <p className="text-sm text-muted-foreground">{t("loading")}</p>}
-      {error && <p className="text-sm text-destructive">{(error as Error).message}</p>}
+      {error && <p className="text-sm text-destructive">{t("error")}</p>}
       {data?.length === 0 && (
         <p className="text-sm text-muted-foreground">{t("empty")}</p>
       )}
@@ -52,6 +53,7 @@ export default function TeamsPage() {
                 <span className="text-xs text-muted-foreground">
                   {t("visitCount", { count: team._count.visits })}
                 </span>
+                {team.branch ? <span className="text-xs text-muted-foreground">{locale === "ar" ? team.branch.nameAr : team.branch.nameEn}</span> : null}
               </div>
               {!team.isActive && <StatusBadge value="INACTIVE" />}
             </CardHeader>

@@ -6,6 +6,7 @@ import { useState } from "react";
 import {
   assignAsset,
   createAsset,
+  getBranches,
   getTechnicians,
   serviceAsset,
   type AssetRow,
@@ -44,6 +45,7 @@ const KINDS = [
 /** Registers a piece of equipment or a vehicle (manual §12). */
 export function NewAssetDialog() {
   const t = useTranslations("assets.form");
+  const tForms = useTranslations("forms");
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
@@ -54,7 +56,13 @@ export function NewAssetDialog() {
   const [serialNumber, setSerialNumber] = useState("");
   const [plateNumber, setPlateNumber] = useState("");
   const [nextServiceAt, setNextServiceAt] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const branches = useQuery({
+    queryKey: ["branches"],
+    queryFn: getBranches,
+    enabled: open,
+  });
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -69,6 +77,7 @@ export function NewAssetDialog() {
         nextServiceAt: nextServiceAt
           ? new Date(nextServiceAt).toISOString()
           : undefined,
+        branchId: branchId || undefined,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assets"] });
@@ -79,7 +88,7 @@ export function NewAssetDialog() {
       setPlateNumber("");
       setNextServiceAt("");
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   if (!can(user?.role, "manageAssets")) return null;
@@ -144,6 +153,12 @@ export function NewAssetDialog() {
           onChange={(e) => setNextServiceAt(e.target.value)}
         />
       </Field>
+      <Field label={t("branch")}>
+        <Select value={branchId} onValueChange={setBranchId}>
+          <SelectTrigger><SelectValue placeholder={t("branchPlaceholder")} /></SelectTrigger>
+          <SelectContent>{branches.data?.filter((branch) => branch.isActive).map((branch) => <SelectItem key={branch.id} value={branch.id}>{branch.code} · {branch.nameAr}</SelectItem>)}</SelectContent>
+        </Select>
+      </Field>
     </FormDialog>
   );
 }
@@ -181,7 +196,7 @@ export function AssignAssetDialog({
       queryClient.invalidateQueries({ queryKey: ["assets"] });
       onClose();
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   return (
@@ -283,7 +298,7 @@ export function ServiceAssetDialog({
       queryClient.invalidateQueries({ queryKey: ["assets"] });
       onClose();
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   return (

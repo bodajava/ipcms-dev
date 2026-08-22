@@ -7,12 +7,19 @@ import { getVisits, type VisitRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { NewVisitDialog, ManageVisitDialog } from "@/components/forms/visit-dialogs";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 
 export default function SchedulePage() {
   const t = useTranslations("schedule");
   const tKind = useTranslations("visitKind");
   const locale = useLocale();
   const [page, setPage] = useState(1);
+  const [managing, setManaging] = useState<VisitRow | null>(null);
+  const { user } = useAuth();
+  const mayManage = can(user?.role, "manageVisits");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["visits", page],
@@ -35,6 +42,7 @@ export default function SchedulePage() {
       className: "text-muted-foreground",
     },
     { header: t("columns.kind"), cell: (r) => tKind(r.kind) },
+    { header: t("columns.priority"), cell: (r) => t(`priorities.${r.priority}`) },
     {
       header: t("columns.technician"),
       cell: (r) => r.technician?.fullName ?? "—",
@@ -52,10 +60,16 @@ export default function SchedulePage() {
       align: "end",
       className: "tabular-nums text-muted-foreground whitespace-nowrap",
     },
+    {
+      header: t("columns.action"),
+      align: "end",
+      cell: (row) => mayManage ? <Button size="sm" variant="outline" onClick={() => setManaging(row)}>{t("manageAction")}</Button> : "—",
+    },
   ];
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
+      <div className="flex justify-end"><NewVisitDialog /></div>
       <DataTable
         rows={data?.items}
         columns={columns}
@@ -66,6 +80,7 @@ export default function SchedulePage() {
         totalPages={data?.totalPages ?? 1}
         onPageChange={setPage}
       />
+      {managing ? <ManageVisitDialog visit={managing} onClose={() => setManaging(null)} /> : null}
     </DashboardShell>
   );
 }

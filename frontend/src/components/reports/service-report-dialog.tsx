@@ -8,6 +8,7 @@ import {
   DocumentDialog,
   Section,
 } from "@/components/reports/document-dialog";
+import { StatusBadge } from "@/components/dashboard/status-badge";
 
 /**
  * §17 تقرير الخدمة والمعالجة — what was done on one visit.
@@ -26,7 +27,10 @@ export function ServiceReportDialog({
   onClose: () => void;
 }) {
   const t = useTranslations("reports.serviceReport");
+  const tPdf = useTranslations("reports.pdf");
   const tChecklist = useTranslations("workOrders.checklist");
+  const tSeverity = useTranslations("severity");
+  const tStatus = useTranslations("status");
   const locale = useLocale();
 
   const { data, isLoading, error } = useQuery({
@@ -49,6 +53,30 @@ export function ServiceReportDialog({
       isLoading={isLoading}
       error={error}
       onClose={onClose}
+      pdfFilename={`service-${workOrder.reference}`}
+      pdf={data ? {
+        title: t("title"),
+        subtitle: `${workOrder.reference} · ${data.customer.name} · ${data.site.name}`,
+        summary: [
+          { label: tPdf("status"), value: tStatus(data.status) },
+          { label: t("signed"), value: data.signed ? t("yes") : t("no") },
+          { label: t("photos"), value: String(data.photoCount) },
+          { label: t("carriedOut", { by: "", at: "" }), value: `${data.technician?.fullName ?? "—"} · ${when(data.completedAt)}` },
+        ],
+        columns: [
+          { key: "section", label: tPdf("section") },
+          { key: "item", label: tPdf("item") },
+          { key: "result", label: tPdf("result") },
+          { key: "details", label: tPdf("details") },
+        ],
+        rows: [
+          ...data.observations.map((row) => ({ section: t("observations"), item: locale === "ar" ? row.pestAr : row.pestEn, result: tSeverity(row.severity), details: [row.locationNote, row.notes].filter(Boolean).join(" · ") })),
+          ...data.materials.map((row) => ({ section: t("materials"), item: locale === "ar" ? row.productAr : row.product, result: `${row.quantity} ${row.unit}`, details: `${row.batchNo}${row.dosageNote ? ` · ${row.dosageNote}` : ""}` })),
+          ...data.checklist.map((row) => ({ section: tChecklist("title"), item: locale === "ar" ? row.promptAr : row.prompt, result: row.result, details: row.note })),
+          { section: t("treatmentNotes"), item: data.treatmentNotes, result: "", details: "" },
+          { section: t("advice"), item: data.postServiceAdvice, result: "", details: "" },
+        ].filter((row) => row.item),
+      } : undefined}
     >
       {data && (
         <>
@@ -64,6 +92,28 @@ export function ServiceReportDialog({
                 at: when(data.completedAt),
               })}
             </span>
+          </div>
+
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">
+              {t("observations")}
+            </span>
+            {data.observations.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("noObservations")}</p>
+            ) : (
+              <ul className="grid gap-1.5">
+                {data.observations.map((observation, index) => (
+                  <li key={index} className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-medium">
+                      {locale === "ar" ? observation.pestAr : observation.pestEn}
+                    </span>
+                    <StatusBadge value={observation.severity} namespace="severity" />
+                    {observation.locationNote ? <span>{observation.locationNote}</span> : null}
+                    {observation.notes ? <span className="text-muted-foreground">· {observation.notes}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="grid gap-2">

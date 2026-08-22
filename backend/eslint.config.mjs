@@ -26,9 +26,13 @@ export default tseslint.config(
   },
   {
     rules: {
-      '@typescript-eslint/no-explicit-any': 'off',
-      '@typescript-eslint/no-floating-promises': 'warn',
-      '@typescript-eslint/no-unsafe-argument': 'warn',
+      // Was 'off' from the generator. There is not one `any` in src/, so
+      // turning it on costs nothing today and stops the next one arriving.
+      // Use `unknown` and narrow it, which is what the codebase already does.
+      '@typescript-eslint/no-explicit-any': 'error',
+      // A dropped promise here is a write that silently never happened.
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-unsafe-argument': 'error',
       "prettier/prettier": ["error", { endOfLine: "auto" }],
     },
   },

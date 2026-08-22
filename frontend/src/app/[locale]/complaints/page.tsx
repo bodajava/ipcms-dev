@@ -9,10 +9,13 @@ import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import {
   NewComplaintDialog,
+  AssignComplaintDialog,
   ResolveComplaintDialog,
 } from "@/components/forms/complaint-dialogs";
 import { RetreatmentDialog } from "@/components/forms/retreatment-dialog";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 
 export default function ComplaintsPage() {
   const t = useTranslations("complaints");
@@ -20,6 +23,9 @@ export default function ComplaintsPage() {
   const [page, setPage] = useState(1);
   const [resolving, setResolving] = useState<ComplaintRow | null>(null);
   const [retreating, setRetreating] = useState<ComplaintRow | null>(null);
+  const [assigning, setAssigning] = useState<ComplaintRow | null>(null);
+  const { user } = useAuth();
+  const mayManage = can(user?.role, "createComplaint");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["complaints", page],
@@ -48,7 +54,12 @@ export default function ComplaintsPage() {
       // Only offered while the complaint is still open — §14 closes it once
       // the root cause and corrective action are on record.
       cell: (r) => (
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
+          {mayManage && r.status !== "CLOSED" ? (
+            <Button size="sm" variant="outline" onClick={() => setAssigning(r)}>
+              {t("assignAction")}
+            </Button>
+          ) : null}
           {r.status !== "CLOSED" && r.status !== "RESOLVED" && (
             <Button size="sm" variant="outline" onClick={() => setResolving(r)}>
               {t("resolveAction")}
@@ -102,6 +113,9 @@ export default function ComplaintsPage() {
           onClose={() => setRetreating(null)}
         />
       )}
+      {assigning ? (
+        <AssignComplaintDialog complaint={assigning} onClose={() => setAssigning(null)} />
+      ) : null}
     </DashboardShell>
   );
 }

@@ -1,16 +1,21 @@
 import {
+  Body,
   Controller,
   Get,
   Injectable,
   Module,
   Param,
+  Post,
   Query,
+  Res,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleName } from '../../generated/prisma/enums';
 import { Prisma } from '../../generated/prisma/client';
+import type { Response } from 'express';
+import { OfficialReportPdfDto, ReportPdfService } from './report-pdf.service';
 
 /**
  * The reports the manual names in §17 that the dashboard did not already
@@ -157,18 +162,22 @@ export class ReportsService {
         status: i.status,
         scheduledAt: i.scheduledAt,
         overallSeverity: i.overallSeverity,
-        pests: i.findings.map((f) => f.pestType.nameEn),
+        pests: i.findings.map((f) => ({
+          nameEn: f.pestType.nameEn,
+          nameAr: f.pestType.nameAr,
+        })),
       })),
       visits: site.visits.map((v) => ({
         id: v.id,
         reference: v.reference,
         status: v.status,
         scheduledAt: v.scheduledAt,
-        service: v.serviceType?.nameEn ?? null,
+        service: v.serviceType,
         technician: v.technician?.fullName ?? null,
         materials:
           v.workOrder?.materials.map((m) => ({
-            product: m.batch.product.nameEn,
+            productEn: m.batch.product.nameEn,
+            productAr: m.batch.product.nameAr,
             quantity: m.quantity.toString(),
             unit: m.batch.product.unit,
           })) ?? [],
@@ -343,6 +352,7 @@ export class ReportsService {
           },
         },
         materials: { include: { batch: { include: { product: true } } } },
+        observations: { include: { pestType: true } },
         reviewedBy: { select: { id: true, fullName: true } },
         checklistAnswers: {
           include: { item: true, template: true },
@@ -369,6 +379,13 @@ export class ReportsService {
       postServiceAdvice: workOrder.postServiceAdvice,
       photoCount: workOrder.photoUrls.length,
       signed: Boolean(workOrder.customerSignature),
+      observations: workOrder.observations.map((observation) => ({
+        pestEn: observation.pestType.nameEn,
+        pestAr: observation.pestType.nameAr,
+        severity: observation.severity,
+        locationNote: observation.locationNote,
+        notes: observation.notes,
+      })),
       materials: workOrder.materials.map((m) => ({
         product: m.batch.product.nameEn,
         productAr: m.batch.product.nameAr,
@@ -640,7 +657,41 @@ const MANAGEMENT = [
 @ApiBearerAuth()
 @Controller('reports')
 export class ReportsController {
-  constructor(private readonly service: ReportsService) {}
+  constructor(
+    private readonly service: ReportsService,
+    private readonly pdf: ReportPdfService,
+  ) {}
+
+  @Roles(
+    ...MANAGEMENT,
+    RoleName.SALES,
+    RoleName.WAREHOUSE,
+    RoleName.FINANCE,
+    RoleName.QUALITY_OFFICER,
+    RoleName.SUPERVISOR,
+    RoleName.TECHNICIAN,
+  )
+  @Post('pdf')
+  @ApiOperation({ summary: 'Generate an official bilingual PDF report' })
+  async officialPdf(
+    @Body() dto: OfficialReportPdfDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const pdf = await this.pdf.create(dto);
+    const filename =
+      dto.title
+        .normalize('NFKD')
+        .replace(/[^\p{L}\p{N}]+/gu, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 80) || 'report';
+    response.setHeader('Content-Type', 'application/pdf');
+    response.setHeader('Content-Length', pdf.length);
+    response.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${filename}.pdf"; filename*=UTF-8''${encodeURIComponent(filename)}.pdf`,
+    );
+    return pdf;
+  }
 
   @Roles(...MANAGEMENT, RoleName.WAREHOUSE, RoleName.SUPERVISOR)
   @Get('material-consumption')
@@ -720,6 +771,6 @@ export class ReportsController {
 
 @Module({
   controllers: [ReportsController],
-  providers: [ReportsService],
+  providers: [ReportsService, ReportPdfService],
 })
 export class ReportsModule {}

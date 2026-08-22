@@ -8,6 +8,8 @@ import {
   createInvoice,
   getContracts,
   getCustomers,
+  getProjects,
+  getVisits,
   issueInvoice,
   recordPayment,
   type InvoiceRow,
@@ -29,8 +31,9 @@ interface Line {
   description: string;
   quantity: string;
   unitPrice: string;
+  visitId: string;
 }
-const emptyLine: Line = { description: "", quantity: "1", unitPrice: "" };
+const emptyLine: Line = { description: "", quantity: "1", unitPrice: "", visitId: "" };
 
 const METHODS = ["CASH", "BANK_TRANSFER", "CHEQUE", "CARD"] as const;
 
@@ -44,6 +47,7 @@ export function NewInvoiceDialog() {
   const [open, setOpen] = useState(false);
   const [customerId, setCustomerId] = useState("");
   const [contractId, setContractId] = useState("");
+  const [projectId, setProjectId] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [taxRate, setTaxRate] = useState("14");
   const [lines, setLines] = useState<Line[]>([{ ...emptyLine }]);
@@ -61,6 +65,18 @@ export function NewInvoiceDialog() {
     enabled: open && !!customerId,
     select: (page) => page.items.filter((c) => c.customer.id === customerId),
   });
+  const { data: projects } = useQuery({
+    queryKey: ["projects", "for-customer", customerId],
+    queryFn: () => getProjects(1),
+    enabled: open && !!customerId,
+    select: (page) => page.items.filter((project) => project.customer.id === customerId),
+  });
+  const { data: visits } = useQuery({
+    queryKey: ["visits", "for-customer", customerId],
+    queryFn: () => getVisits(1),
+    enabled: open && !!customerId,
+    select: (page) => page.items.filter((visit) => visit.site.customer.id === customerId),
+  });
 
   // Mirrors the server's arithmetic so the total shown is the total stored.
   const subtotal = lines.reduce(
@@ -74,6 +90,7 @@ export function NewInvoiceDialog() {
   const reset = () => {
     setCustomerId("");
     setContractId("");
+    setProjectId("");
     setDueDate("");
     setTaxRate("14");
     setLines([{ ...emptyLine }]);
@@ -85,6 +102,7 @@ export function NewInvoiceDialog() {
       const invoice = await createInvoice({
         customerId,
         contractId: contractId || undefined,
+        projectId: projectId || undefined,
         dueDate: new Date(dueDate).toISOString(),
         taxRate: Number(taxRate) || 0,
         lines: lines
@@ -93,6 +111,7 @@ export function NewInvoiceDialog() {
             description: l.description,
             quantity: Number(l.quantity) || 1,
             unitPrice: Number(l.unitPrice),
+            visitId: l.visitId || undefined,
           })),
       });
       // Issuing is separate so a draft can be reviewed before it goes out.
@@ -139,6 +158,8 @@ export function NewInvoiceDialog() {
           onValueChange={(v) => {
             setCustomerId(v);
             setContractId("");
+            setProjectId("");
+            setLines((rows) => rows.map((line) => ({ ...line, visitId: "" })));
           }}
         >
           <SelectTrigger className="w-full min-w-0">
@@ -148,6 +169,15 @@ export function NewInvoiceDialog() {
             {customers?.items.map((c) => (
               <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
             ))}
+          </SelectContent>
+        </Select>
+      </Field>
+
+      <Field label={t("fields.project")}>
+        <Select value={projectId} onValueChange={setProjectId} disabled={!customerId}>
+          <SelectTrigger className="w-full min-w-0"><SelectValue placeholder={t("placeholders.project")} /></SelectTrigger>
+          <SelectContent>
+            {projects?.map((project) => <SelectItem key={project.id} value={project.id}>{project.reference} · {project.name}</SelectItem>)}
           </SelectContent>
         </Select>
       </Field>
@@ -180,6 +210,12 @@ export function NewInvoiceDialog() {
         </div>
         {lines.map((line, i) => (
           <div key={i} className="grid gap-2 rounded-md border p-3">
+            <Select value={line.visitId} onValueChange={(value) => setLine(i, { visitId: value })} disabled={!customerId}>
+              <SelectTrigger className="w-full min-w-0"><SelectValue placeholder={t("placeholders.visit")} /></SelectTrigger>
+              <SelectContent>
+                {visits?.map((visit) => <SelectItem key={visit.id} value={visit.id}>{visit.reference} · {visit.site.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
             <Input
               value={line.description}
               placeholder={t("placeholders.description")}
@@ -307,7 +343,7 @@ export function RecordPaymentDialog({
       title={t("title")}
       description={`${invoice.reference} — ${t("outstanding")}: ${money(outstanding)}`}
       isPending={mutation.isPending}
-      errorMessage={error ?? (mutation.isError ? (mutation.error as Error).message : null)}
+      errorMessage={error ?? (mutation.isError ? tForms("error") : null)}
       onSubmit={() => {
         setError(null);
         const value = Number(amount);

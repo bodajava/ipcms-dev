@@ -1,9 +1,14 @@
 "use client";
 
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { getChecklistTemplates, getIncidents, type IncidentRow } from "@/lib/api";
+import { getChecklistTemplates, getIncidents, investigateIncident, type IncidentRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -15,6 +20,7 @@ import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChecklistTemplateDialog } from "@/components/forms/checklist-template-dialog";
 
 export default function QualityPage() {
   const t = useTranslations("quality");
@@ -23,6 +29,11 @@ export default function QualityPage() {
   const [closing, setClosing] = useState<IncidentRow | null>(null);
   const { user } = useAuth();
   const mayClose = can(user?.role, "closeIncident");
+  const queryClient = useQueryClient();
+  const investigate = useMutation({
+    mutationFn: investigateIncident,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["incidents"] }),
+  });
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["incidents", page],
@@ -62,9 +73,10 @@ export default function QualityPage() {
         !mayClose || r.status === "CLOSED" ? (
           <span className="text-muted-foreground">—</span>
         ) : (
-          <Button size="sm" variant="outline" onClick={() => setClosing(r)}>
-            {t("closeAction")}
-          </Button>
+          <div className="flex justify-end gap-2">
+            {r.status === "OPEN" ? <Button size="sm" variant="outline" disabled={investigate.isPending} onClick={() => investigate.mutate(r.id)}>{t("investigateAction")}</Button> : null}
+            <Button size="sm" variant="outline" onClick={() => setClosing(r)}>{t("closeAction")}</Button>
+          </div>
         ),
     },
     {
@@ -82,7 +94,8 @@ export default function QualityPage() {
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
+        {mayClose ? <ChecklistTemplateDialog /> : null}
         <NewIncidentDialog />
       </div>
 

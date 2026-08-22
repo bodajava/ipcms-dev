@@ -116,7 +116,7 @@ export function TreatmentPlanDialog({
       queryClient.invalidateQueries({ queryKey: ["plan", inspection.id] });
       onClose();
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   const agree = useMutation({
@@ -125,7 +125,7 @@ export function TreatmentPlanDialog({
       queryClient.invalidateQueries({ queryKey: ["plan", inspection.id] });
       onClose();
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   const update = (i: number, patch: Partial<Row>) =>

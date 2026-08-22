@@ -15,7 +15,9 @@ type Counted =
   | 'customer'
   | 'project'
   | 'safetyIncident'
-  | 'treatmentPlan';
+  | 'treatmentPlan'
+  | 'purchaseOrder'
+  | 'purchaseReceipt';
 
 const PREFIX: Record<Counted, string> = {
   inspection: 'INS',
@@ -27,6 +29,8 @@ const PREFIX: Record<Counted, string> = {
   project: 'PRJ',
   safetyIncident: 'INC',
   treatmentPlan: 'PLN',
+  purchaseOrder: 'PO',
+  purchaseReceipt: 'GRN',
   invoice: 'INV',
   customer: 'CUS',
 };

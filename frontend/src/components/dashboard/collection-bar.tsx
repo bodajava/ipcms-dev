@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { getRevenue } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 
@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
  */
 export function CollectionBar() {
   const t = useTranslations("dashboard.collection");
+  const locale = useLocale();
 
   const { data } = useQuery({
     queryKey: ["dashboard", "revenue"],
@@ -28,7 +29,8 @@ export function CollectionBar() {
   // Nothing invoiced is not a 0% collection rate; it is no rate at all.
   const rate = invoiced > 0 ? Math.round((collected / invoiced) * 100) : null;
 
-  const fmt = (n: number) => new Intl.NumberFormat("en-EG").format(n);
+  const fmt = (n: number) =>
+    new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-US").format(n);
 
   return (
     <Card className="gap-4 p-6">

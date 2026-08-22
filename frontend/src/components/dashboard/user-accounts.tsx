@@ -1,9 +1,9 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { createUser, getUsers, updateUser, type UserRow } from "@/lib/api";
+import { createUser, getBranches, getUsers, updateUser, type UserRow } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
 import { FormDialog, Field } from "@/components/forms/form-dialog";
@@ -44,6 +44,7 @@ const ROLES = [
 export function UserAccounts() {
   const t = useTranslations("staff.accounts");
   const tRoles = useTranslations("staff.roles");
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
@@ -54,10 +55,15 @@ export function UserAccounts() {
     queryFn: getUsers,
     enabled: mayManage,
   });
+  const branches = useQuery({ queryKey: ["branches"], queryFn: getBranches });
 
   const mutation = useMutation({
-    mutationFn: (input: { id: string; role?: string; isActive?: boolean }) =>
-      updateUser(input.id, { role: input.role, isActive: input.isActive }),
+    mutationFn: (input: { id: string; role?: string; isActive?: boolean; branchId?: string }) =>
+      updateUser(input.id, {
+        role: input.role,
+        isActive: input.isActive,
+        branchId: input.branchId,
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["users"] }),
   });
 
@@ -100,13 +106,30 @@ export function UserAccounts() {
                 </span>
               </span>
 
-              <span className="flex items-center gap-2">
+              <span className="flex flex-wrap items-center justify-end gap-2">
                 {isSelf ? (
                   <span className="text-sm text-muted-foreground">
                     {tRoles(account.role)}
                   </span>
                 ) : (
                   <>
+                    <Select
+                      value={account.branch?.id}
+                      onValueChange={(branchId) =>
+                        mutation.mutate({ id: account.id, branchId })
+                      }
+                    >
+                      <SelectTrigger className="w-44 min-w-0" size="sm">
+                        <SelectValue placeholder={t("branchPlaceholder")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {branches.data?.filter((branch) => branch.isActive).map((branch) => (
+                          <SelectItem key={branch.id} value={branch.id}>
+                            {locale === "ar" ? branch.nameAr : branch.nameEn}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <Select
                       value={account.role}
                       onValueChange={(role) =>
@@ -150,7 +173,9 @@ export function UserAccounts() {
 
 function NewUserDialog() {
   const t = useTranslations("staff.accounts.form");
+  const tForms = useTranslations("forms");
   const tRoles = useTranslations("staff.roles");
+  const locale = useLocale();
   const queryClient = useQueryClient();
 
   const [open, setOpen] = useState(false);
@@ -158,10 +183,17 @@ function NewUserDialog() {
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState<string>("TECHNICIAN");
   const [password, setPassword] = useState("");
+  const [branchId, setBranchId] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const branches = useQuery({
+    queryKey: ["branches"],
+    queryFn: getBranches,
+    enabled: open,
+  });
 
   const mutation = useMutation({
-    mutationFn: () => createUser({ email, fullName, role, password }),
+    mutationFn: () =>
+      createUser({ email, fullName, role, password, branchId: branchId || undefined }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["users"] });
       queryClient.invalidateQueries({ queryKey: ["staff"] });
@@ -170,7 +202,7 @@ function NewUserDialog() {
       setFullName("");
       setPassword("");
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   return (
@@ -225,6 +257,20 @@ function NewUserDialog() {
           onChange={(e) => setPassword(e.target.value)}
           required
         />
+      </Field>
+      <Field label={t("branch")}>
+        <Select value={branchId} onValueChange={setBranchId}>
+          <SelectTrigger className="w-full min-w-0">
+            <SelectValue placeholder={t("branchPlaceholder")} />
+          </SelectTrigger>
+          <SelectContent>
+            {branches.data?.filter((branch) => branch.isActive).map((branch) => (
+              <SelectItem key={branch.id} value={branch.id}>
+                {locale === "ar" ? branch.nameAr : branch.nameEn}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </Field>
       <p className="-mt-2 text-xs text-muted-foreground">{t("passwordHint")}</p>
     </FormDialog>

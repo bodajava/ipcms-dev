@@ -1,0 +1,631 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Injectable,
+  Module,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiProperty,
+  ApiPropertyOptional,
+  ApiTags,
+  PartialType,
+} from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsEmail,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+import { Prisma } from '../../generated/prisma/client';
+import {
+  PurchaseOrderStatus,
+  RoleName,
+  StockMovementKind,
+} from '../../generated/prisma/enums';
+import { PrismaService } from '../prisma/prisma.service';
+import { PaginationDto, paginated } from '../common/dto/pagination.dto';
+import { ReferenceService } from '../common/reference.service';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/jwt-payload.interface';
+
+export class CreateSupplierDto {
+  @ApiProperty() @IsString() @MinLength(2) code: string;
+  @ApiProperty() @IsString() @MinLength(2) name: string;
+  @ApiPropertyOptional() @IsString() @IsOptional() taxNumber?: string;
+  @ApiPropertyOptional() @IsString() @IsOptional() contactName?: string;
+  @ApiPropertyOptional() @IsString() @IsOptional() phone?: string;
+  @ApiPropertyOptional() @IsEmail() @IsOptional() email?: string;
+  @ApiPropertyOptional() @IsString() @IsOptional() address?: string;
+  @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
+}
+
+export class UpdateSupplierDto extends PartialType(CreateSupplierDto) {
+  @ApiPropertyOptional() @IsBoolean() @IsOptional() isActive?: boolean;
+}
+
+export class PurchaseOrderLineDto {
+  @ApiProperty() @IsUUID() productId: string;
+  @ApiPropertyOptional() @IsString() @IsOptional() description?: string;
+  @ApiProperty() @Type(() => Number) @IsNumber() @Min(0.001) quantity: number;
+  @ApiProperty() @Type(() => Number) @IsNumber() @Min(0) unitCost: number;
+}
+
+export class CreatePurchaseOrderDto {
+  @ApiProperty() @IsUUID() supplierId: string;
+  @ApiProperty() @IsUUID() warehouseId: string;
+  @ApiPropertyOptional() @IsUUID() @IsOptional() branchId?: string;
+  @ApiPropertyOptional() @IsDateString() @IsOptional() expectedAt?: string;
+  @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  @IsOptional()
+  taxRate?: number;
+  @ApiProperty({ type: [PurchaseOrderLineDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => PurchaseOrderLineDto)
+  lines: PurchaseOrderLineDto[];
+}
+
+export class UpdatePurchaseOrderDto extends PartialType(
+  CreatePurchaseOrderDto,
+) {}
+
+export class RejectPurchaseOrderDto {
+  @ApiProperty() @IsString() @MinLength(3) reason: string;
+}
+
+export class ReceiptLineDto {
+  @ApiProperty() @IsUUID() purchaseOrderLineId: string;
+  @ApiProperty() @Type(() => Number) @IsNumber() @Min(0.001) quantity: number;
+  @ApiProperty() @IsString() @MinLength(1) batchNo: string;
+  @ApiPropertyOptional() @IsDateString() @IsOptional() expiryDate?: string;
+}
+
+export class ReceivePurchaseOrderDto {
+  @ApiProperty({ type: [ReceiptLineDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => ReceiptLineDto)
+  lines: ReceiptLineDto[];
+  @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
+}
+
+@Injectable()
+export class ProcurementService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reference: ReferenceService,
+  ) {}
+
+  listSuppliers() {
+    return this.prisma.supplier.findMany({
+      orderBy: [{ isActive: 'desc' }, { name: 'asc' }],
+      include: { _count: { select: { purchaseOrders: true } } },
+    });
+  }
+
+  createSupplier(dto: CreateSupplierDto) {
+    return this.prisma.supplier.create({
+      data: { ...dto, code: dto.code.trim().toUpperCase() },
+    });
+  }
+
+  async updateSupplier(id: string, dto: UpdateSupplierDto) {
+    const supplier = await this.prisma.supplier.findUnique({ where: { id } });
+    if (!supplier) throw new NotFoundException('Supplier not found');
+    return this.prisma.supplier.update({
+      where: { id },
+      data: {
+        ...dto,
+        ...(dto.code ? { code: dto.code.trim().toUpperCase() } : {}),
+      },
+    });
+  }
+
+  async listOrders(
+    dto: PaginationDto,
+    status?: PurchaseOrderStatus,
+    branchId?: string,
+  ) {
+    const where = {
+      ...(status ? { status } : {}),
+      ...(branchId ? { branchId } : {}),
+      ...(dto.q
+        ? {
+            OR: [
+              { reference: { contains: dto.q, mode: 'insensitive' as const } },
+              {
+                supplier: {
+                  name: { contains: dto.q, mode: 'insensitive' as const },
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+    const include = this.orderInclude();
+    const [items, total] = await Promise.all([
+      this.prisma.purchaseOrder.findMany({
+        where,
+        skip: dto.skip,
+        take: dto.pageSize,
+        orderBy: { createdAt: 'desc' },
+        include,
+      }),
+      this.prisma.purchaseOrder.count({ where }),
+    ]);
+    return paginated(items, total, dto);
+  }
+
+  async findOrder(id: string) {
+    const order = await this.prisma.purchaseOrder.findUnique({
+      where: { id },
+      include: this.orderInclude(),
+    });
+    if (!order) throw new NotFoundException('Purchase order not found');
+    return order;
+  }
+
+  async createOrder(dto: CreatePurchaseOrderDto, actor: JwtPayload) {
+    await this.assertMasterData(dto);
+    const totals = this.totals(dto.lines, dto.taxRate ?? 0);
+    return this.reference.withReference('purchaseOrder', (reference) =>
+      this.prisma.purchaseOrder.create({
+        data: {
+          reference,
+          supplierId: dto.supplierId,
+          warehouseId: dto.warehouseId,
+          branchId: dto.branchId,
+          expectedAt: dto.expectedAt ? new Date(dto.expectedAt) : undefined,
+          notes: dto.notes,
+          createdById: actor.sub,
+          ...totals,
+          lines: {
+            create: dto.lines.map((line) => ({
+              ...line,
+              quantity: new Prisma.Decimal(line.quantity),
+              unitCost: new Prisma.Decimal(line.unitCost),
+              lineTotal: new Prisma.Decimal(line.quantity).mul(line.unitCost),
+            })),
+          },
+        },
+        include: this.orderInclude(),
+      }),
+    );
+  }
+
+  async updateOrder(id: string, dto: UpdatePurchaseOrderDto) {
+    const current = await this.findOrder(id);
+    if (
+      current.status !== PurchaseOrderStatus.DRAFT &&
+      current.status !== PurchaseOrderStatus.REJECTED
+    ) {
+      throw new BadRequestException(
+        'Only draft or rejected orders can be revised',
+      );
+    }
+    const merged: CreatePurchaseOrderDto = {
+      supplierId: dto.supplierId ?? current.supplierId,
+      warehouseId: dto.warehouseId ?? current.warehouseId,
+      branchId: dto.branchId ?? current.branchId ?? undefined,
+      expectedAt: dto.expectedAt ?? current.expectedAt?.toISOString(),
+      notes: dto.notes ?? current.notes ?? undefined,
+      taxRate: dto.taxRate ?? Number(current.taxRate),
+      lines:
+        dto.lines ??
+        current.lines.map((line) => ({
+          productId: line.productId,
+          description: line.description ?? undefined,
+          quantity: Number(line.quantity),
+          unitCost: Number(line.unitCost),
+        })),
+    };
+    await this.assertMasterData(merged);
+    const totals = this.totals(merged.lines, merged.taxRate ?? 0);
+    return this.prisma.$transaction(async (tx) => {
+      await tx.purchaseOrderLine.deleteMany({ where: { purchaseOrderId: id } });
+      return tx.purchaseOrder.update({
+        where: { id },
+        data: {
+          supplierId: merged.supplierId,
+          warehouseId: merged.warehouseId,
+          branchId: merged.branchId,
+          expectedAt: merged.expectedAt ? new Date(merged.expectedAt) : null,
+          notes: merged.notes,
+          status: PurchaseOrderStatus.DRAFT,
+          rejectedAt: null,
+          rejectedReason: null,
+          ...totals,
+          lines: {
+            create: merged.lines.map((line) => ({
+              ...line,
+              quantity: new Prisma.Decimal(line.quantity),
+              unitCost: new Prisma.Decimal(line.unitCost),
+              lineTotal: new Prisma.Decimal(line.quantity).mul(line.unitCost),
+            })),
+          },
+        },
+        include: this.orderInclude(),
+      });
+    });
+  }
+
+  async submit(id: string) {
+    const order = await this.findOrder(id);
+    if (order.status !== PurchaseOrderStatus.DRAFT) {
+      throw new BadRequestException('Only a draft order can be submitted');
+    }
+    return this.prisma.purchaseOrder.update({
+      where: { id },
+      data: {
+        status: PurchaseOrderStatus.PENDING_APPROVAL,
+        submittedAt: new Date(),
+      },
+    });
+  }
+
+  async approve(id: string, actor: JwtPayload) {
+    const order = await this.findOrder(id);
+    if (order.status !== PurchaseOrderStatus.PENDING_APPROVAL) {
+      throw new BadRequestException('Only a pending order can be approved');
+    }
+    return this.prisma.purchaseOrder.update({
+      where: { id },
+      data: {
+        status: PurchaseOrderStatus.APPROVED,
+        approvedAt: new Date(),
+        approvedById: actor.sub,
+      },
+    });
+  }
+
+  async reject(id: string, dto: RejectPurchaseOrderDto, actor: JwtPayload) {
+    const order = await this.findOrder(id);
+    if (order.status !== PurchaseOrderStatus.PENDING_APPROVAL) {
+      throw new BadRequestException('Only a pending order can be rejected');
+    }
+    return this.prisma.purchaseOrder.update({
+      where: { id },
+      data: {
+        status: PurchaseOrderStatus.REJECTED,
+        rejectedAt: new Date(),
+        rejectedReason: dto.reason,
+        approvedById: actor.sub,
+      },
+    });
+  }
+
+  async receive(id: string, dto: ReceivePurchaseOrderDto, actor: JwtPayload) {
+    const order = await this.findOrder(id);
+    if (
+      order.status !== PurchaseOrderStatus.APPROVED &&
+      order.status !== PurchaseOrderStatus.PARTIALLY_RECEIVED
+    ) {
+      throw new BadRequestException(
+        'The order must be approved before receipt',
+      );
+    }
+    const ids = dto.lines.map((line) => line.purchaseOrderLineId);
+    if (new Set(ids).size !== ids.length) {
+      throw new BadRequestException(
+        'Each order line can appear only once per receipt',
+      );
+    }
+    const byId = new Map(order.lines.map((line) => [line.id, line]));
+    for (const line of dto.lines) {
+      const ordered = byId.get(line.purchaseOrderLineId);
+      if (!ordered)
+        throw new BadRequestException('Receipt line is not part of this order');
+      const remaining = ordered.quantity.sub(ordered.receivedQuantity);
+      if (new Prisma.Decimal(line.quantity).gt(remaining)) {
+        throw new BadRequestException(
+          'Receipt quantity exceeds the outstanding quantity',
+        );
+      }
+    }
+
+    return this.reference.withReference('purchaseReceipt', (reference) =>
+      this.prisma.$transaction(
+        async (tx) => {
+          const receipt = await tx.purchaseReceipt.create({
+            data: {
+              reference,
+              purchaseOrderId: id,
+              receivedById: actor.sub,
+              notes: dto.notes,
+            },
+          });
+
+          for (const input of dto.lines) {
+            const ordered = byId.get(input.purchaseOrderLineId)!;
+            const quantity = new Prisma.Decimal(input.quantity);
+            const batch = await tx.productBatch.upsert({
+              where: {
+                productId_batchNo_warehouseId: {
+                  productId: ordered.productId,
+                  batchNo: input.batchNo.trim(),
+                  warehouseId: order.warehouseId,
+                },
+              },
+              create: {
+                productId: ordered.productId,
+                warehouseId: order.warehouseId,
+                batchNo: input.batchNo.trim(),
+                expiryDate: input.expiryDate
+                  ? new Date(input.expiryDate)
+                  : null,
+                quantity,
+                unitCost: ordered.unitCost,
+              },
+              update: {
+                quantity: { increment: quantity },
+                unitCost: ordered.unitCost,
+                ...(input.expiryDate
+                  ? { expiryDate: new Date(input.expiryDate) }
+                  : {}),
+              },
+            });
+            await Promise.all([
+              tx.purchaseReceiptLine.create({
+                data: {
+                  receiptId: receipt.id,
+                  purchaseOrderLineId: ordered.id,
+                  batchId: batch.id,
+                  quantity,
+                },
+              }),
+              tx.purchaseOrderLine.update({
+                where: { id: ordered.id },
+                data: { receivedQuantity: { increment: quantity } },
+              }),
+              tx.stockMovement.create({
+                data: {
+                  batchId: batch.id,
+                  warehouseId: order.warehouseId,
+                  kind: StockMovementKind.RECEIPT,
+                  quantity,
+                  reference,
+                  notes: `Purchase order ${order.reference}`,
+                  performedById: actor.sub,
+                },
+              }),
+              tx.product.update({
+                where: { id: ordered.productId },
+                data: { unitCost: ordered.unitCost },
+              }),
+            ]);
+          }
+
+          const balances = await tx.purchaseOrderLine.findMany({
+            where: { purchaseOrderId: id },
+            select: { quantity: true, receivedQuantity: true },
+          });
+          const completed = balances.every((line) =>
+            line.receivedQuantity.gte(line.quantity),
+          );
+          await tx.purchaseOrder.update({
+            where: { id },
+            data: {
+              status: completed
+                ? PurchaseOrderStatus.RECEIVED
+                : PurchaseOrderStatus.PARTIALLY_RECEIVED,
+            },
+          });
+          return tx.purchaseReceipt.findUnique({
+            where: { id: receipt.id },
+            include: {
+              lines: {
+                include: { batch: { include: { product: true } } },
+              },
+            },
+          });
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      ),
+    );
+  }
+
+  private totals(lines: PurchaseOrderLineDto[], taxRate: number) {
+    const subtotal = lines.reduce(
+      (sum, line) =>
+        sum.add(new Prisma.Decimal(line.quantity).mul(line.unitCost)),
+      new Prisma.Decimal(0),
+    );
+    const tax = subtotal.mul(taxRate).div(100);
+    return {
+      subtotal,
+      taxRate: new Prisma.Decimal(taxRate),
+      taxTotal: tax,
+      total: subtotal.add(tax),
+    };
+  }
+
+  private async assertMasterData(dto: CreatePurchaseOrderDto) {
+    const [supplier, warehouse, productCount] = await Promise.all([
+      this.prisma.supplier.findUnique({ where: { id: dto.supplierId } }),
+      this.prisma.warehouse.findUnique({ where: { id: dto.warehouseId } }),
+      this.prisma.product.count({
+        where: {
+          id: { in: [...new Set(dto.lines.map((line) => line.productId))] },
+          isActive: true,
+        },
+      }),
+    ]);
+    if (!supplier?.isActive)
+      throw new BadRequestException('Supplier is not active');
+    if (!warehouse?.isActive)
+      throw new BadRequestException('Warehouse is not active');
+    if (
+      dto.branchId &&
+      warehouse.branchId &&
+      warehouse.branchId !== dto.branchId
+    ) {
+      throw new BadRequestException('Warehouse belongs to a different branch');
+    }
+    if (
+      productCount !== new Set(dto.lines.map((line) => line.productId)).size
+    ) {
+      throw new BadRequestException('One or more products are unavailable');
+    }
+  }
+
+  private orderInclude() {
+    return {
+      supplier: true,
+      warehouse: { include: { branch: true } },
+      branch: true,
+      createdBy: { select: { id: true, fullName: true } },
+      approvedBy: { select: { id: true, fullName: true } },
+      lines: {
+        include: { product: true },
+        orderBy: { id: 'asc' as const },
+      },
+      receipts: {
+        include: {
+          receivedBy: { select: { id: true, fullName: true } },
+          lines: { include: { batch: true } },
+        },
+        orderBy: { receivedAt: 'desc' as const },
+      },
+    };
+  }
+}
+
+const READ = [
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.WAREHOUSE,
+  RoleName.FINANCE,
+  RoleName.SUPERVISOR,
+];
+const WRITE = [
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.WAREHOUSE,
+];
+const APPROVE = [RoleName.SENIOR_MANAGEMENT, RoleName.FINANCE];
+
+@ApiTags('procurement')
+@ApiBearerAuth()
+@Controller('procurement')
+export class ProcurementController {
+  constructor(private readonly service: ProcurementService) {}
+
+  @Roles(...READ)
+  @Get('suppliers')
+  suppliers() {
+    return this.service.listSuppliers();
+  }
+
+  @Roles(...WRITE)
+  @Post('suppliers')
+  createSupplier(@Body() dto: CreateSupplierDto) {
+    return this.service.createSupplier(dto);
+  }
+
+  @Roles(...WRITE)
+  @Patch('suppliers/:id')
+  updateSupplier(@Param('id') id: string, @Body() dto: UpdateSupplierDto) {
+    return this.service.updateSupplier(id, dto);
+  }
+
+  @Roles(...READ)
+  @Get('orders')
+  orders(
+    @Query() dto: PaginationDto,
+    @Query('status') status?: PurchaseOrderStatus,
+    @Query('branchId') branchId?: string,
+  ) {
+    return this.service.listOrders(dto, status, branchId);
+  }
+
+  @Roles(...READ)
+  @Get('orders/:id')
+  order(@Param('id') id: string) {
+    return this.service.findOrder(id);
+  }
+
+  @Roles(...WRITE)
+  @Post('orders')
+  createOrder(
+    @Body() dto: CreatePurchaseOrderDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.createOrder(dto, user);
+  }
+
+  @Roles(...WRITE)
+  @Patch('orders/:id')
+  updateOrder(@Param('id') id: string, @Body() dto: UpdatePurchaseOrderDto) {
+    return this.service.updateOrder(id, dto);
+  }
+
+  @Roles(...WRITE)
+  @Post('orders/:id/submit')
+  @ApiOperation({ summary: 'Submit a draft purchase order for approval' })
+  submit(@Param('id') id: string) {
+    return this.service.submit(id);
+  }
+
+  @Roles(...APPROVE)
+  @Post('orders/:id/approve')
+  approve(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.service.approve(id, user);
+  }
+
+  @Roles(...APPROVE)
+  @Post('orders/:id/reject')
+  reject(
+    @Param('id') id: string,
+    @Body() dto: RejectPurchaseOrderDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.reject(id, dto, user);
+  }
+
+  @Roles(...WRITE)
+  @Post('orders/:id/receipts')
+  @ApiOperation({
+    summary:
+      'Receive approved order lines into stock, including partial receipts',
+  })
+  receive(
+    @Param('id') id: string,
+    @Body() dto: ReceivePurchaseOrderDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.receive(id, dto, user);
+  }
+}
+
+@Module({
+  controllers: [ProcurementController],
+  providers: [ProcurementService],
+})
+export class ProcurementModule {}

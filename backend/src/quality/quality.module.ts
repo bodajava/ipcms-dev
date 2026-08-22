@@ -17,16 +17,20 @@ import {
   ApiProperty,
   ApiPropertyOptional,
   ApiTags,
+  PartialType,
 } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsOptional,
+  IsInt,
   IsString,
   IsUUID,
   MinLength,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -62,6 +66,28 @@ export class SubmitChecklistDto {
   answers: AnswerDto[];
 }
 
+export class ChecklistItemDto {
+  @ApiProperty() @Type(() => Number) @IsInt() @Min(1) order: number;
+  @ApiProperty() @IsString() @MinLength(2) promptEn: string;
+  @ApiProperty() @IsString() @MinLength(2) promptAr: string;
+  @ApiPropertyOptional() @IsBoolean() @IsOptional() isCritical?: boolean;
+}
+
+export class CreateChecklistTemplateDto {
+  @ApiProperty() @IsString() @MinLength(2) code: string;
+  @ApiProperty() @IsString() @MinLength(2) nameEn: string;
+  @ApiProperty() @IsString() @MinLength(2) nameAr: string;
+  @ApiProperty({ type: [ChecklistItemDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ChecklistItemDto)
+  items: ChecklistItemDto[];
+}
+
+export class UpdateChecklistTemplateDto extends PartialType(
+  CreateChecklistTemplateDto,
+) {}
+
 // --- incidents (§15 الحوادث) -------------------------------------------------
 
 export class CreateIncidentDto {
@@ -94,6 +120,41 @@ export class QualityService {
       where: { isActive: true },
       orderBy: { code: 'asc' },
       include: { items: { orderBy: { order: 'asc' } } },
+    });
+  }
+
+  createTemplate(dto: CreateChecklistTemplateDto) {
+    const { items, ...data } = dto;
+    return this.prisma.checklistTemplate.create({
+      data: { ...data, items: { create: items } },
+      include: { items: { orderBy: { order: 'asc' } } },
+    });
+  }
+
+  async updateTemplate(id: string, dto: UpdateChecklistTemplateDto) {
+    const existing = await this.prisma.checklistTemplate.findUnique({
+      where: { id },
+      include: { _count: { select: { answers: true } } },
+    });
+    if (!existing) throw new NotFoundException('Checklist template not found');
+    const { items, ...data } = dto;
+    if (items && existing._count.answers > 0) {
+      throw new BadRequestException(
+        'A checklist that has recorded answers cannot have its items changed; create a new version',
+      );
+    }
+    return this.prisma.$transaction(async (tx) => {
+      if (items) {
+        await tx.checklistItem.deleteMany({ where: { templateId: id } });
+      }
+      return tx.checklistTemplate.update({
+        where: { id },
+        data: {
+          ...data,
+          ...(items ? { items: { create: items } } : {}),
+        },
+        include: { items: { orderBy: { order: 'asc' } } },
+      });
     });
   }
 
@@ -289,6 +350,21 @@ export class QualityController {
   @ApiOperation({ summary: 'Active service checklists (§15)' })
   templates() {
     return this.service.templates();
+  }
+
+  @Roles(...QUALITY)
+  @Post('checklist-templates')
+  createTemplate(@Body() dto: CreateChecklistTemplateDto) {
+    return this.service.createTemplate(dto);
+  }
+
+  @Roles(...QUALITY)
+  @Patch('checklist-templates/:id')
+  updateTemplate(
+    @Param('id') id: string,
+    @Body() dto: UpdateChecklistTemplateDto,
+  ) {
+    return this.service.updateTemplate(id, dto);
   }
 
   @Roles(...REPORTERS)

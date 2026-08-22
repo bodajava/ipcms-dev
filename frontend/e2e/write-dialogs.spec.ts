@@ -237,4 +237,79 @@ test.describe("write dialogs actually submit", () => {
     expect((await write).status()).toBeLessThan(400);
     await expect(dialog).toBeHidden();
   });
+
+  test("creating a branch saves it", async () => {
+    await openApp(page, "/en/branches");
+    await page.getByRole("button", { name: "Add branch" }).click();
+    const dialog = page.getByRole("dialog");
+    const fields = dialog.getByRole("textbox");
+    const unique = Date.now().toString().slice(-6);
+    await fields.nth(0).fill(`E2E-${unique}`);
+    await fields.nth(2).fill(`فرع اختبار ${unique}`);
+    await fields.nth(3).fill(`E2E Branch ${unique}`);
+
+    const write = page.waitForResponse(
+      (r) => r.url().endsWith("/branches") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    expect((await write).status()).toBeLessThan(400);
+    await expect(dialog).toBeHidden();
+  });
+
+  test("supplier and purchase-order forms create real records", async () => {
+    await openApp(page, "/en/purchases");
+    await page.getByRole("button", { name: "Suppliers" }).click();
+    let dialog = page.getByRole("dialog");
+    const unique = Date.now().toString().slice(-6);
+    await dialog.getByRole("textbox").nth(0).fill(`SUP-${unique}`);
+    await dialog.getByRole("textbox").nth(1).fill(`E2E Supplier ${unique}`);
+    const supplierWrite = page.waitForResponse(
+      (r) => r.url().endsWith("/procurement/suppliers") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    expect((await supplierWrite).status()).toBeLessThan(400);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+
+    await page.getByRole("button", { name: "New purchase order" }).click();
+    dialog = page.getByRole("dialog");
+    await chooseFromSelect(page, 0); // supplier
+    await chooseFromSelect(page, 1); // receiving warehouse
+    await chooseFromSelect(page, 3); // first product; branch at index 2 is optional
+    const spinbuttons = dialog.getByRole("spinbutton");
+    await spinbuttons.nth(0).fill("2");
+    await spinbuttons.nth(1).fill("15.50");
+
+    const orderWrite = page.waitForResponse(
+      (r) => r.url().endsWith("/procurement/orders") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    expect((await orderWrite).status()).toBeLessThan(400);
+    await expect(dialog).toBeHidden();
+
+    const submitWrite = page.waitForResponse(
+      (r) =>
+        r.url().includes("/procurement/orders/") &&
+        r.url().endsWith("/submit") &&
+        r.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Submit" }).first().click();
+    expect((await submitWrite).status()).toBeLessThan(400);
+  });
+
+  test("an official report downloads as a PDF", async () => {
+    await openApp(page, "/en/reports");
+    const button = page.getByRole("button", { name: "Official PDF" }).first();
+    await expect(button).toBeVisible({ timeout: 20_000 });
+    const responsePromise = page.waitForResponse(
+      (r) => r.url().endsWith("/reports/pdf") && r.request().method() === "POST",
+    );
+    const downloadPromise = page.waitForEvent("download");
+    await button.click();
+    const response = await responsePromise;
+    const download = await downloadPromise;
+    expect(response.status()).toBeLessThan(400);
+    expect(response.headers()["content-type"]).toContain("application/pdf");
+    expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+  });
 });

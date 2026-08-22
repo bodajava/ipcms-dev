@@ -49,6 +49,11 @@ export default function AssetsPage() {
     },
     { header: t("columns.status"), cell: (r) => <StatusBadge value={r.status} /> },
     {
+      header: t("columns.branch"),
+      cell: (r) => r.branch ? (locale === "ar" ? r.branch.nameAr : r.branch.nameEn) : "—",
+      className: "text-muted-foreground",
+    },
+    {
       header: t("columns.holder"),
       cell: (r) => r.assignedTo?.fullName ?? "—",
       className: "text-muted-foreground",

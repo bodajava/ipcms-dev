@@ -12,6 +12,7 @@ import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { WorkOrderReviewDialog } from "@/components/forms/work-order-review-dialog";
 
 export default function WorkOrdersPage() {
   const t = useTranslations("workOrders");
@@ -19,8 +20,9 @@ export default function WorkOrdersPage() {
   const [page, setPage] = useState(1);
   const [reporting, setReporting] = useState<WorkOrderRow | null>(null);
   const [checking, setChecking] = useState<WorkOrderRow | null>(null);
+  const [reviewing, setReviewing] = useState<WorkOrderRow | null>(null);
   const { user } = useAuth();
-  const mayReview = can(user?.role, "closeIncident");
+  const mayReview = can(user?.role, "reviewWork");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["work-orders", page],
@@ -61,6 +63,14 @@ export default function WorkOrdersPage() {
       className: "tabular-nums text-muted-foreground whitespace-nowrap",
     },
     {
+      header: t("columns.review"),
+      align: "end",
+      cell: (row) =>
+        mayReview && row.status === "AWAITING_REVIEW" ? (
+          <Button size="sm" onClick={() => setReviewing(row)}>{t("reviewAction")}</Button>
+        ) : <span className="text-muted-foreground">—</span>,
+    },
+    {
       header: t("columns.action"),
       align: "end",
       // The checklist is a review step, so it is offered on work that has
@@ -80,7 +90,7 @@ export default function WorkOrdersPage() {
       // A service report describes work that was done, so it waits for the
       // job to be finished.
       cell: (r) =>
-        r.completedAt ? (
+        r.status === "APPROVED" || r.status === "CLOSED" ? (
           <Button size="sm" variant="outline" onClick={() => setReporting(r)}>
             {t("serviceReportAction")}
           </Button>
@@ -106,6 +116,9 @@ export default function WorkOrdersPage() {
           onClose={() => setChecking(null)}
         />
       )}
+      {reviewing ? (
+        <WorkOrderReviewDialog workOrder={reviewing} onClose={() => setReviewing(null)} />
+      ) : null}
       {reporting && (
         <ServiceReportDialog
           workOrder={reporting}

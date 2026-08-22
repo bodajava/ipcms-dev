@@ -43,12 +43,14 @@ export function FormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="size-4" />
-          {triggerLabel}
-        </Button>
-      </DialogTrigger>
+      {triggerLabel ? (
+        <DialogTrigger asChild>
+          <Button>
+            <Plus className="size-4" />
+            {triggerLabel}
+          </Button>
+        </DialogTrigger>
+      ) : null}
       <DialogContent className="sm:max-w-lg">
         <form
           onSubmit={(e) => {

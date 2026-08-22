@@ -34,7 +34,7 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 // layout does not jump when the real data arrives.
 function ContentSkeleton() {
   return (
-    <div className="flex flex-col gap-6" aria-hidden>
+    <div className="flex flex-col gap-6" aria-hidden data-testid="auth-content-loading">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="h-24 animate-pulse rounded-lg bg-muted" />

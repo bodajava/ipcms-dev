@@ -25,6 +25,8 @@ export const CAN = {
   createCustomer: [...MANAGEMENT, "SALES"] as Role[],
   createSite: [...MANAGEMENT, "SALES"] as Role[],
   createInspection: [...MANAGEMENT, "SALES", "SUPERVISOR"] as Role[],
+  manageVisits: [...MANAGEMENT, "SUPERVISOR"] as Role[],
+  manageContracts: [...MANAGEMENT, "SALES"] as Role[],
   createComplaint: [...MANAGEMENT, "QUALITY_OFFICER", "SALES"] as Role[],
   manageStock: [...MANAGEMENT, "WAREHOUSE"] as Role[],
   manageInvoices: ["SENIOR_MANAGEMENT", "FINANCE"] as Role[],
@@ -56,6 +58,9 @@ export const CAN = {
   // Creating accounts and changing roles is senior management only,
   // mirroring the @Roles on /auth/users.
   manageAccounts: ["SENIOR_MANAGEMENT"] as Role[],
+  manageBranches: [...MANAGEMENT] as Role[],
+  manageProcurement: [...MANAGEMENT, "WAREHOUSE"] as Role[],
+  approveProcurement: ["SENIOR_MANAGEMENT", "FINANCE"] as Role[],
 } as const;
 
 export function can(role: string | undefined, action: keyof typeof CAN): boolean {

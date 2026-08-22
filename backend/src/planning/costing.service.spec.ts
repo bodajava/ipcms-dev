@@ -24,6 +24,17 @@ function stub({
   completedAt = new Date('2026-08-01T10:00:00Z'),
   hourlyRate = '45',
   technician = true,
+}: {
+  materials?: {
+    quantity: string;
+    batchCost?: string | null;
+    productCost?: string | null;
+    name?: string;
+  }[];
+  startedAt?: Date | null;
+  completedAt?: Date | null;
+  hourlyRate?: string | null;
+  technician?: boolean;
 } = {}) {
   const prisma = {
     workOrder: {

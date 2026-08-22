@@ -28,6 +28,7 @@ import {
  */
 export function TransferStockDialog() {
   const t = useTranslations("inventory.transfer");
+  const tForms = useTranslations("forms");
   const locale = useLocale();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -78,7 +79,7 @@ export function TransferStockDialog() {
       reset();
       setOpen(false);
     },
-    onError: (e: Error) => setError(e.message),
+    onError: () => setError(tForms("error")),
   });
 
   if (!can(user?.role, "manageStock")) return null;
