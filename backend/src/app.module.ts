@@ -45,7 +45,19 @@ import { ProcurementModule } from './procurement/procurement.module';
     ConfigModule.forRoot({ isGlobal: true }),
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
-      autoSchemaFile: join(process.cwd(), 'src/schema.gql'),
+      // In development the schema is written to src/schema.gql, which is
+      // committed, so a change to a resolver shows up as a reviewable diff.
+      //
+      // In production it is built in memory instead. Writing it there is not
+      // merely unnecessary, it is fatal: a serverless filesystem is read-only,
+      // so the write fails with EROFS during module init and takes the whole
+      // application down before it answers a single request. The error names
+      // mkdir on a directory nobody would think to look at, which is a long
+      // way from "GraphQL wanted to save a file".
+      autoSchemaFile:
+        process.env.NODE_ENV === 'production'
+          ? true
+          : join(process.cwd(), 'src/schema.gql'),
       sortSchema: true,
     }),
     PrismaModule,
