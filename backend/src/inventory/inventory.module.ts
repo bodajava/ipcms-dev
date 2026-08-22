@@ -199,7 +199,10 @@ export class InventoryService {
       data: {
         ...dto,
         reorderLevel: new Prisma.Decimal(dto.reorderLevel ?? 0),
-        unitCost: dto.unitCost === undefined ? undefined : new Prisma.Decimal(dto.unitCost),
+        unitCost:
+          dto.unitCost === undefined
+            ? undefined
+            : new Prisma.Decimal(dto.unitCost),
       },
     });
   }
@@ -211,8 +214,14 @@ export class InventoryService {
       where: { id },
       data: {
         ...dto,
-        reorderLevel: dto.reorderLevel === undefined ? undefined : new Prisma.Decimal(dto.reorderLevel),
-        unitCost: dto.unitCost === undefined ? undefined : new Prisma.Decimal(dto.unitCost),
+        reorderLevel:
+          dto.reorderLevel === undefined
+            ? undefined
+            : new Prisma.Decimal(dto.reorderLevel),
+        unitCost:
+          dto.unitCost === undefined
+            ? undefined
+            : new Prisma.Decimal(dto.unitCost),
       },
     });
   }
@@ -220,7 +229,11 @@ export class InventoryService {
   listWarehouses() {
     return this.prisma.warehouse.findMany({
       orderBy: { name: 'asc' },
-      include: { branch: { select: { id: true, code: true, nameAr: true, nameEn: true } } },
+      include: {
+        branch: {
+          select: { id: true, code: true, nameAr: true, nameEn: true },
+        },
+      },
     });
   }
 

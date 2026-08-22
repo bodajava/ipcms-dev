@@ -26,7 +26,6 @@ import {
   IsBoolean,
   IsDateString,
   IsEmail,
-  IsEnum,
   IsNumber,
   IsOptional,
   IsString,
@@ -77,7 +76,13 @@ export class CreatePurchaseOrderDto {
   @ApiPropertyOptional() @IsUUID() @IsOptional() branchId?: string;
   @ApiPropertyOptional() @IsDateString() @IsOptional() expectedAt?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
-  @ApiPropertyOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(100) @IsOptional() taxRate?: number;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  @IsOptional()
+  taxRate?: number;
   @ApiProperty({ type: [PurchaseOrderLineDto] })
   @IsArray()
   @ArrayMinSize(1)
@@ -86,7 +91,9 @@ export class CreatePurchaseOrderDto {
   lines: PurchaseOrderLineDto[];
 }
 
-export class UpdatePurchaseOrderDto extends PartialType(CreatePurchaseOrderDto) {}
+export class UpdatePurchaseOrderDto extends PartialType(
+  CreatePurchaseOrderDto,
+) {}
 
 export class RejectPurchaseOrderDto {
   @ApiProperty() @IsString() @MinLength(3) reason: string;
@@ -153,7 +160,11 @@ export class ProcurementService {
         ? {
             OR: [
               { reference: { contains: dto.q, mode: 'insensitive' as const } },
-              { supplier: { name: { contains: dto.q, mode: 'insensitive' as const } } },
+              {
+                supplier: {
+                  name: { contains: dto.q, mode: 'insensitive' as const },
+                },
+              },
             ],
           }
         : {}),
@@ -215,7 +226,9 @@ export class ProcurementService {
       current.status !== PurchaseOrderStatus.DRAFT &&
       current.status !== PurchaseOrderStatus.REJECTED
     ) {
-      throw new BadRequestException('Only draft or rejected orders can be revised');
+      throw new BadRequestException(
+        'Only draft or rejected orders can be revised',
+      );
     }
     const merged: CreatePurchaseOrderDto = {
       supplierId: dto.supplierId ?? current.supplierId,
@@ -270,7 +283,10 @@ export class ProcurementService {
     }
     return this.prisma.purchaseOrder.update({
       where: { id },
-      data: { status: PurchaseOrderStatus.PENDING_APPROVAL, submittedAt: new Date() },
+      data: {
+        status: PurchaseOrderStatus.PENDING_APPROVAL,
+        submittedAt: new Date(),
+      },
     });
   }
 
@@ -311,19 +327,26 @@ export class ProcurementService {
       order.status !== PurchaseOrderStatus.APPROVED &&
       order.status !== PurchaseOrderStatus.PARTIALLY_RECEIVED
     ) {
-      throw new BadRequestException('The order must be approved before receipt');
+      throw new BadRequestException(
+        'The order must be approved before receipt',
+      );
     }
     const ids = dto.lines.map((line) => line.purchaseOrderLineId);
     if (new Set(ids).size !== ids.length) {
-      throw new BadRequestException('Each order line can appear only once per receipt');
+      throw new BadRequestException(
+        'Each order line can appear only once per receipt',
+      );
     }
     const byId = new Map(order.lines.map((line) => [line.id, line]));
     for (const line of dto.lines) {
       const ordered = byId.get(line.purchaseOrderLineId);
-      if (!ordered) throw new BadRequestException('Receipt line is not part of this order');
+      if (!ordered)
+        throw new BadRequestException('Receipt line is not part of this order');
       const remaining = ordered.quantity.sub(ordered.receivedQuantity);
       if (new Prisma.Decimal(line.quantity).gt(remaining)) {
-        throw new BadRequestException('Receipt quantity exceeds the outstanding quantity');
+        throw new BadRequestException(
+          'Receipt quantity exceeds the outstanding quantity',
+        );
       }
     }
 
@@ -354,14 +377,18 @@ export class ProcurementService {
                 productId: ordered.productId,
                 warehouseId: order.warehouseId,
                 batchNo: input.batchNo.trim(),
-                expiryDate: input.expiryDate ? new Date(input.expiryDate) : null,
+                expiryDate: input.expiryDate
+                  ? new Date(input.expiryDate)
+                  : null,
                 quantity,
                 unitCost: ordered.unitCost,
               },
               update: {
                 quantity: { increment: quantity },
                 unitCost: ordered.unitCost,
-                ...(input.expiryDate ? { expiryDate: new Date(input.expiryDate) } : {}),
+                ...(input.expiryDate
+                  ? { expiryDate: new Date(input.expiryDate) }
+                  : {}),
               },
             });
             await Promise.all([
@@ -399,7 +426,9 @@ export class ProcurementService {
             where: { purchaseOrderId: id },
             select: { quantity: true, receivedQuantity: true },
           });
-          const completed = balances.every((line) => line.receivedQuantity.gte(line.quantity));
+          const completed = balances.every((line) =>
+            line.receivedQuantity.gte(line.quantity),
+          );
           await tx.purchaseOrder.update({
             where: { id },
             data: {
@@ -424,7 +453,8 @@ export class ProcurementService {
 
   private totals(lines: PurchaseOrderLineDto[], taxRate: number) {
     const subtotal = lines.reduce(
-      (sum, line) => sum.add(new Prisma.Decimal(line.quantity).mul(line.unitCost)),
+      (sum, line) =>
+        sum.add(new Prisma.Decimal(line.quantity).mul(line.unitCost)),
       new Prisma.Decimal(0),
     );
     const tax = subtotal.mul(taxRate).div(100);
@@ -441,15 +471,26 @@ export class ProcurementService {
       this.prisma.supplier.findUnique({ where: { id: dto.supplierId } }),
       this.prisma.warehouse.findUnique({ where: { id: dto.warehouseId } }),
       this.prisma.product.count({
-        where: { id: { in: [...new Set(dto.lines.map((line) => line.productId))] }, isActive: true },
+        where: {
+          id: { in: [...new Set(dto.lines.map((line) => line.productId))] },
+          isActive: true,
+        },
       }),
     ]);
-    if (!supplier?.isActive) throw new BadRequestException('Supplier is not active');
-    if (!warehouse?.isActive) throw new BadRequestException('Warehouse is not active');
-    if (dto.branchId && warehouse.branchId && warehouse.branchId !== dto.branchId) {
+    if (!supplier?.isActive)
+      throw new BadRequestException('Supplier is not active');
+    if (!warehouse?.isActive)
+      throw new BadRequestException('Warehouse is not active');
+    if (
+      dto.branchId &&
+      warehouse.branchId &&
+      warehouse.branchId !== dto.branchId
+    ) {
       throw new BadRequestException('Warehouse belongs to a different branch');
     }
-    if (productCount !== new Set(dto.lines.map((line) => line.productId)).size) {
+    if (
+      productCount !== new Set(dto.lines.map((line) => line.productId)).size
+    ) {
       throw new BadRequestException('One or more products are unavailable');
     }
   }
@@ -483,7 +524,11 @@ const READ = [
   RoleName.FINANCE,
   RoleName.SUPERVISOR,
 ];
-const WRITE = [RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER, RoleName.WAREHOUSE];
+const WRITE = [
+  RoleName.SENIOR_MANAGEMENT,
+  RoleName.OPERATIONS_MANAGER,
+  RoleName.WAREHOUSE,
+];
 const APPROVE = [RoleName.SENIOR_MANAGEMENT, RoleName.FINANCE];
 
 @ApiTags('procurement')
@@ -528,7 +573,10 @@ export class ProcurementController {
 
   @Roles(...WRITE)
   @Post('orders')
-  createOrder(@Body() dto: CreatePurchaseOrderDto, @CurrentUser() user: JwtPayload) {
+  createOrder(
+    @Body() dto: CreatePurchaseOrderDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
     return this.service.createOrder(dto, user);
   }
 
@@ -563,7 +611,10 @@ export class ProcurementController {
 
   @Roles(...WRITE)
   @Post('orders/:id/receipts')
-  @ApiOperation({ summary: 'Receive approved order lines into stock, including partial receipts' })
+  @ApiOperation({
+    summary:
+      'Receive approved order lines into stock, including partial receipts',
+  })
   receive(
     @Param('id') id: string,
     @Body() dto: ReceivePurchaseOrderDto,

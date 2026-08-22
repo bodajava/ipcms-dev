@@ -106,7 +106,9 @@ export class CustomersService {
     contactId: string,
     dto: UpdateCustomerContactDto,
   ) {
-    const contact = await this.prisma.customerContact.findUnique({ where: { id: contactId } });
+    const contact = await this.prisma.customerContact.findUnique({
+      where: { id: contactId },
+    });
     if (!contact || contact.customerId !== customerId) {
       throw new NotFoundException('Customer contact not found');
     }
@@ -122,7 +124,9 @@ export class CustomersService {
   }
 
   async removeContact(customerId: string, contactId: string) {
-    const contact = await this.prisma.customerContact.findUnique({ where: { id: contactId } });
+    const contact = await this.prisma.customerContact.findUnique({
+      where: { id: contactId },
+    });
     if (!contact || contact.customerId !== customerId) {
       throw new NotFoundException('Customer contact not found');
     }

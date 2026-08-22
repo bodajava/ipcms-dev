@@ -14,17 +14,27 @@ describe('BranchesService', () => {
   beforeEach(() => jest.clearAllMocks());
 
   it('normalizes branch codes before storing them', async () => {
-    prisma.branch.create.mockImplementation(({ data }) => data);
-    expect(
-      service.create({ code: ' riy-01 ', nameAr: 'الرياض', nameEn: 'Riyadh' }),
-    ).toMatchObject({ code: 'RIY-01' });
+    let createInput: { data: { code: string } } | undefined;
+    prisma.branch.create.mockImplementation(
+      (input: { data: { code: string } }) => {
+        createInput = input;
+        return Promise.resolve({ id: 'branch-1' });
+      },
+    );
+    await service.create({
+      code: ' riy-01 ',
+      nameAr: 'الرياض',
+      nameEn: 'Riyadh',
+    });
+
+    expect(createInput?.data.code).toBe('RIY-01');
   });
 
   it('does not silently update an unknown branch', async () => {
     prisma.branch.findUnique.mockResolvedValue(null);
-    await expect(service.update('missing', { city: 'Riyadh' })).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(
+      service.update('missing', { city: 'Riyadh' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.branch.update).not.toHaveBeenCalled();
   });
 });

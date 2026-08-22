@@ -52,7 +52,9 @@ export class TeamsService {
     return this.prisma.team.findMany({
       orderBy: { name: 'asc' },
       include: {
-        branch: { select: { id: true, code: true, nameAr: true, nameEn: true } },
+        branch: {
+          select: { id: true, code: true, nameAr: true, nameEn: true },
+        },
         members: {
           include: {
             user: {

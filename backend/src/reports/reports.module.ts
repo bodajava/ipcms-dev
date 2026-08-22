@@ -15,10 +15,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleName } from '../../generated/prisma/enums';
 import { Prisma } from '../../generated/prisma/client';
 import type { Response } from 'express';
-import {
-  OfficialReportPdfDto,
-  ReportPdfService,
-} from './report-pdf.service';
+import { OfficialReportPdfDto, ReportPdfService } from './report-pdf.service';
 
 /**
  * The reports the manual names in §17 that the dashboard did not already
@@ -681,11 +678,12 @@ export class ReportsController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const pdf = await this.pdf.create(dto);
-    const filename = dto.title
-      .normalize('NFKD')
-      .replace(/[^\p{L}\p{N}]+/gu, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, 80) || 'report';
+    const filename =
+      dto.title
+        .normalize('NFKD')
+        .replace(/[^\p{L}\p{N}]+/gu, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 80) || 'report';
     response.setHeader('Content-Type', 'application/pdf');
     response.setHeader('Content-Length', pdf.length);
     response.setHeader(

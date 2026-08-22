@@ -59,7 +59,9 @@ export class ReportPdfService {
       '/System/Library/Fonts/SFArabic.ttf',
     ]);
     if (!regularFont) {
-      throw new ServiceUnavailableException('PDF Unicode font is not installed');
+      throw new ServiceUnavailableException(
+        'PDF Unicode font is not installed',
+      );
     }
     const boldFont = this.findFont([
       process.env.REPORT_PDF_BOLD_FONT,
@@ -94,7 +96,8 @@ export class ReportPdfService {
     });
 
     const pageWidth = doc.page.width;
-    const contentWidth = pageWidth - doc.page.margins.left - doc.page.margins.right;
+    const contentWidth =
+      pageWidth - doc.page.margins.left - doc.page.margins.right;
     const startX = doc.page.margins.left;
     const bottom = () => doc.page.height - doc.page.margins.bottom;
     const textOptions: PDFKit.Mixins.TextOptions = {
@@ -133,14 +136,19 @@ export class ReportPdfService {
     });
     if (dto.subtitle) {
       doc.moveDown(0.35).font('ReportRegular').fontSize(9).fillColor('#53645F');
-      doc.text(display(dto.subtitle), { width: contentWidth, align: rtl ? 'right' : 'left', ...textOptions });
+      doc.text(display(dto.subtitle), {
+        width: contentWidth,
+        align: rtl ? 'right' : 'left',
+        ...textOptions,
+      });
     }
     doc.moveDown(0.8);
 
     if (dto.summary?.length) {
       const gap = 8;
       const summaryColumns = landscape ? 4 : 3;
-      const boxWidth = (contentWidth - gap * (summaryColumns - 1)) / summaryColumns;
+      const boxWidth =
+        (contentWidth - gap * (summaryColumns - 1)) / summaryColumns;
       const boxHeight = 54;
       const summaryStartY = doc.y;
       dto.summary.forEach((item, index) => {
@@ -149,9 +157,27 @@ export class ReportPdfService {
         const visualPosition = rtl ? summaryColumns - position - 1 : position;
         const x = startX + visualPosition * (boxWidth + gap);
         const y = summaryStartY + row * (boxHeight + gap);
-        doc.roundedRect(x, y, boxWidth, boxHeight, 5).fillAndStroke('#F2F7F5', '#D9E5E1');
-        doc.font('ReportRegular').fontSize(8).fillColor('#5B6C67').text(display(item.label), x + 9, y + 8, { width: boxWidth - 18, align: rtl ? 'right' : 'left', ...textOptions });
-        doc.font('ReportBold').fontSize(13).fillColor('#173D35').text(display(item.value), x + 9, y + 28, { width: boxWidth - 18, align: rtl ? 'right' : 'left', ...textOptions });
+        doc
+          .roundedRect(x, y, boxWidth, boxHeight, 5)
+          .fillAndStroke('#F2F7F5', '#D9E5E1');
+        doc
+          .font('ReportRegular')
+          .fontSize(8)
+          .fillColor('#5B6C67')
+          .text(display(item.label), x + 9, y + 8, {
+            width: boxWidth - 18,
+            align: rtl ? 'right' : 'left',
+            ...textOptions,
+          });
+        doc
+          .font('ReportBold')
+          .fontSize(13)
+          .fillColor('#173D35')
+          .text(display(item.value), x + 9, y + 28, {
+            width: boxWidth - 18,
+            align: rtl ? 'right' : 'left',
+            ...textOptions,
+          });
       });
       doc.y =
         summaryStartY +
@@ -166,13 +192,18 @@ export class ReportPdfService {
       doc.rect(startX, y, contentWidth, 30).fill('#E5EFEA');
       columns.forEach((column, index) => {
         doc.font('ReportBold').fontSize(8).fillColor('#173D35');
-        doc.text(display(column.label), startX + index * columnWidth + 6, y + 9, {
-          width: columnWidth - 12,
-          height: 14,
-          ellipsis: true,
-          align: rtl ? 'right' : 'left',
-          ...textOptions,
-        });
+        doc.text(
+          display(column.label),
+          startX + index * columnWidth + 6,
+          y + 9,
+          {
+            width: columnWidth - 12,
+            height: 14,
+            ellipsis: true,
+            align: rtl ? 'right' : 'left',
+            ...textOptions,
+          },
+        );
       });
       doc.y = y + 30;
     };
@@ -180,20 +211,45 @@ export class ReportPdfService {
     drawTableHeader();
     if (dto.rows.length === 0) {
       doc.font('ReportRegular').fontSize(10).fillColor('#667771');
-      doc.text(rtl ? 'لا توجد بيانات في هذا التقرير.' : 'No data in this report.', startX, doc.y + 18, { width: contentWidth, align: 'center', ...textOptions });
+      doc.text(
+        rtl ? 'لا توجد بيانات في هذا التقرير.' : 'No data in this report.',
+        startX,
+        doc.y + 18,
+        { width: contentWidth, align: 'center', ...textOptions },
+      );
     } else {
       dto.rows.forEach((row, rowIndex) => {
-        const values = columns.map((column) => display(this.value(row[column.key])));
+        const values = columns.map((column) =>
+          display(this.value(row[column.key])),
+        );
         doc.font('ReportRegular').fontSize(7.5);
-        const rowHeight = Math.min(64, Math.max(32, ...values.map((value) => doc.heightOfString(value, { width: columnWidth - 12, ...textOptions }) + 14)));
+        const rowHeight = Math.min(
+          64,
+          Math.max(
+            32,
+            ...values.map(
+              (value) =>
+                doc.heightOfString(value, {
+                  width: columnWidth - 12,
+                  ...textOptions,
+                }) + 14,
+            ),
+          ),
+        );
         if (doc.y + rowHeight > bottom()) {
           doc.addPage();
           doc.y = doc.page.margins.top;
           drawTableHeader();
         }
         const y = doc.y;
-        if (rowIndex % 2 === 1) doc.rect(startX, y, contentWidth, rowHeight).fill('#F8FAF9');
-        doc.moveTo(startX, y + rowHeight).lineTo(startX + contentWidth, y + rowHeight).lineWidth(0.35).strokeColor('#D9E5E1').stroke();
+        if (rowIndex % 2 === 1)
+          doc.rect(startX, y, contentWidth, rowHeight).fill('#F8FAF9');
+        doc
+          .moveTo(startX, y + rowHeight)
+          .lineTo(startX + contentWidth, y + rowHeight)
+          .lineWidth(0.35)
+          .strokeColor('#D9E5E1')
+          .stroke();
         values.forEach((value, index) => {
           doc.font('ReportRegular').fontSize(7.5).fillColor('#253B35');
           doc.text(value, startX + index * columnWidth + 6, y + 8, {
@@ -225,16 +281,26 @@ export class ReportPdfService {
       const originalBottomMargin = doc.page.margins.bottom;
       doc.page.margins.bottom = 0;
       const y = doc.page.height - 32;
-      doc.moveTo(startX, y - 8).lineTo(startX + contentWidth, y - 8).lineWidth(0.4).strokeColor('#CBD8D4').stroke();
+      doc
+        .moveTo(startX, y - 8)
+        .lineTo(startX + contentWidth, y - 8)
+        .lineWidth(0.4)
+        .strokeColor('#CBD8D4')
+        .stroke();
       doc.font('ReportRegular').fontSize(7).fillColor('#667771');
       if (rtl) {
         const labelWidth = 76;
-        doc.text(display(generatedLabel), startX + contentWidth - labelWidth, y, {
-          width: labelWidth,
-          align: 'right',
-          lineBreak: false,
-          ...textOptions,
-        });
+        doc.text(
+          display(generatedLabel),
+          startX + contentWidth - labelWidth,
+          y,
+          {
+            width: labelWidth,
+            align: 'right',
+            lineBreak: false,
+            ...textOptions,
+          },
+        );
         doc.text(generatedAt, startX + contentWidth / 2, y, {
           width: contentWidth / 2 - labelWidth - 8,
           align: 'right',
@@ -251,7 +317,12 @@ export class ReportPdfService {
         display(`${pageLabel} ${page - pages.start + 1} / ${pages.count}`),
         rtl ? startX : startX + contentWidth / 2,
         y,
-        { width: contentWidth / 2, align: rtl ? 'left' : 'right', lineBreak: false, ...textOptions },
+        {
+          width: contentWidth / 2,
+          align: rtl ? 'left' : 'right',
+          lineBreak: false,
+          ...textOptions,
+        },
       );
       doc.page.margins.bottom = originalBottomMargin;
     }
@@ -263,7 +334,8 @@ export class ReportPdfService {
   private value(value: unknown) {
     if (value == null || value === '') return '—';
     if (typeof value === 'string') return value.slice(0, 2000);
-    if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+    if (typeof value === 'number' || typeof value === 'boolean')
+      return String(value);
     return JSON.stringify(value).slice(0, 2000);
   }
 
@@ -280,19 +352,23 @@ export class ReportPdfService {
     // mixed-direction tokens keeps dates, quantities and tax numbers legible;
     // standalone codes and numbers remain untouched.
     return /[\u0600-\u06ff]/.test(normalized)
-      ? normalized.replace(/\d[\d.,:]*/g, (number) => [...number].reverse().join(''))
+      ? normalized.replace(/\d[\d.,:]*/g, (number) =>
+          [...number].reverse().join(''),
+        )
       : normalized;
   }
 
   private companyName(locale: 'ar' | 'en') {
     return locale === 'ar'
-      ? process.env.COMPANY_NAME_AR ?? 'شركة مكافحة الآفات'
-      : process.env.COMPANY_NAME_EN ?? 'Pest Control Company';
+      ? (process.env.COMPANY_NAME_AR ?? 'شركة مكافحة الآفات')
+      : (process.env.COMPANY_NAME_EN ?? 'Pest Control Company');
   }
 
   private registrationLine(locale: 'ar' | 'en') {
     const values = [
-      process.env.COMPANY_TAX_NUMBER ? `${locale === 'ar' ? 'الرقم الضريبي' : 'Tax no.'}: ${process.env.COMPANY_TAX_NUMBER}` : '',
+      process.env.COMPANY_TAX_NUMBER
+        ? `${locale === 'ar' ? 'الرقم الضريبي' : 'Tax no.'}: ${process.env.COMPANY_TAX_NUMBER}`
+        : '',
       process.env.COMPANY_PHONE ?? '',
       process.env.COMPANY_ADDRESS ?? '',
     ].filter(Boolean);
@@ -300,6 +376,8 @@ export class ReportPdfService {
   }
 
   private findFont(candidates: Array<string | undefined>) {
-    return candidates.find((candidate): candidate is string => Boolean(candidate && existsSync(candidate)));
+    return candidates.find((candidate): candidate is string =>
+      Boolean(candidate && existsSync(candidate)),
+    );
   }
 }

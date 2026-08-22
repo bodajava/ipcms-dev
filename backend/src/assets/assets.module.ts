@@ -94,7 +94,9 @@ export class AssetsService {
         orderBy: { code: 'asc' },
         include: {
           assignedTo: { select: { id: true, fullName: true } },
-          branch: { select: { id: true, code: true, nameAr: true, nameEn: true } },
+          branch: {
+            select: { id: true, code: true, nameAr: true, nameEn: true },
+          },
         },
       }),
       this.prisma.asset.count({ where }),
@@ -111,7 +113,9 @@ export class AssetsService {
       orderBy: { nextServiceAt: 'asc' },
       include: {
         assignedTo: { select: { id: true, fullName: true } },
-        branch: { select: { id: true, code: true, nameAr: true, nameEn: true } },
+        branch: {
+          select: { id: true, code: true, nameAr: true, nameEn: true },
+        },
       },
     });
   }
@@ -121,7 +125,9 @@ export class AssetsService {
       where: { id },
       include: {
         assignedTo: { select: { id: true, fullName: true } },
-        branch: { select: { id: true, code: true, nameAr: true, nameEn: true } },
+        branch: {
+          select: { id: true, code: true, nameAr: true, nameEn: true },
+        },
       },
     });
     if (!asset) throw new NotFoundException('Asset not found');

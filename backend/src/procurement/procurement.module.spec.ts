@@ -11,12 +11,17 @@ describe('ProcurementService', () => {
       supplier: { findUnique: jest.fn() },
       warehouse: { findUnique: jest.fn() },
       product: { count: jest.fn() },
-      purchaseOrder: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
+      purchaseOrder: {
+        findUnique: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+      },
       $transaction: jest.fn(),
     };
     const reference = {
-      withReference: jest.fn((_kind: string, create: (reference: string) => unknown) =>
-        create('PO-2026-000001'),
+      withReference: jest.fn(
+        (_kind: string, create: (reference: string) => unknown) =>
+          create('PO-2026-000001'),
       ),
     };
     return {
@@ -29,11 +34,28 @@ describe('ProcurementService', () => {
   it('calculates immutable purchase-order totals on creation', async () => {
     const { service, prisma } = setup();
     prisma.supplier.findUnique.mockResolvedValue({ isActive: true });
-    prisma.warehouse.findUnique.mockResolvedValue({ isActive: true, branchId: 'branch-1' });
+    prisma.warehouse.findUnique.mockResolvedValue({
+      isActive: true,
+      branchId: 'branch-1',
+    });
     prisma.product.count.mockResolvedValue(2);
-    prisma.purchaseOrder.create.mockImplementation(({ data }) => data);
+    let createInput:
+      | {
+          data: {
+            subtotal: Prisma.Decimal;
+            taxTotal: Prisma.Decimal;
+            total: Prisma.Decimal;
+          };
+        }
+      | undefined;
+    prisma.purchaseOrder.create.mockImplementation(
+      (input: NonNullable<typeof createInput>) => {
+        createInput = input;
+        return Promise.resolve({ id: 'po-1' });
+      },
+    );
 
-    const result = await service.createOrder(
+    await service.createOrder(
       {
         supplierId: 'supplier-1',
         warehouseId: 'warehouse-1',
@@ -47,9 +69,9 @@ describe('ProcurementService', () => {
       actor,
     );
 
-    expect(String(result.subtotal)).toBe('350');
-    expect(String(result.taxTotal)).toBe('49');
-    expect(String(result.total)).toBe('399');
+    expect(String(createInput?.data.subtotal)).toBe('350');
+    expect(String(createInput?.data.taxTotal)).toBe('49');
+    expect(String(createInput?.data.total)).toBe('399');
   });
 
   it('moves only draft orders to pending approval', async () => {
@@ -59,16 +81,20 @@ describe('ProcurementService', () => {
       status: PurchaseOrderStatus.DRAFT,
       lines: [],
     });
-    prisma.purchaseOrder.update.mockResolvedValue({ status: PurchaseOrderStatus.PENDING_APPROVAL });
+    let updateInput: { data: { status: PurchaseOrderStatus } } | undefined;
+    prisma.purchaseOrder.update.mockImplementation(
+      (input: NonNullable<typeof updateInput>) => {
+        updateInput = input;
+        return Promise.resolve({
+          status: PurchaseOrderStatus.PENDING_APPROVAL,
+        });
+      },
+    );
 
     await expect(service.submit('po-1')).resolves.toMatchObject({
       status: PurchaseOrderStatus.PENDING_APPROVAL,
     });
-    expect(prisma.purchaseOrder.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ status: PurchaseOrderStatus.PENDING_APPROVAL }),
-      }),
-    );
+    expect(updateInput?.data.status).toBe(PurchaseOrderStatus.PENDING_APPROVAL);
   });
 
   it('rejects a receipt that exceeds the outstanding quantity before touching stock', async () => {
@@ -92,7 +118,11 @@ describe('ProcurementService', () => {
     await expect(
       service.receive(
         'po-1',
-        { lines: [{ purchaseOrderLineId: 'line-1', quantity: 7, batchNo: 'B-1' }] },
+        {
+          lines: [
+            { purchaseOrderLineId: 'line-1', quantity: 7, batchNo: 'B-1' },
+          ],
+        },
         actor,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);

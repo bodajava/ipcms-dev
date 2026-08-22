@@ -7,7 +7,9 @@ describe('CustomersService contacts', () => {
     const tx = {
       customerContact: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        update: jest.fn().mockResolvedValue({ id: 'contact-2', isPrimary: true }),
+        update: jest
+          .fn()
+          .mockResolvedValue({ id: 'contact-2', isPrimary: true }),
       },
     };
     const prisma = {
@@ -17,7 +19,9 @@ describe('CustomersService contacts', () => {
           customerId: 'customer-1',
         }),
       },
-      $transaction: jest.fn((callback: (client: typeof tx) => unknown) => callback(tx)),
+      $transaction: jest.fn((callback: (client: typeof tx) => unknown) =>
+        callback(tx),
+      ),
     };
     const service = new CustomersService(
       prisma as unknown as PrismaService,

@@ -98,7 +98,9 @@ export class StaffService {
         fullName: true,
         email: true,
         role: { select: { name: true } },
-        branch: { select: { id: true, code: true, nameAr: true, nameEn: true } },
+        branch: {
+          select: { id: true, code: true, nameAr: true, nameEn: true },
+        },
         credentials: { orderBy: { expiresOn: 'asc' } },
       },
     });

@@ -178,7 +178,12 @@ export class AuthService {
   async updateUser(
     actorId: string,
     userId: string,
-    dto: { role?: RoleName; isActive?: boolean; fullName?: string; branchId?: string },
+    dto: {
+      role?: RoleName;
+      isActive?: boolean;
+      fullName?: string;
+      branchId?: string;
+    },
   ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -222,7 +227,9 @@ export class AuthService {
         ...(dto.fullName ? { fullName: dto.fullName } : {}),
         ...(role ? { roleId: role.id } : {}),
         ...(dto.isActive === undefined ? {} : { isActive: dto.isActive }),
-        ...(dto.branchId === undefined ? {} : { branchId: dto.branchId || null }),
+        ...(dto.branchId === undefined
+          ? {}
+          : { branchId: dto.branchId || null }),
       },
       include: { role: true, branch: true },
     });

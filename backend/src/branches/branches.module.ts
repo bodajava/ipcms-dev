@@ -73,7 +73,9 @@ export class BranchesService {
           orderBy: { fullName: 'asc' },
         },
         teams: { select: { id: true, name: true, isActive: true } },
-        warehouses: { select: { id: true, code: true, name: true, isActive: true } },
+        warehouses: {
+          select: { id: true, code: true, name: true, isActive: true },
+        },
         assets: { select: { id: true, code: true, name: true, status: true } },
         sites: { select: { id: true, name: true, city: true, isActive: true } },
       },

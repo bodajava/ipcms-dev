@@ -92,7 +92,9 @@ export class SitesService {
         orderBy: { createdAt: 'desc' },
         include: {
           customer: { select: { id: true, name: true, code: true } },
-          branch: { select: { id: true, code: true, nameAr: true, nameEn: true } },
+          branch: {
+            select: { id: true, code: true, nameAr: true, nameEn: true },
+          },
           _count: { select: { areas: true, visits: true } },
         },
       }),
@@ -128,22 +130,30 @@ export class SitesService {
 
   async addArea(siteId: string, dto: CreateSiteAreaDto) {
     await this.findOne(siteId);
-    if (dto.parentId) await this.assertParentBelongsToSite(siteId, dto.parentId);
+    if (dto.parentId)
+      await this.assertParentBelongsToSite(siteId, dto.parentId);
     return this.prisma.siteArea.create({ data: { ...dto, siteId } });
   }
 
   private async assertParentBelongsToSite(siteId: string, parentId: string) {
-    const parent = await this.prisma.siteArea.findUnique({ where: { id: parentId } });
+    const parent = await this.prisma.siteArea.findUnique({
+      where: { id: parentId },
+    });
     if (!parent || parent.siteId !== siteId) {
-      throw new BadRequestException('The selected parent belongs to another site');
+      throw new BadRequestException(
+        'The selected parent belongs to another site',
+      );
     }
     return parent;
   }
 
   async updateArea(siteId: string, areaId: string, dto: UpdateSiteAreaDto) {
     await this.findOne(siteId);
-    const area = await this.prisma.siteArea.findUnique({ where: { id: areaId } });
-    if (!area || area.siteId !== siteId) throw new NotFoundException('Site area not found');
+    const area = await this.prisma.siteArea.findUnique({
+      where: { id: areaId },
+    });
+    if (!area || area.siteId !== siteId)
+      throw new NotFoundException('Site area not found');
     if (dto.parentId === areaId) {
       throw new BadRequestException('An area cannot be its own parent');
     }
@@ -151,7 +161,9 @@ export class SitesService {
       await this.assertParentBelongsToSite(siteId, dto.parentId);
       const descendants = await this.descendantIds(areaId);
       if (descendants.has(dto.parentId)) {
-        throw new BadRequestException('An area cannot be moved below one of its children');
+        throw new BadRequestException(
+          'An area cannot be moved below one of its children',
+        );
       }
     }
     return this.prisma.siteArea.update({ where: { id: areaId }, data: dto });
@@ -165,7 +177,9 @@ export class SitesService {
         where: { parentId: { in: frontier } },
         select: { id: true },
       });
-      frontier = children.map((child) => child.id).filter((id) => !seen.has(id));
+      frontier = children
+        .map((child) => child.id)
+        .filter((id) => !seen.has(id));
       frontier.forEach((id) => seen.add(id));
     }
     return seen;
@@ -177,9 +191,12 @@ export class SitesService {
       where: { id: areaId },
       include: { _count: { select: { children: true, findings: true } } },
     });
-    if (!area || area.siteId !== siteId) throw new NotFoundException('Site area not found');
+    if (!area || area.siteId !== siteId)
+      throw new NotFoundException('Site area not found');
     if (area._count.children || area._count.findings) {
-      throw new BadRequestException('Move child areas and inspection findings before deleting this area');
+      throw new BadRequestException(
+        'Move child areas and inspection findings before deleting this area',
+      );
     }
     return this.prisma.siteArea.delete({ where: { id: areaId } });
   }
