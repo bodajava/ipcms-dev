@@ -3,6 +3,7 @@
   "buildCommand": "pnpm prisma generate && pnpm build",
   "installCommand": "pnpm install --frozen-lockfile",
   "framework": null,
+  "outputDirectory": "public",
   "functions": {
     "api/index.js": {
       "includeFiles": "{dist,generated,node_modules/.prisma,node_modules/@prisma}/**",

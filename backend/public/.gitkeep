@@ -1,0 +1,9 @@
+This directory exists only to satisfy Vercel.
+
+After the build, Vercel looks for a directory of static files and fails the
+deployment when it finds none. This project has none: every route is served by
+the function in api/, and vercel.json rewrites all paths to it. So the
+directory is empty on purpose, and vercel.json points outputDirectory here.
+
+Do not put anything else in here. A static file placed at a path the API also
+serves would shadow it — Vercel serves static files before applying rewrites.
