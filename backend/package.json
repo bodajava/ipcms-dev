@@ -27,7 +27,8 @@
     "db:demo": "tsx prisma/seed-demo.ts",
     "cycle:check": "node ../scripts/cycle-check.mjs",
     "admin:create": "tsx prisma/create-admin.ts",
-    "s3:check": "node ../scripts/s3-check.mjs"
+    "s3:check": "node ../scripts/s3-check.mjs",
+    "db:reference": "tsx prisma/seed-reference.ts"
   },
   "dependencies": {
     "@apollo/server": "^5.5.1",
