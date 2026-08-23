@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { useSetupStatus } from "@/components/setup/use-setup-status";
 import { useRouter } from "@/i18n/navigation";
 
 /**
@@ -19,11 +20,16 @@ import { useRouter } from "@/i18n/navigation";
  */
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
+  const { data: setupStatus } = useSetupStatus();
   const router = useRouter();
 
   useEffect(() => {
+    if (setupStatus && !setupStatus.configured) {
+      router.replace("/setup");
+      return;
+    }
     if (!isLoading && !user) router.replace("/login");
-  }, [isLoading, user, router]);
+  }, [isLoading, user, setupStatus, router]);
 
   if (isLoading || !user) return <ContentSkeleton />;
 

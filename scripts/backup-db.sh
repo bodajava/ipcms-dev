@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 #
-# Postgres backup for the pest-control platform.
+# MariaDB backup for the pest-control platform.
 #
-# Writes a compressed custom-format dump (pg_restore can then restore
-# selectively) and prunes anything older than the retention window.
+# Writes a compressed SQL dump and prunes anything older than the retention
+# window.
 #
 #   ./scripts/backup-db.sh                    # uses DATABASE_URL from backend/.env
 #   BACKUP_DIR=/mnt/backups ./scripts/backup-db.sh
 #
 # For a real deployment run this from cron/systemd and copy the output
-# off-box — a backup on the same disk as the database is not a backup.
+# off-box — a backup on the same disk as the database is not a backup. On
+# shared hosting without cron access, most control panels offer a scheduled
+# "MySQL backup" feature instead — use that and skip this script.
 
 set -euo pipefail
 
@@ -27,25 +29,37 @@ if [ -z "${DATABASE_URL:-}" ]; then
   exit 1
 fi
 
+# mysql://user:password@host:port/database
+if [[ "$DATABASE_URL" =~ ^mysql://([^:]+):([^@]+)@([^:/]+):?([0-9]*)/([^?]+) ]]; then
+  DB_USER="${BASH_REMATCH[1]}"
+  DB_PASSWORD="${BASH_REMATCH[2]}"
+  DB_HOST="${BASH_REMATCH[3]}"
+  DB_PORT="${BASH_REMATCH[4]:-3306}"
+  DB_NAME="${BASH_REMATCH[5]}"
+else
+  echo "Could not parse DATABASE_URL (expected mysql://user:pass@host:port/db)" >&2
+  exit 1
+fi
+
 mkdir -p "$BACKUP_DIR"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-TARGET="$BACKUP_DIR/psases-$STAMP.dump"
+TARGET="$BACKUP_DIR/ipcms-$STAMP.sql.gz"
 
 echo "Backing up to $TARGET"
 
-# Runs pg_dump inside the postgres container when it is available, so no
-# client install is required on the host; falls back to a local pg_dump.
-if docker compose -f "$ROOT/docker-compose.yml" ps postgres --status running >/dev/null 2>&1; then
-  docker compose -f "$ROOT/docker-compose.yml" exec -T postgres \
-    pg_dump --format=custom --no-owner --dbname "$DATABASE_URL" > "$TARGET"
+# Runs mysqldump inside the mariadb container when it is available, so no
+# client install is required on the host; falls back to a local mysqldump.
+if docker compose -f "$ROOT/docker-compose.yml" ps mariadb --status running >/dev/null 2>&1; then
+  docker compose -f "$ROOT/docker-compose.yml" exec -T mariadb \
+    mariadb-dump --single-transaction -u "$DB_USER" -p"$DB_PASSWORD" "$DB_NAME" | gzip > "$TARGET"
 else
-  pg_dump --format=custom --no-owner --dbname "$DATABASE_URL" --file "$TARGET"
+  mysqldump --single-transaction -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" -p"$DB_PASSWORD" "$DB_NAME" | gzip > "$TARGET"
 fi
 
 # A dump that failed part-way can still leave a file behind, so the size is
 # checked rather than trusting the exit code alone.
 SIZE=$(wc -c < "$TARGET")
-if [ "$SIZE" -lt 1024 ]; then
+if [ "$SIZE" -lt 512 ]; then
   echo "Backup is only ${SIZE} bytes — treating as failed" >&2
   rm -f "$TARGET"
   exit 1
@@ -53,8 +67,8 @@ fi
 
 echo "Wrote $(du -h "$TARGET" | cut -f1)"
 
-DELETED=$(find "$BACKUP_DIR" -name 'psases-*.dump' -mtime "+$RETENTION_DAYS" -print -delete | wc -l | tr -d ' ')
+DELETED=$(find "$BACKUP_DIR" -name 'ipcms-*.sql.gz' -mtime "+$RETENTION_DAYS" -print -delete | wc -l | tr -d ' ')
 [ "$DELETED" -gt 0 ] && echo "Pruned $DELETED backup(s) older than ${RETENTION_DAYS}d"
 
 echo "Restore with:"
-echo "  pg_restore --clean --if-exists --no-owner --dbname \"\$DATABASE_URL\" $TARGET"
+echo "  gunzip -c $TARGET | mysql -h \"\$DB_HOST\" -u \"\$DB_USER\" -p\"\$DB_PASSWORD\" \"\$DB_NAME\""

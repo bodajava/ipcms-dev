@@ -16,6 +16,7 @@ import { RoleName } from '../../generated/prisma/enums';
 import { Prisma } from '../../generated/prisma/client';
 import type { Response } from 'express';
 import { OfficialReportPdfDto, ReportPdfService } from './report-pdf.service';
+import { asStringArray } from '../common/json-array';
 
 /**
  * The reports the manual names in §17 that the dashboard did not already
@@ -377,7 +378,7 @@ export class ReportsService {
       technician: workOrder.visit.technician,
       treatmentNotes: workOrder.treatmentNotes,
       postServiceAdvice: workOrder.postServiceAdvice,
-      photoCount: workOrder.photoUrls.length,
+      photoCount: asStringArray(workOrder.photoUrls).length,
       signed: Boolean(workOrder.customerSignature),
       observations: workOrder.observations.map((observation) => ({
         pestEn: observation.pestType.nameEn,

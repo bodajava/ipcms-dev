@@ -6,10 +6,7 @@ export class HealthStatusType {
   status: string;
 
   @Field()
-  postgres: boolean;
-
-  @Field()
-  redis: boolean;
+  database: boolean;
 
   @Field()
   timestamp: string;

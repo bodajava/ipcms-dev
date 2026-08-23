@@ -38,8 +38,16 @@
 | الطبقة | التقنيات |
 | --- | --- |
 | **الواجهة الأمامية** (`frontend/`) | Next.js (App Router) + TypeScript، Tailwind CSS، shadcn/ui، TanStack Query، React Hook Form + Zod، next-intl، next-themes |
-| **الخلفية** (`backend/`) | NestJS + TypeScript، REST (Swagger) + GraphQL، WebSocket، Prisma / PostgreSQL، Redis |
-| **البنية التحتية** | Docker Compose (Postgres، Redis، Mailpit للبريد المحلي) |
+| **الخلفية** (`backend/`) | NestJS + TypeScript، REST (Swagger) + GraphQL، WebSocket، Prisma / **MariaDB** |
+| **البنية التحتية** | Docker Compose (MariaDB، Mailpit للبريد المحلي) — لا يعتمد التطبيق على Redis |
+
+قاعدة البيانات **MariaDB** (متوافقة مع MySQL) عمدًا: هي القاعدة المتاحة قياسيًا على أي
+استضافة مشتركة تقريبًا، على عكس PostgreSQL. تحديد معدل الطلبات (rate limiting) ورموز OTP
+تُخزَّن أيضًا في نفس القاعدة بدل Redis — راجع `backend/src/kv/kv.service.ts` — حتى لا
+يحتاج التطبيق أي خدمة إضافية غير متوفرة على استضافة مشتركة.
+
+**نشر على استضافة مشتركة؟** راجع [docs/hosting-shared.md](docs/hosting-shared.md) لدليل
+كامل خطوة بخطوة (cPanel / Hostinger Node.js App + MariaDB).
 
 ## المتطلبات الأساسية
 
@@ -47,7 +55,7 @@
 
 - [Node.js](https://nodejs.org) الإصدار `22.x`
 - [pnpm](https://pnpm.io) (`npm i -g pnpm`)
-- [Docker](https://www.docker.com) و Docker Compose (لتشغيل قاعدة البيانات و Redis محليًا)
+- [Docker](https://www.docker.com) و Docker Compose (لتشغيل MariaDB محليًا)
 - Git
 
 ## دليل التثبيت (التشغيل محليًا)
@@ -57,15 +65,14 @@
 git clone https://github.com/idiibigu/ipcms.git
 cd ipcms
 
-# 2) تشغيل Postgres + Redis + Mailpit (محاكي بريد محلي)
+# 2) تشغيل MariaDB + Mailpit (محاكي بريد محلي)
 docker compose up -d
 
 # 3) إعداد وتشغيل الخلفية (Backend)
 cd backend
 cp ../.env.example .env      # ثم عيّن JWT_ACCESS_SECRET (انظر أدناه)
 pnpm install
-pnpm prisma migrate dev
-pnpm prisma db seed          # يزرع الأدوار وحسابًا تجريبيًا لكل دور
+pnpm prisma migrate deploy
 pnpm dev                     # يعمل على http://localhost:4000
 
 # 4) إعداد وتشغيل الواجهة الأمامية (Frontend) — في طرفية جديدة
@@ -74,9 +81,12 @@ pnpm install
 pnpm dev                     # يعمل على http://localhost:3000
 ```
 
-افتح `http://localhost:3000` في المتصفح. صندوق بريد Mailpit متاح على
-<http://localhost:8026> — كل رسائل OTP التي يرسلها التطبيق في بيئة التطوير تصل إليه
-ولا يغادر شيء منها الجهاز.
+افتح `http://localhost:3000` — بما أن قاعدة البيانات فارغة، سيوجّهك التطبيق تلقائيًا إلى
+**معالج الإعداد الأول** (`/setup`) لإدخال بيانات الشركة وإنشاء حساب المدير. راجع قسم
+[الإعداد الأول](#الإعداد-الأول-setup-wizard) أدناه.
+
+صندوق بريد Mailpit متاح على <http://localhost:8026> — كل رسائل OTP التي يرسلها التطبيق في
+بيئة التطوير تصل إليه ولا يغادر شيء منها الجهاز.
 
 ### توليد مفتاح JWT
 
@@ -86,11 +96,33 @@ pnpm dev                     # يعمل على http://localhost:3000
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
+## الإعداد الأول (Setup Wizard)
+
+عند أول تشغيل — قاعدة بيانات فارغة، لا توجد شركة ولا حساب مدير — يوجّه التطبيق أي زائر
+تلقائيًا إلى `/setup`، معالج من خطوتين:
+
+1. **بيانات الشركة**: الاسم بالعربية والإنجليزية، الرقم الضريبي، الهاتف، العنوان، العملة.
+2. **حساب المدير**: الاسم، البريد الإلكتروني، كلمة المرور — يحصل على صلاحيات الإدارة
+   العليا الكاملة.
+
+بعد الإرسال يُنشئ الخادم الأدوار الثمانية دفعة واحدة، صف بيانات الشركة، وحساب المدير — في
+معاملة واحدة (transaction) حتى لا ينتج عن فشل جزئي حساب مدير بلا شركة أو العكس. لا يمكن
+إعادة تشغيل المعالج بعد ذلك: `GET /setup/status` يعيد `{ configured: true }` بمجرد وجود
+صف بيانات الشركة، و`POST /setup/complete` يرفض أي محاولة ثانية بخطأ 409.
+
+هذا يحل محل حسابات "الأدمن الافتراضي" التي تأتي مضمّنة في بعض الأنظمة الجاهزة —لا يوجد
+هنا حساب أو كلمة مرور افتراضية مطلقًا في بيئة الإنتاج، كل تثبيت يُدخل بيانات شركته الخاصة.
+
 ## حسابات تجريبية (Dev accounts)
 
-ثمانية حسابات مزروعة، حساب واحد لكل دور، جميعها بكلمة المرور `ChangeMe123!`:
-`admin@`, `ops@`, `sales@`, `supervisor@`, `technician@`, `warehouse@`, `finance@`,
-`quality@` (كلها على النطاق `@ipcms.dev`).
+للتطوير المحلي فقط — بديل عن الإعداد اليدوي عبر `/setup`. تزرع ثمانية حسابات، حساب واحد
+لكل دور، جميعها بكلمة المرور `ChangeMe123!`: `admin@`, `ops@`, `sales@`, `supervisor@`,
+`technician@`, `warehouse@`, `finance@`, `quality@` (كلها على النطاق `@ipcms.dev`)، إضافة
+إلى صف بيانات شركة تجريبية — حتى لا يوجّهك التطبيق إلى `/setup` بعدها.
+
+```bash
+cd backend && pnpm prisma db seed
+```
 
 تجربة تدفّق استعادة كلمة المرور تُغيّر كلمة المرور فعليًا، فقد تنحرف هذه الحسابات عن
 القائمة أعلاه. لإعادتها جميعًا:
@@ -99,11 +131,12 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 cd backend && npx tsx prisma/reset-dev-passwords.ts
 ```
 
-تسجيل الدخول `/auth/login` محدود بـ 10 محاولات في الدقيقة لكل IP. الاختبار الآلي
+تسجيل الدخول `/auth/login` محدود بـ 10 محاولات في الدقيقة لكل IP، مُخزَّنة في جدول
+`KeyValueEntry` (بديل Redis — راجع `backend/src/kv/kv.service.ts`). الاختبار الآلي
 يستهلكها بسرعة وتظهر النتيجة كخطأ 429 يبدو وكأنه كلمة مرور خاطئة. لتصفيره:
 
 ```bash
-docker compose exec redis redis-cli --scan --pattern 'ratelimit:*' | xargs -r docker compose exec -T redis redis-cli DEL
+cd backend && npx prisma db execute --stdin <<< "DELETE FROM KeyValueEntry WHERE \`key\` LIKE 'ratelimit:%';"
 ```
 
 ## التخزين والبريد الإلكتروني
@@ -182,17 +215,20 @@ docker compose -f compose.prod.yml up -d --build
 
 ## لم يُنجز بعد
 
-- **لا يوجد نشر فعلي حتى الآن.** `compose.prod.yml` وملفات Dockerfile مكتوبة لكن لم تُشغَّل
-  في أي بيئة إنتاج بعد.
-- **الإبلاغ عن الأخطاء غير مفعّل.** فلتر الأخطاء 5xx موصول لكن لا يوجد `SENTRY_DSN`، فلا
-  يُرسَل شيء إلى أي مكان.
-- **جميع الحسابات المزروعة تشترك بكلمة مرور واحدة.** مناسب للتطوير فقط؛ يجب ألا تصل إلى أي
-  نشر حقيقي.
+- **لا يوجد نشر فعلي حتى الآن.** `compose.prod.yml`، ملفات Dockerfile، ودليل الاستضافة
+  المشتركة ([docs/hosting-shared.md](docs/hosting-shared.md)) مكتوبة لكن لم تُشغَّل في أي
+  بيئة إنتاج فعلية بعد.
+- **جميع الحسابات المزروعة (`prisma db seed`) تشترك بكلمة مرور واحدة.** مناسب للتطوير
+  فقط؛ لا علاقة له بمعالج `/setup`، الذي لا يضع أي كلمة مرور افتراضية.
+- **ترحيل MariaDB لم يُختبَر بعد على قاعدة بيانات حيّة.** الـ SQL (`prisma/migrations/`)
+  مولَّد من نفس مخطط Prisma بأداة Prisma الرسمية، لكن هذه البيئة لم تستطع تشغيل حاوية
+  Docker لتطبيقه والتحقق منه فعليًا على MariaDB — شغّل `pnpm prisma migrate deploy` على
+  قاعدة تطوير أولًا وراقب المخرجات قبل أي نشر حقيقي.
 
 ## خارطة الطريق
 
 1. ~~البنية الأساسية~~ — التصميم، دعم اللغتين، نظام التصميم، ربط المكدس التقني.
-2. ~~المصادقة~~ — JWT access/refresh، حراسة RBAC، Audit log، OTP والحد من المحاولات عبر Redis.
+2. ~~المصادقة~~ — JWT access/refresh، حراسة RBAC، Audit log، OTP والحد من المحاولات (مخزَّنة في قاعدة البيانات).
 3. ~~النطاق الأساسي~~ — عملاء ← مواقع ← معاينات ← تقييم مخاطر ← عروض أسعار ← عقود.
 4. ~~الجدولة، أوامر العمل، تدفق العمل الميداني.~~
 5. ~~المواد/المبيدات، المخازن، المعدات/المركبات.~~

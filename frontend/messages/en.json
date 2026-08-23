@@ -86,6 +86,49 @@
       }
     }
   },
+  "setup": {
+    "title": "First-time setup",
+    "subtitle": "Two quick steps to configure {app} for your company.",
+    "steps": {
+      "company": "Company details",
+      "admin": "Admin account"
+    },
+    "company": {
+      "nameAr": "Company name (Arabic)",
+      "nameEn": "Company name (English)",
+      "taxNumber": "Tax number",
+      "phone": "Phone",
+      "email": "Email",
+      "address": "Address",
+      "city": "City",
+      "currency": "Currency",
+      "next": "Next"
+    },
+    "admin": {
+      "description": "This account gets full senior-management access to the system.",
+      "fullName": "Full name",
+      "email": "Email",
+      "password": "Password",
+      "passwordHint": "At least 8 characters.",
+      "back": "Back",
+      "submit": "Finish setup",
+      "submitting": "Setting up…"
+    },
+    "success": {
+      "title": "Setup complete",
+      "description": "You can now sign in with the admin account you just created.",
+      "goToLogin": "Go to login"
+    },
+    "error": {
+      "alreadyConfigured": "The system has already been set up.",
+      "generic": "Could not finish setup. Please try again."
+    },
+    "validation": {
+      "required": "This field is required.",
+      "emailInvalid": "Enter a valid email address.",
+      "passwordTooShort": "At least 8 characters."
+    }
+  },
   "dashboard": {
     "title": "Dashboard",
     "subtitle": "Today's operations at a glance.",

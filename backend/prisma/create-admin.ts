@@ -3,7 +3,7 @@ import { createInterface } from 'node:readline';
 import { StringDecoder } from 'node:string_decoder';
 import { stdin, stdout } from 'node:process';
 import bcrypt from 'bcryptjs';
-import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient, RoleName } from '../generated/prisma/client';
 
 /**
@@ -29,7 +29,7 @@ import { PrismaClient, RoleName } from '../generated/prisma/client';
  * read as lines, for provisioning that has to run unattended.
  */
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaMariaDb(process.env.DATABASE_URL ?? ''),
 });
 
 const MIN_PASSWORD_LENGTH = 8;

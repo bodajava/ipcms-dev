@@ -8,7 +8,7 @@ async function bootstrap() {
 
   configureApp(app);
 
-  // Lets Postgres/Redis connections close before the process exits, so an
+  // Lets the database connection close before the process exits, so an
   // in-flight request is not cut mid-transaction on a rolling deploy. Only
   // meaningful for a long-running process — the serverless entry point does
   // not do this, because the platform freezes the container rather than

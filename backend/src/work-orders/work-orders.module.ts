@@ -34,6 +34,7 @@ import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { StorageService } from '../storage/storage.service';
+import { asStringArray } from '../common/json-array';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -153,7 +154,10 @@ export class WorkOrdersService {
     // photoUrls holds storage keys. On S3 those are private and only become
     // viewable once signed, which has to happen per response because the
     // signature expires.
-    return { ...wo, photoUrls: await this.storage.resolveUrls(wo.photoUrls) };
+    return {
+      ...wo,
+      photoUrls: await this.storage.resolveUrls(asStringArray(wo.photoUrls)),
+    };
   }
 
   // Starting a visit creates its work order (one per visit) and flips the

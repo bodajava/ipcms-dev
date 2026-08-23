@@ -1,13 +1,13 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient, RoleName } from '../generated/prisma/client';
 
 // Dev-only seed: the 8 roles from the operating manual, plus one admin
 // account per role so every RBAC path can be exercised. Not for production —
 // swap the seeded passwords before this ever touches a real deployment.
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaMariaDb(process.env.DATABASE_URL ?? ''),
 });
 
 const SEED_PASSWORD = 'ChangeMe123!';
@@ -35,6 +35,16 @@ if (process.env.NODE_ENV === 'production') {
 
 async function main() {
   const passwordHash = await bcrypt.hash(SEED_PASSWORD, 12);
+
+  // The frontend sends any visitor to /setup until a CompanySettings row
+  // exists (see SetupService.isConfigured). Seeding this too means a
+  // developer who runs this script can log straight in with the accounts
+  // below instead of being bounced to the wizard first.
+  await prisma.companySettings.upsert({
+    where: { id: 'singleton' },
+    update: {},
+    create: { id: 'singleton', nameAr: 'شركة تجريبية', nameEn: 'Dev Company' },
+  });
 
   for (const seed of roleSeeds) {
     const role = await prisma.role.upsert({

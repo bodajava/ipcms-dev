@@ -1,32 +1,19 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: ipcms-postgres
+  mariadb:
+    image: mariadb:11
+    container_name: ipcms-mariadb
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ipcms
-      POSTGRES_PASSWORD: ipcms
-      POSTGRES_DB: ipcms
+      MARIADB_USER: ipcms
+      MARIADB_PASSWORD: ipcms
+      MARIADB_DATABASE: ipcms
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
     ports:
-      - "5432:5432"
+      - "3306:3306"
     volumes:
-      - ipcms_postgres_data:/var/lib/postgresql/data
+      - ipcms_mariadb_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ipcms -d ipcms"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  redis:
-    image: redis:7-alpine
-    container_name: ipcms-redis
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
-    volumes:
-      - ipcms_redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -50,5 +37,4 @@ services:
       retries: 10
 
 volumes:
-  ipcms_postgres_data:
-  ipcms_redis_data:
+  ipcms_mariadb_data:

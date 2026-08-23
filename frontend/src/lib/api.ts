@@ -131,6 +131,35 @@ export async function logout(): Promise<void> {
   setAccessToken(null);
 }
 
+// --- first-run setup ---------------------------------------------------------
+
+export interface SetupStatus {
+  configured: boolean;
+}
+
+export interface SetupCompanyInput {
+  nameAr: string;
+  nameEn: string;
+  taxNumber?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  city?: string;
+  currency?: string;
+  timezone?: string;
+}
+
+export interface SetupAdminInput {
+  fullName: string;
+  email: string;
+  password: string;
+}
+
+export const getSetupStatus = () => getJson<SetupStatus>('/setup/status');
+
+export const completeSetup = (company: SetupCompanyInput, admin: SetupAdminInput) =>
+  postJson<{ success: true }>('/setup/complete', { company, admin });
+
 // --- domain reads -----------------------------------------------------------
 
 export interface DashboardSummary {

@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
-import { RedisService } from '../redis/redis.service';
+import { KvService } from '../kv/kv.service';
 import { RATE_LIMIT_KEY, RateLimitOptions } from './rate-limit.decorator';
 
 // Deliberately generous: this exists to stop scraping and runaway clients,
@@ -22,7 +22,7 @@ const DEFAULT_LIMIT: RateLimitOptions = {
 export class RateLimitGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly redis: RedisService,
+    private readonly redis: KvService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

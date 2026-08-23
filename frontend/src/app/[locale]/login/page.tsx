@@ -6,11 +6,13 @@ import { LoginForm } from "@/components/auth/login-form";
 import { StationPlate } from "@/components/auth/station-plate";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useSetupStatus } from "@/components/setup/use-setup-status";
 import { useRouter } from "@/i18n/navigation";
 import { landingPathFor } from "@/lib/permissions";
 
 export default function LoginPage() {
   const { user, isLoading } = useAuth();
+  const { data: setupStatus } = useSetupStatus();
   const router = useRouter();
 
   // Already signed in (or a session was just restored) — don't sit on the
@@ -19,6 +21,12 @@ export default function LoginPage() {
   useEffect(() => {
     if (!isLoading && user) router.replace(landingPathFor(user.role));
   }, [isLoading, user, router]);
+
+  // A fresh install has no admin account to log in as yet — send the visitor
+  // to the wizard that creates one instead of a login form nothing can pass.
+  useEffect(() => {
+    if (setupStatus && !setupStatus.configured) router.replace("/setup");
+  }, [setupStatus, router]);
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden">

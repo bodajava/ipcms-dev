@@ -11,7 +11,7 @@ export class HealthController {
 
   @Public()
   @Get()
-  @ApiOperation({ summary: 'Postgres + Redis connectivity check' })
+  @ApiOperation({ summary: 'Database connectivity check' })
   @ApiOkResponse({ description: 'Service and dependency status' })
   check(): Promise<HealthStatus> {
     return this.healthService.check();

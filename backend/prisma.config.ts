@@ -11,8 +11,8 @@
 // pooler, `migrate deploy` either hangs on the lock or half-applies.
 //
 // So the CLI prefers DIRECT_DATABASE_URL and falls back to DATABASE_URL, which
-// is right for a plain single Postgres in development, where the two are the
-// same host and only one variable is set.
+// is right for a plain single MariaDB — development, and shared hosting
+// alike — where the two are the same host and only one variable is set.
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 

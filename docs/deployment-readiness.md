@@ -17,9 +17,9 @@ below was checked against the code or by running something.
 | Audit log | Global interceptor on every mutating request |
 | Tests | 99 backend, 12 E2E including every write dialog |
 | Account bootstrap | `pnpm admin:create` makes the first senior-management account on an empty database and refuses once any account exists; every later account is made on the Staff screen |
-| CI | Lint, typecheck, build, test, and E2E against real Postgres and Redis |
+| CI | Lint, typecheck, build, test, and E2E against real MariaDB |
 | Backups | `scripts/backup-db.sh`, verifies the dump is non-trivial before keeping it |
-| Backend image | Builds (286 MB) and runs: starts under `NODE_ENV=production`, connects to Postgres and Redis, `/health` returns ok |
+| Backend image | Builds (286 MB) and runs: starts under `NODE_ENV=production`, connects to MariaDB, `/health` returns ok |
 | Frontend image | Builds (1.1 GB) and runs: serves `/en/login` and `/ar/login` with their real titles, reports healthy, and has the build-time API URL inlined into its bundles. Large because it ships real `node_modules` — Next's standalone output does not survive pnpm's symlinked store |
 
 ## Blocking — must be settled before going live
@@ -61,8 +61,8 @@ below was checked against the code or by running something.
   documents open from their own rows, and attendance and warehouse transfer
   have screens.
 - **Distributed rate limiting is in place but the limiter is per-instance
-  Redis-backed** — correct for one instance and for several, since the counter
-  lives in Redis, not in memory.
+  database-backed** — correct for one instance and for several, since the counter
+  lives in MariaDB, not in memory.
 
 ## Deliberately not done
 

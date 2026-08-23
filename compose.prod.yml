@@ -1,39 +1,31 @@
-# Production compose.
+# Production compose — for a VPS or any Docker-capable host.
 #
 #   docker compose -f compose.prod.yml up -d --build
+#
+# For shared hosting without Docker, see docs/hosting-shared.md instead: the
+# same backend/frontend images are not used there, the app runs as two plain
+# Node processes against the host's own MariaDB.
 #
 # Everything is driven from a .env alongside this file. Nothing here has a
 # usable default for a secret: the app refuses to start without them rather
 # than falling back to something guessable.
 #
-# Postgres and Redis are published on the internal network only — no host
-# ports — so the database is not reachable from outside the box.
+# MariaDB is published on the internal network only — no host ports — so the
+# database is not reachable from outside the box.
 
 services:
-  postgres:
-    image: postgres:16-alpine
+  mariadb:
+    image: mariadb:11
     restart: always
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+      MARIADB_USER: ${DB_USER:?set DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      MARIADB_DATABASE: ${DB_NAME:?set DB_NAME}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - mariadb_data:/var/lib/mysql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
-  redis:
-    image: redis:7-alpine
-    restart: always
-    # Persists to disk so rate-limit and OTP state survives a restart.
-    command: redis-server --appendonly yes
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -43,13 +35,11 @@ services:
       context: ./backend
     restart: always
     depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
+      mariadb: { condition: service_healthy }
     environment:
       NODE_ENV: production
       PORT: 4000
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
-      REDIS_URL: redis://redis:6379
+      DATABASE_URL: mysql://${DB_USER}:${DB_PASSWORD}@mariadb:3306/${DB_NAME}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
       CORS_ORIGIN: ${CORS_ORIGIN:?set CORS_ORIGIN}
       # Object storage is required here: the container filesystem is
@@ -69,6 +59,7 @@ services:
       MAIL_USER: ${MAIL_USER:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
     ports:
       - '${BACKEND_PORT:-4000}:4000'
 
@@ -82,9 +73,10 @@ services:
     restart: always
     depends_on:
       - backend
+    environment:
+      BACKEND_ORIGIN: http://backend:4000
     ports:
       - '${FRONTEND_PORT:-3000}:3000'
 
 volumes:
-  postgres_data:
-  redis_data:
+  mariadb_data:

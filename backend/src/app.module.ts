@@ -5,10 +5,11 @@ import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { join } from 'path';
 import { PrismaModule } from './prisma/prisma.module';
-import { RedisModule } from './redis/redis.module';
+import { KvModule } from './kv/kv.module';
 import { RateLimitModule } from './rate-limit/rate-limit.module';
 import { RateLimitGuard } from './rate-limit/rate-limit.guard';
 import { HealthModule } from './health/health.module';
+import { SetupModule } from './setup/setup.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { AuthModule } from './auth/auth.module';
 import { AuditModule } from './audit/audit.module';
@@ -61,12 +62,13 @@ import { ProcurementModule } from './procurement/procurement.module';
       sortSchema: true,
     }),
     PrismaModule,
-    RedisModule,
+    KvModule,
     RateLimitModule,
     CommonModule,
     StorageModule,
     MailModule,
     HealthModule,
+    SetupModule,
     RealtimeModule,
     AuthModule,
     AuditModule,

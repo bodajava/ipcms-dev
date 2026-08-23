@@ -31,6 +31,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { StorageService } from '../storage/storage.service';
+import { asStringArray } from '../common/json-array';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -133,7 +134,7 @@ export class InspectionsService {
     // private until signed. Signing has to happen per response: the signature
     // expires, so it cannot be stored.
     const [photoUrls, findings] = await Promise.all([
-      this.storage.resolveUrls(inspection.photoUrls),
+      this.storage.resolveUrls(asStringArray(inspection.photoUrls)),
       Promise.all(
         inspection.findings.map(async (finding) => ({
           ...finding,

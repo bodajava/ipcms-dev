@@ -17,29 +17,26 @@ jobs:
       run:
         working-directory: backend
 
-    # The backend's checks need a real Postgres: Prisma generates its client
+    # The backend's checks need a real MariaDB: Prisma generates its client
     # from the schema, and the migration is part of what CI should prove.
+    # No Redis service — rate limiting and OTP storage live in MariaDB itself
+    # (see backend/src/kv/kv.service.ts), which is the point of that change:
+    # nothing here needs a service a shared host wouldn't also provide.
     services:
-      postgres:
-        image: postgres:16-alpine
+      mariadb:
+        image: mariadb:11
         env:
-          POSTGRES_USER: ipcms
-          POSTGRES_PASSWORD: ipcms
-          POSTGRES_DB: ipcms_test
-        ports: ['5432:5432']
+          MARIADB_USER: ipcms
+          MARIADB_PASSWORD: ipcms
+          MARIADB_DATABASE: ipcms_test
+          MARIADB_RANDOM_ROOT_PASSWORD: '1'
+        ports: ['3306:3306']
         options: >-
-          --health-cmd "pg_isready -U ipcms"
-          --health-interval 5s --health-timeout 5s --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports: ['6379:6379']
-        options: >-
-          --health-cmd "redis-cli ping"
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
           --health-interval 5s --health-timeout 5s --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://ipcms:ipcms@localhost:5432/ipcms_test?schema=public
-      REDIS_URL: redis://localhost:6379
+      DATABASE_URL: mysql://ipcms:ipcms@localhost:3306/ipcms_test
       JWT_ACCESS_SECRET: ci-only-secret-not-used-anywhere-else
 
     steps:
@@ -80,26 +77,20 @@ jobs:
     # and submits every write dialog. Without these the whole job fails at
     # assertBackendReachable, which is what it did before this was added.
     services:
-      postgres:
-        image: postgres:16-alpine
+      mariadb:
+        image: mariadb:11
         env:
-          POSTGRES_USER: ipcms
-          POSTGRES_PASSWORD: ipcms
-          POSTGRES_DB: ipcms_e2e
-        ports: ['5432:5432']
+          MARIADB_USER: ipcms
+          MARIADB_PASSWORD: ipcms
+          MARIADB_DATABASE: ipcms_e2e
+          MARIADB_RANDOM_ROOT_PASSWORD: '1'
+        ports: ['3306:3306']
         options: >-
-          --health-cmd "pg_isready -U ipcms"
-          --health-interval 5s --health-timeout 5s --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports: ['6379:6379']
-        options: >-
-          --health-cmd "redis-cli ping"
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
           --health-interval 5s --health-timeout 5s --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://ipcms:ipcms@localhost:5432/ipcms_e2e?schema=public
-      REDIS_URL: redis://localhost:6379
+      DATABASE_URL: mysql://ipcms:ipcms@localhost:3306/ipcms_e2e
       JWT_ACCESS_SECRET: ci-only-secret-not-used-anywhere-else
       NEXT_PUBLIC_API_URL: http://localhost:4000
       # next.config.ts's rewrite fails the build without this — see the API

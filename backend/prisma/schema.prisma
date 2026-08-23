@@ -20,7 +20,9 @@ generator client {
 // `url` and `directUrl` from the schema. The app connects through the driver
 // adapter with DATABASE_URL; the CLI reads the config file.
 datasource db {
-  provider = "postgresql"
+  // MariaDB/MySQL — chosen so the app runs on ordinary shared hosting,
+  // which offers MariaDB as standard and essentially never offers Postgres.
+  provider = "mysql"
 }
 
 enum RoleName {
@@ -338,7 +340,7 @@ model Inspection {
 
   // Per-finding photos live on the finding; these are the general site shots
   // §4 asks for alongside them.
-  photoUrls String[]
+  photoUrls Json @default("[]") // string[] of storage keys — MariaDB has no native array type
 
   findings InspectionFinding[]
   quotes   Quote[]
@@ -640,7 +642,7 @@ model WorkOrder {
   treatmentNotes    String?
   postServiceAdvice String?
   customerSignature String?
-  photoUrls         String[]
+  photoUrls         Json @default("[]") // string[] of storage keys — MariaDB has no native array type
 
   reviewedBy   User?     @relation("WorkOrderReviewer", fields: [reviewedById], references: [id])
   reviewedById String?
@@ -1498,4 +1500,49 @@ model Expense {
 
   @@index([incurredOn])
   @@index([category])
+}
+
+// ---------------------------------------------------------------------------
+// Ephemeral key/value storage (manual §23 shared-hosting note)
+// ---------------------------------------------------------------------------
+
+// Replaces Redis for rate limiting and OTP storage. Shared hosting rarely
+// offers Redis, and this workload — a handful of counters and short-lived
+// codes — does not need it: a table with an expiry column and one atomic
+// upsert (see KvService.incr) covers the same INCR/EXPIRE pattern.
+model KeyValueEntry {
+  key       String   @id
+  value     String   @db.Text
+  count     Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// First-run setup
+// ---------------------------------------------------------------------------
+
+// The company's own profile. A singleton — id is always "singleton" — because
+// the schema is single-tenant by decision (see the note at the top of this
+// file). Written once by the setup wizard on first install, editable after
+// from settings. Its mere existence is also how SetupService decides whether
+// the wizard has already run.
+model CompanySettings {
+  id String @id @default("singleton")
+
+  nameAr    String
+  nameEn    String
+  taxNumber String?
+  phone     String?
+  email     String?
+  address   String?
+  city      String?
+  logoUrl   String?
+  currency  String  @default("EGP")
+  timezone  String  @default("Africa/Cairo")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

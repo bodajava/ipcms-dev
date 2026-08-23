@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { execFileSync } from 'node:child_process';
-import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient, Prisma } from '../generated/prisma/client';
 
 // Demo data walking the manual's own cycle (§20): customers → sites →
@@ -13,7 +13,7 @@ import { PrismaClient, Prisma } from '../generated/prisma/client';
 // does not run that seed here, so this script runs it itself rather than
 // failing a hundred lines later on an undefined user.
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaMariaDb(process.env.DATABASE_URL ?? ''),
 });
 
 const day = 86_400_000;

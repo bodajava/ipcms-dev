@@ -4,7 +4,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { createHash, randomInt } from 'crypto';
-import { RedisService } from '../../redis/redis.service';
+import { KvService } from '../../kv/kv.service';
 import { MailService } from '../../mail/mail.service';
 
 const OTP_TTL_SECONDS = 10 * 60;
@@ -15,7 +15,7 @@ export class OtpService {
   private readonly logger = new Logger(OtpService.name);
 
   constructor(
-    private readonly redis: RedisService,
+    private readonly redis: KvService,
     private readonly mail: MailService,
   ) {}
 
@@ -35,7 +35,7 @@ export class OtpService {
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
     const key = this.key(purpose, identifier);
 
-    await this.redis.set(key, this.hash(code), 'EX', OTP_TTL_SECONDS);
+    await this.redis.set(key, this.hash(code), OTP_TTL_SECONDS);
     await this.redis.del(this.attemptsKey(purpose, identifier));
 
     if (!this.mail.isConfigured) {
