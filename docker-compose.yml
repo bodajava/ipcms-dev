@@ -1,30 +1,30 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: psases-postgres
+    container_name: ipcms-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: psases
-      POSTGRES_PASSWORD: psases
-      POSTGRES_DB: psases
+      POSTGRES_USER: ipcms
+      POSTGRES_PASSWORD: ipcms
+      POSTGRES_DB: ipcms
     ports:
       - "5432:5432"
     volumes:
-      - psases_postgres_data:/var/lib/postgresql/data
+      - ipcms_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U psases -d psases"]
+      test: ["CMD-SHELL", "pg_isready -U ipcms -d ipcms"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   redis:
     image: redis:7-alpine
-    container_name: psases-redis
+    container_name: ipcms-redis
     restart: unless-stopped
     ports:
       - "6379:6379"
     volumes:
-      - psases_redis_data:/data
+      - ipcms_redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -36,7 +36,7 @@ services:
   # UI at http://localhost:8026. Development only — nothing leaves the machine.
   mailpit:
     image: axllent/mailpit:latest
-    container_name: psases-mailpit
+    container_name: ipcms-mailpit
     restart: unless-stopped
     # Host ports shifted: a stray Docker process on this machine already
     # holds 1025/8025 (as it does 3000).
@@ -50,5 +50,5 @@ services:
       retries: 10
 
 volumes:
-  psases_postgres_data:
-  psases_redis_data:
+  ipcms_postgres_data:
+  ipcms_redis_data:

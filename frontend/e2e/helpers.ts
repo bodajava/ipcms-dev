@@ -3,7 +3,7 @@ import { expect, type Page, type BrowserContext } from "@playwright/test";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 export const TEST_USER = {
-  email: process.env.E2E_USER_EMAIL ?? "admin@psases.dev",
+  email: process.env.E2E_USER_EMAIL ?? "admin@ipcms.dev",
   password: process.env.E2E_USER_PASSWORD ?? "ChangeMe123!",
 };
 

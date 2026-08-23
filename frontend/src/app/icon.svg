@@ -1,0 +1,22 @@
+<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <rect width="64" height="64" rx="14" fill="#f59e0b"/>
+  <g fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- antennae -->
+    <path d="M26 18 L21 12"/>
+    <path d="M38 18 L43 12"/>
+    <!-- head -->
+    <circle cx="32" cy="22" r="5" fill="#ffffff" stroke="none"/>
+    <!-- body -->
+    <ellipse cx="32" cy="38" rx="11" ry="14"/>
+    <!-- body segments -->
+    <path d="M21 34 L43 34"/>
+    <path d="M21.5 42 L42.5 42"/>
+    <!-- legs -->
+    <path d="M21 30 L13 26"/>
+    <path d="M21 38 L12 38"/>
+    <path d="M21 46 L13 50"/>
+    <path d="M43 30 L51 26"/>
+    <path d="M43 38 L52 38"/>
+    <path d="M43 46 L51 50"/>
+  </g>
+</svg>

@@ -73,7 +73,7 @@ export class MailService implements OnModuleInit {
       : 'Your password reset code';
 
     await this.transporter.sendMail({
-      from: process.env.MAIL_FROM ?? 'Pest Control Ops <no-reply@psases.local>',
+      from: process.env.MAIL_FROM ?? 'Pest Control Ops <no-reply@ipcms.local>',
       to: mail.to,
       subject,
       text: this.text(mail, isAr),

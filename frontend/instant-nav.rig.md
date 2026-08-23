@@ -39,7 +39,7 @@ cd backend && pnpm start      # http://localhost:4000
 
 ## 4. TEST USER
 
-`admin@psases.dev` / `ChangeMe123!` — seeded by `prisma/seed.ts`, role
+`admin@ipcms.dev` / `ChangeMe123!` — seeded by `prisma/seed.ts`, role
 `SENIOR_MANAGEMENT`, so every module page is visible to it. A lower-privileged
 role (e.g. `TECHNICIAN`) would 403 on the dashboard and produce a RED for the
 wrong reason.

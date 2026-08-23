@@ -13,7 +13,7 @@ const file = (over: Partial<{ mimetype: string; size: number }> = {}) => ({
 });
 
 describe('StorageService (local driver)', () => {
-  const dir = join(tmpdir(), `psases-storage-test-${Date.now()}`);
+  const dir = join(tmpdir(), `ipcms-storage-test-${Date.now()}`);
   let service: StorageService;
 
   beforeAll(async () => {
@@ -89,7 +89,7 @@ describe('StorageService (local driver)', () => {
 });
 
 describe('StorageService URL resolution (local driver)', () => {
-  const dir = join(tmpdir(), `psases-storage-resolve-${Date.now()}`);
+  const dir = join(tmpdir(), `ipcms-storage-resolve-${Date.now()}`);
   let service: StorageService;
 
   beforeAll(async () => {

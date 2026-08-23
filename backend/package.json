@@ -1,7 +1,7 @@
 {
-  "name": "backend",
-  "version": "0.0.1",
-  "description": "",
+  "name": "ipcms-backend",
+  "version": "1.0.0",
+  "description": "IPCMS backend API",
   "author": "",
   "private": true,
   "license": "UNLICENSED",

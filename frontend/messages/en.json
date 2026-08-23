@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "Pest Control Ops",
-    "tagline": "Operations platform"
+    "name": "IPCMS",
+    "tagline": "Integrated Pest Control Management System"
   },
   "nav": {
     "menu": "Main navigation",

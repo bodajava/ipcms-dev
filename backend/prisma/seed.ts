@@ -13,14 +13,14 @@ const prisma = new PrismaClient({
 const SEED_PASSWORD = 'ChangeMe123!';
 
 const roleSeeds: Array<{ name: RoleName; email: string; fullName: string }> = [
-  { name: 'SENIOR_MANAGEMENT', email: 'admin@psases.dev', fullName: 'Senior Management (seed)' },
-  { name: 'OPERATIONS_MANAGER', email: 'ops@psases.dev', fullName: 'Operations Manager (seed)' },
-  { name: 'SALES', email: 'sales@psases.dev', fullName: 'Sales (seed)' },
-  { name: 'SUPERVISOR', email: 'supervisor@psases.dev', fullName: 'Supervisor (seed)' },
-  { name: 'TECHNICIAN', email: 'technician@psases.dev', fullName: 'Technician (seed)' },
-  { name: 'WAREHOUSE', email: 'warehouse@psases.dev', fullName: 'Warehouse (seed)' },
-  { name: 'FINANCE', email: 'finance@psases.dev', fullName: 'Finance (seed)' },
-  { name: 'QUALITY_OFFICER', email: 'quality@psases.dev', fullName: 'Quality Officer (seed)' },
+  { name: 'SENIOR_MANAGEMENT', email: 'admin@ipcms.dev', fullName: 'Senior Management (seed)' },
+  { name: 'OPERATIONS_MANAGER', email: 'ops@ipcms.dev', fullName: 'Operations Manager (seed)' },
+  { name: 'SALES', email: 'sales@ipcms.dev', fullName: 'Sales (seed)' },
+  { name: 'SUPERVISOR', email: 'supervisor@ipcms.dev', fullName: 'Supervisor (seed)' },
+  { name: 'TECHNICIAN', email: 'technician@ipcms.dev', fullName: 'Technician (seed)' },
+  { name: 'WAREHOUSE', email: 'warehouse@ipcms.dev', fullName: 'Warehouse (seed)' },
+  { name: 'FINANCE', email: 'finance@ipcms.dev', fullName: 'Finance (seed)' },
+  { name: 'QUALITY_OFFICER', email: 'quality@ipcms.dev', fullName: 'Quality Officer (seed)' },
 ];
 
 // Seeding a real deployment would create eight accounts on a password that is
