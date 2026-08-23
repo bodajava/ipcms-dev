@@ -7,6 +7,7 @@ import compression from 'compression';
 import { join } from 'path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ErrorReportingFilter } from './common/error-reporting';
+import { initErrorReporting } from './common/sentry';
 
 /**
  * Everything that turns a bare Nest app into this API.
@@ -17,6 +18,8 @@ import { ErrorReportingFilter } from './common/error-reporting';
  * a wrong CORS origin is not obvious until something is already broken.
  */
 export function configureApp(app: NestExpressApplication) {
+  initErrorReporting();
+
   // Security headers. The API serves JSON and, with the local storage driver,
   // uploaded images — never HTML — so the restrictive defaults are right.
   // crossOriginResourcePolicy is relaxed to same-site because the frontend

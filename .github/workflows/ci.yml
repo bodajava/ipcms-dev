@@ -23,12 +23,12 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: psases
-          POSTGRES_PASSWORD: psases
-          POSTGRES_DB: psases_test
+          POSTGRES_USER: ipcms
+          POSTGRES_PASSWORD: ipcms
+          POSTGRES_DB: ipcms_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U psases"
+          --health-cmd "pg_isready -U ipcms"
           --health-interval 5s --health-timeout 5s --health-retries 10
       redis:
         image: redis:7-alpine
@@ -38,7 +38,7 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://psases:psases@localhost:5432/psases_test?schema=public
+      DATABASE_URL: postgresql://ipcms:ipcms@localhost:5432/ipcms_test?schema=public
       REDIS_URL: redis://localhost:6379
       JWT_ACCESS_SECRET: ci-only-secret-not-used-anywhere-else
 
@@ -83,12 +83,12 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: psases
-          POSTGRES_PASSWORD: psases
-          POSTGRES_DB: psases_e2e
+          POSTGRES_USER: ipcms
+          POSTGRES_PASSWORD: ipcms
+          POSTGRES_DB: ipcms_e2e
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U psases"
+          --health-cmd "pg_isready -U ipcms"
           --health-interval 5s --health-timeout 5s --health-retries 10
       redis:
         image: redis:7-alpine
@@ -98,10 +98,13 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://psases:psases@localhost:5432/psases_e2e?schema=public
+      DATABASE_URL: postgresql://ipcms:ipcms@localhost:5432/ipcms_e2e?schema=public
       REDIS_URL: redis://localhost:6379
       JWT_ACCESS_SECRET: ci-only-secret-not-used-anywhere-else
       NEXT_PUBLIC_API_URL: http://localhost:4000
+      # next.config.ts's rewrite fails the build without this — see the API
+      # proxy comment there for why it can't default to localhost silently.
+      BACKEND_ORIGIN: http://localhost:4000
 
     steps:
       - uses: actions/checkout@v4
