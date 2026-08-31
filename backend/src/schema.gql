@@ -3,8 +3,7 @@
 # ------------------------------------------------------
 
 type HealthStatusType {
-  postgres: Boolean!
-  redis: Boolean!
+  database: Boolean!
   status: String!
   timestamp: String!
 }
