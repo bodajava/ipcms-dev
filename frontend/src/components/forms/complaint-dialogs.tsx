@@ -130,7 +130,7 @@ export function NewComplaintDialog() {
     },
   });
 
-  if (!can(user?.role, "createComplaint")) return null;
+  if (!can(user, "complaints.write")) return null;
 
   return (
     <FormDialog

@@ -41,7 +41,7 @@ export function AttendanceRegister() {
   const { user } = useAuth();
   const today = useToday();
 
-  const mayRecord = can(user?.role, "recordAttendance");
+  const mayRecord = can(user, "staff.recordAttendance");
 
   const { data, isLoading } = useQuery({
     queryKey: ["attendance"],

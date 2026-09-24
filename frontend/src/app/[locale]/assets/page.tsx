@@ -24,7 +24,7 @@ export default function AssetsPage() {
   const [assigning, setAssigning] = useState<AssetRow | null>(null);
   const [servicing, setServicing] = useState<AssetRow | null>(null);
   const { user } = useAuth();
-  const mayManage = can(user?.role, "manageAssets");
+  const mayManage = can(user, "assets.write");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["assets", page],
@@ -78,7 +78,7 @@ export default function AssetsPage() {
       className: "tabular-nums whitespace-nowrap",
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       cell: (r) =>
         !mayManage ? (
@@ -101,7 +101,7 @@ export default function AssetsPage() {
       <div className="flex justify-end">
         <NewAssetDialog />
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getAssets(p, "", n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

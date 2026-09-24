@@ -17,8 +17,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { MAX_UPLOAD_BYTES, StorageService } from './storage.service';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { RoleName } from '../../generated/prisma/enums';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 
 @ApiTags('uploads')
 @ApiBearerAuth()
@@ -26,13 +25,7 @@ import { RoleName } from '../../generated/prisma/enums';
 export class UploadsController {
   constructor(private readonly storage: StorageService) {}
 
-  @Roles(
-    RoleName.TECHNICIAN,
-    RoleName.SUPERVISOR,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SENIOR_MANAGEMENT,
-    RoleName.QUALITY_OFFICER,
-  )
+  @RequirePermission('uploads.photos')
   @Post('work-order-photo')
   @ApiOperation({
     summary: 'Upload one work-order photo; returns its key and public URL',
@@ -63,13 +56,7 @@ export class UploadsController {
     return this.storage.save(file, 'work-orders');
   }
 
-  @Roles(
-    RoleName.TECHNICIAN,
-    RoleName.SUPERVISOR,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SENIOR_MANAGEMENT,
-    RoleName.QUALITY_OFFICER,
-  )
+  @RequirePermission('uploads.photos')
   @Post('inspection-photo')
   @ApiOperation({
     summary: 'Upload one inspection photo; returns its key and public URL',
@@ -93,6 +80,83 @@ export class UploadsController {
     file: Express.Multer.File,
   ) {
     return this.storage.save(file, 'inspections');
+  }
+
+  // A photo of the till receipt behind an expense claim. Anyone who can
+  // submit a claim can attach one.
+  @RequirePermission('expenses.submit')
+  @Post('expense-receipt')
+  @ApiOperation({ summary: 'Upload an expense receipt photo' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES } }),
+  )
+  async uploadExpenseReceipt(
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [new MaxFileSizeValidator({ maxSize: MAX_UPLOAD_BYTES })],
+      }),
+    )
+    file: Express.Multer.File,
+  ) {
+    return this.storage.save(file, 'expenses');
+  }
+
+  // Audit photos and CAPA evidence. Open to everyone who can own an action,
+  // which is everyone: the proof is taken by whoever did the work.
+  @RequirePermission('quality.ownActions')
+  @Post('quality-evidence')
+  @ApiOperation({ summary: 'Upload a QA audit photo or CAPA evidence' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES } }),
+  )
+  async uploadQualityEvidence(
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [new MaxFileSizeValidator({ maxSize: MAX_UPLOAD_BYTES })],
+      }),
+    )
+    file: Express.Multer.File,
+  ) {
+    return this.storage.save(file, 'quality');
+  }
+
+  // A scan or photo of a supplier's paper invoice.
+  @RequirePermission('finance.manageBills')
+  @Post('supplier-bill')
+  @ApiOperation({ summary: 'Upload a photo of a supplier bill' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES } }),
+  )
+  async uploadSupplierBill(
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [new MaxFileSizeValidator({ maxSize: MAX_UPLOAD_BYTES })],
+      }),
+    )
+    file: Express.Multer.File,
+  ) {
+    return this.storage.save(file, 'bills');
   }
 }
 

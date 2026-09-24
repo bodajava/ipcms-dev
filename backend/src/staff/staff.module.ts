@@ -26,14 +26,14 @@ import {
   MinLength,
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
-import { Roles } from '../auth/decorators/roles.decorator';
-import {
-  AttendanceStatus,
-  CredentialKind,
-  RoleName,
-} from '../../generated/prisma/enums';
+import { RequirePermission } from '../permissions/require-permission.decorator';
+import { AttendanceStatus, CredentialKind } from '../../generated/prisma/enums';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
+// Midnight UTC of the day: one person has one register row per day however
+// many times it is touched, which is what the unique key relies on. UTC, not
+// server-local time, so the day boundary never moves with the host's zone.
+import { dayOf } from '../hr/hr-dates';
 
 export class CreateCredentialDto {
   @ApiProperty() @IsUUID() userId: string;
@@ -59,22 +59,6 @@ export class RecordAttendanceDto {
   @ApiPropertyOptional() @IsDateString() @IsOptional() checkInAt?: string;
   @ApiPropertyOptional() @IsDateString() @IsOptional() checkOutAt?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
-}
-
-// Midnight UTC of the given day. Stored normalised so one person has one row
-// per day however many times it is touched, which is what the unique key
-// relies on.
-//
-// UTC, not the server's local time: local normalisation put 06:00Z and
-// 21:30Z on the same date into two different registers here, and would have
-// moved the day boundary again on a server in another timezone. For Egypt
-// (UTC+2/+3) a UTC day covers the whole working day — the boundary falls at
-// 02:00–03:00 local, when nobody is clocking in.
-function dayOf(iso: string): Date {
-  const d = new Date(iso);
-  return new Date(
-    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
-  );
 }
 
 @Injectable()
@@ -183,6 +167,9 @@ export class StaffService {
       checkOutAt: dto.checkOutAt ? new Date(dto.checkOutAt) : null,
       notes: dto.notes,
       recordedById: actor.sub,
+      // A supervisor's own entry. Unlinked from any leave that wrote the day,
+      // so cancelling that leave later never deletes this record.
+      leaveRequestId: null,
     };
 
     return this.prisma.attendance.upsert({
@@ -254,29 +241,20 @@ export class StaffService {
   }
 }
 
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SUPERVISOR,
-  RoleName.QUALITY_OFFICER,
-];
-const WRITE = [RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER];
-const MANAGEMENT_AND_SUPERVISOR = [...WRITE, RoleName.SUPERVISOR];
-
 @ApiTags('staff')
 @ApiBearerAuth()
 @Controller('staff')
 export class StaffController {
   constructor(private readonly service: StaffService) {}
 
-  @Roles(...READ)
+  @RequirePermission('staff.read')
   @Get()
   @ApiOperation({ summary: 'Staff with their training and certificates (§13)' })
   staff() {
     return this.service.staff();
   }
 
-  @Roles(...READ)
+  @RequirePermission('staff.read')
   @Get('expiring-credentials')
   @ApiOperation({ summary: 'Credentials lapsed or lapsing soon (§13)' })
   expiring(@Query('withinDays') withinDays?: string) {
@@ -285,7 +263,7 @@ export class StaffController {
     );
   }
 
-  @Roles(...READ)
+  @RequirePermission('staff.read')
   @Get('attendance')
   @ApiOperation({ summary: "The day's attendance register (§2)" })
   attendance(@Query('date') date?: string) {
@@ -293,7 +271,7 @@ export class StaffController {
   }
 
   // Supervisors record their own crew's attendance, so they are included.
-  @Roles(...MANAGEMENT_AND_SUPERVISOR)
+  @RequirePermission('staff.recordAttendance')
   @Post('attendance')
   @ApiOperation({ summary: 'Record who was in today (§2)' })
   recordAttendance(
@@ -303,13 +281,13 @@ export class StaffController {
     return this.service.recordAttendance(dto, user);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('staff.manageCredentials')
   @Post('credentials')
   addCredential(@Body() dto: CreateCredentialDto) {
     return this.service.addCredential(dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('staff.manageCredentials')
   @Delete('credentials/:id')
   removeCredential(@Param('id') id: string) {
     return this.service.removeCredential(id);

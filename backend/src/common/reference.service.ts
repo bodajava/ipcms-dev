@@ -17,7 +17,15 @@ type Counted =
   | 'safetyIncident'
   | 'treatmentPlan'
   | 'purchaseOrder'
-  | 'purchaseReceipt';
+  | 'purchaseReceipt'
+  | 'purchaseRequisition'
+  | 'leaveRequest'
+  | 'employeeProfile'
+  | 'lead'
+  | 'marketingCampaign'
+  | 'qualityAudit'
+  | 'nonConformance'
+  | 'correctiveAction';
 
 const PREFIX: Record<Counted, string> = {
   inspection: 'INS',
@@ -31,8 +39,17 @@ const PREFIX: Record<Counted, string> = {
   treatmentPlan: 'PLN',
   purchaseOrder: 'PO',
   purchaseReceipt: 'GRN',
+  purchaseRequisition: 'PR',
+  leaveRequest: 'LV',
+  employeeProfile: 'EMP',
   invoice: 'INV',
   customer: 'CUS',
+  lead: 'LD',
+  // 'CMP' is taken by complaints.
+  marketingCampaign: 'MKT',
+  qualityAudit: 'QA',
+  nonConformance: 'NCR',
+  correctiveAction: 'CAPA',
 };
 
 // Human-readable references (INS-2026-000123) for documents staff quote over

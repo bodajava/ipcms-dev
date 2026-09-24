@@ -31,8 +31,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { ProjectStatus, RoleName } from '../../generated/prisma/enums';
+import { RequirePermission } from '../permissions/require-permission.decorator';
+import { ProjectStatus } from '../../generated/prisma/enums';
 
 export class CreateProjectDto {
   @ApiProperty() @IsString() @MinLength(2) name: string;
@@ -79,9 +79,7 @@ export class ProjectsService {
   async findAll(dto: PaginationDto, status?: ProjectStatus) {
     const where = {
       ...(status ? { status } : {}),
-      ...(dto.q
-        ? { name: { contains: dto.q, mode: 'insensitive' as const } }
-        : {}),
+      ...(dto.q ? { name: { contains: dto.q } } : {}),
     };
 
     const [items, total] = await Promise.all([
@@ -147,21 +145,13 @@ export class ProjectsService {
   }
 }
 
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SUPERVISOR,
-  RoleName.SALES,
-];
-const WRITE = [RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER];
-
 @ApiTags('projects')
 @ApiBearerAuth()
 @Controller('projects')
 export class ProjectsController {
   constructor(private readonly service: ProjectsService) {}
 
-  @Roles(...READ)
+  @RequirePermission('projects.read')
   @Get()
   findAll(
     @Query() dto: PaginationDto,
@@ -170,20 +160,20 @@ export class ProjectsController {
     return this.service.findAll(dto, status);
   }
 
-  @Roles(...READ)
+  @RequirePermission('projects.read')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('projects.write')
   @Post()
   @ApiOperation({ summary: 'Creates an operational project (manual §2)' })
   create(@Body() dto: CreateProjectDto) {
     return this.service.create(dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('projects.write')
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateProjectDto) {
     return this.service.update(id, dto);

@@ -91,7 +91,7 @@ export function NewAssetDialog() {
     onError: () => setError(tForms("error")),
   });
 
-  if (!can(user?.role, "manageAssets")) return null;
+  if (!can(user, "assets.write")) return null;
 
   return (
     <FormDialog

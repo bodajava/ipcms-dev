@@ -3,7 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { getStaff, type StaffCredential } from "@/lib/api";
+import { getStaff, type StaffCredential, type StaffRow } from "@/lib/api";
+import { ListPdfExportButton } from "@/components/reports/list-pdf-export";
+import type { Column } from "@/components/dashboard/data-table";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { AttendanceRegister } from "@/components/dashboard/attendance-register";
 import { UserAccounts } from "@/components/dashboard/user-accounts";
@@ -38,9 +40,37 @@ export default function StaffPage() {
         .map((c) => ({ person: s.fullName, credential: c })),
     ) ?? [];
 
+  // The credentials register as a PDF: one row per credential (or one per
+  // person with none), so a lapsed licence is a line, not a buried card.
+  const tPdf = useTranslations("staff.pdf");
+  const tKind = useTranslations("credentialKind");
+  type RegisterRow = { person: StaffRow; credential: StaffCredential | null };
+  const register: RegisterRow[] =
+    data?.flatMap((s): RegisterRow[] =>
+      s.credentials.length
+        ? s.credentials.map((c) => ({ person: s, credential: c }))
+        : [{ person: s, credential: null }],
+    ) ?? [];
+  const registerColumns: Column<RegisterRow>[] = [
+    { header: tPdf("person"), cell: (r) => r.person.fullName, exportWidth: 1.4 },
+    { header: tPdf("role"), cell: (r) => t(`roles.${r.person.role}`) },
+    { header: tPdf("branch"), cell: (r) => (r.person.branch ? (locale === "ar" ? r.person.branch.nameAr : r.person.branch.nameEn) : "—") },
+    { header: tPdf("credential"), cell: (r) => r.credential?.name ?? tPdf("none"), exportWidth: 1.6 },
+    { header: tPdf("kind"), cell: (r) => (r.credential ? tKind(r.credential.kind) : "") },
+    { header: tPdf("issuer"), cell: (r) => r.credential?.issuer ?? "" },
+    { header: tPdf("issuedOn"), cell: (r) => (r.credential ? date(r.credential.issuedOn) : "") },
+    { header: tPdf("expiresOn"), cell: (r) => (r.credential ? (r.credential.expiresOn ? date(r.credential.expiresOn) : t("noExpiry")) : "") },
+    {
+      header: tPdf("state"),
+      cell: (r) =>
+        !r.credential ? "" : r.credential.expired ? t("expired") : r.credential.expiringSoon ? t("expiringSoon") : tPdf("valid"),
+    },
+  ];
+
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
+        {register.length ? <ListPdfExportButton columns={registerColumns} rows={register} options={{}} /> : null}
         <NewCredentialDialog />
       </div>
 

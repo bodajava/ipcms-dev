@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Navigation, Clock, MapPin, Play, ClipboardCheck } from "lucide-react";
+import { Navigation, Clock, MapPin, Play, ClipboardCheck, Radar } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getMyDay, startWorkOrder, type MyDayVisit } from "@/lib/api";
@@ -13,8 +13,11 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/auth/user-menu";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { CompleteVisitDialog } from "@/components/field/complete-visit-dialog";
+import { DeviceChecksDialog } from "@/components/field/device-checks-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ListPdfExportButton } from "@/components/reports/list-pdf-export";
+import type { Column } from "@/components/dashboard/data-table";
 
 /**
  * The technician's phone screen (manual §9): today's work and nothing else.
@@ -105,9 +108,12 @@ function VisitList() {
 
   return (
     <>
-      <p className="text-sm text-muted-foreground">
-        {t("count", { count: data.length })}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {t("count", { count: data.length })}
+        </p>
+        <JobSheetPdf visits={data} />
+      </div>
       {data.map((visit) => (
         <VisitCard key={visit.id} visit={visit} />
       ))}
@@ -115,11 +121,39 @@ function VisitList() {
   );
 }
 
+/** Today's visits as a printable job sheet, in the order they are booked. */
+function JobSheetPdf({ visits }: { visits: MyDayVisit[] }) {
+  const t = useTranslations("field.myDay.pdf");
+  const tKind = useTranslations("visitKind");
+  const tStatus = useTranslations("status");
+  const locale = useLocale();
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const columns: Column<MyDayVisit>[] = [
+    { header: t("time"), cell: (v) => time(v.scheduledAt), exportWidth: 0.7 },
+    { header: t("reference"), cell: (v) => v.reference },
+    { header: t("customer"), cell: (v) => v.site.customer.name },
+    { header: t("site"), cell: (v) => v.site.name },
+    { header: t("address"), cell: (v) => [v.site.address, v.site.city].filter(Boolean).join("، "), exportWidth: 1.8 },
+    { header: t("kind"), cell: (v) => tKind(v.kind) },
+    { header: t("status"), cell: (v) => tStatus(v.status) },
+  ];
+  return <ListPdfExportButton columns={columns} rows={visits} options={{ title: t("title") }} />;
+}
+
 function VisitCard({ visit }: { visit: MyDayVisit }) {
   const t = useTranslations("field.myDay");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const [completing, setCompleting] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const deviceCount = visit.site._count?.devices ?? 0;
+  const devicesChecked = visit.workOrder?._count?.deviceReadings ?? 0;
+  // Coordinates, when the site has them, beat an address a maps app has to
+  // guess at — and they reach the gate of a plant in an industrial zone.
+  const destination =
+    visit.site.latitude != null && visit.site.longitude != null
+      ? `${visit.site.latitude},${visit.site.longitude}`
+      : `${visit.site.address}, ${visit.site.city}`;
 
   const start = useMutation({
     mutationFn: () => startWorkOrder(visit.id),
@@ -169,9 +203,7 @@ function VisitCard({ visit }: { visit: MyDayVisit }) {
                   app the phone has, so this works on iOS and Android without
                   detecting either. */}
               <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                  `${visit.site.address}, ${visit.site.city}`,
-                )}`}
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1.5 text-xs font-medium text-[var(--accent-text)]"
@@ -182,6 +214,10 @@ function VisitCard({ visit }: { visit: MyDayVisit }) {
             </span>
           </p>
         </div>
+
+        {deviceCount > 0 && (
+          <p className="text-sm text-muted-foreground">{t("devicesCount", { count: deviceCount })}</p>
+        )}
 
         {visit.site.accessNotes && (
           <p className="rounded-md bg-muted px-3 py-2 text-sm">
@@ -198,7 +234,13 @@ function VisitCard({ visit }: { visit: MyDayVisit }) {
           <p className="text-sm text-destructive">{t("startError")}</p>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {started && deviceCount > 0 ? (
+            <Button className="flex-1" variant="outline" onClick={() => setChecking(true)}>
+              <Radar className="size-4" />
+              {t("checkDevices", { checked: devicesChecked, total: deviceCount })}
+            </Button>
+          ) : null}
           {!started ? (
             <Button
               className="flex-1"
@@ -217,6 +259,9 @@ function VisitCard({ visit }: { visit: MyDayVisit }) {
         </div>
       </CardContent>
 
+      {workOrderId && checking ? (
+        <DeviceChecksDialog workOrderId={workOrderId} siteId={visit.site.id} onClose={() => setChecking(false)} />
+      ) : null}
       {workOrderId && (
         <CompleteVisitDialog
           visit={visit}

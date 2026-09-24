@@ -26,7 +26,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import { RoleName } from '../../generated/prisma/enums';
 
 export class CreateTeamDto {
@@ -153,51 +153,44 @@ export class TeamsService {
   }
 }
 
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SUPERVISOR,
-];
-const WRITE = [RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER];
-
 @ApiTags('teams')
 @ApiBearerAuth()
 @Controller('teams')
 export class TeamsController {
   constructor(private readonly service: TeamsService) {}
 
-  @Roles(...READ)
+  @RequirePermission('teams.read')
   @Get()
   findAll() {
     return this.service.findAll();
   }
 
-  @Roles(...READ)
+  @RequirePermission('teams.read')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('teams.write')
   @Post()
   create(@Body() dto: CreateTeamDto) {
     return this.service.create(dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('teams.write')
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateTeamDto) {
     return this.service.update(id, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('teams.write')
   @Post(':id/members')
   @ApiOperation({ summary: 'Adds a field-role user to the team' })
   addMember(@Param('id') id: string, @Body() dto: AddMemberDto) {
     return this.service.addMember(id, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('teams.write')
   @Delete(':id/members/:userId')
   removeMember(@Param('id') id: string, @Param('userId') userId: string) {
     return this.service.removeMember(id, userId);

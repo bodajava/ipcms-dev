@@ -34,12 +34,86 @@ enum RoleName {
   WAREHOUSE
   FINANCE
   QUALITY_OFFICER
+  // Marketing staff: campaigns, leads and field canvassing.
+  MARKETING
 }
 
 model Role {
-  id    String   @id @default(uuid())
-  name  RoleName @unique
-  users User[]
+  id                  String           @id @default(uuid())
+  name                RoleName         @unique
+  users               User[]
+  permissions         RolePermission[]
+  // Null until PermissionsService has written this role's default grants.
+  // Tells "never initialised" (fresh install / upgrade) apart from "an admin
+  // cleared every box", which an empty grant list cannot.
+  permissionsSeededAt DateTime?
+}
+
+// ---------------------------------------------------------------------------
+// Granular permissions (نظام الصلاحيات)
+//
+// The catalogue of what can be granted lives in code
+// (backend/src/permissions/permission-catalogue.ts) and is mirrored into
+// `Permission` on boot, so grants have a foreign key and a key added in a later
+// release can have its defaults applied to roles that already exist. Labels
+// live in the frontend messages, not here.
+// ---------------------------------------------------------------------------
+
+// Whether a per-user exception adds or removes a permission on top of the role.
+enum PermissionEffect {
+  ALLOW
+  DENY
+}
+
+model Permission {
+  key          String    @id @db.VarChar(64) // "invoices.recordPayment"
+  module       String    @db.VarChar(32)
+  action       String    @db.VarChar(32)
+  // Removed from code: ignored and hidden, rows kept for history.
+  deprecatedAt DateTime?
+  createdAt    DateTime  @default(now())
+
+  roles         RolePermission[]
+  userOverrides UserPermissionOverride[]
+
+  @@index([module])
+}
+
+model RolePermission {
+  id            String     @id @default(uuid())
+  role          Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  roleId        String
+  permission    Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+  permissionKey String     @db.VarChar(64)
+  // Null = written by the default seed rather than by an administrator.
+  grantedBy     User?      @relation("RolePermissionGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  grantedById   String?
+  createdAt     DateTime   @default(now())
+
+  @@unique([roleId, permissionKey])
+  @@index([permissionKey])
+  @@index([grantedById])
+}
+
+model UserPermissionOverride {
+  id            String           @id @default(uuid())
+  user          User             @relation("UserPermissionOverrides", fields: [userId], references: [id], onDelete: Cascade)
+  userId        String
+  permission    Permission       @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+  permissionKey String           @db.VarChar(64)
+  effect        PermissionEffect
+  reason        String?          @db.VarChar(191)
+  // Temporary cover, for example standing in for someone on leave. An expired
+  // row is ignored at evaluation time and swept when the overrides are saved.
+  expiresAt     DateTime?
+  grantedBy     User?            @relation("PermissionOverrideGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  grantedById   String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@unique([userId, permissionKey])
+  @@index([permissionKey])
+  @@index([grantedById])
 }
 
 model User {
@@ -58,32 +132,92 @@ model User {
 
   // Operational back-relations. Named relations are required because several
   // of these point at the same model from different fields.
-  teamMemberships        TeamMember[]
-  inspections            Inspection[]               @relation("InspectionInspector")
-  quotesCreated          Quote[]                    @relation("QuoteCreatedBy")
-  visitsAssigned         Visit[]                    @relation("VisitTechnician")
-  workOrdersReviewed     WorkOrder[]                @relation("WorkOrderReviewer")
-  stockMovements         StockMovement[]            @relation("StockMovementBy")
-  assetsAssigned         Asset[]                    @relation("AssetAssignee")
-  complaintsAssigned     Complaint[]                @relation("ComplaintAssignee")
-  paymentsRecorded       Payment[]                  @relation("PaymentRecordedBy")
-  checklistAnswers       WorkOrderChecklistAnswer[] @relation("ChecklistAnswerer")
-  incidentsReported      SafetyIncident[]           @relation("IncidentReporter")
-  incidentsInvolving     SafetyIncident[]           @relation("IncidentInvolved")
-  expensesRecorded       Expense[]                  @relation("ExpenseRecorder")
-  stockHeld              StockMovement[]            @relation("StockCustody")
-  credentials            StaffCredential[]          @relation("StaffCredentials")
-  attendance             Attendance[]               @relation("StaffAttendance")
-  attendanceRecorded     Attendance[]               @relation("AttendanceRecorder")
-  purchaseOrdersCreated  PurchaseOrder[]            @relation("PurchaseCreatedBy")
-  purchaseOrdersApproved PurchaseOrder[]            @relation("PurchaseApprovedBy")
-  purchaseReceipts       PurchaseReceipt[]          @relation("PurchaseReceivedBy")
+  teamMemberships            TeamMember[]
+  inspections                Inspection[]               @relation("InspectionInspector")
+  quotesCreated              Quote[]                    @relation("QuoteCreatedBy")
+  quoteEvents                QuoteEvent[]               @relation("QuoteEventActor")
+  visitsAssigned             Visit[]                    @relation("VisitTechnician")
+  workOrdersReviewed         WorkOrder[]                @relation("WorkOrderReviewer")
+  stockMovements             StockMovement[]            @relation("StockMovementBy")
+  assetsAssigned             Asset[]                    @relation("AssetAssignee")
+  complaintsAssigned         Complaint[]                @relation("ComplaintAssignee")
+  paymentsRecorded           Payment[]                  @relation("PaymentRecordedBy")
+  checklistAnswers           WorkOrderChecklistAnswer[] @relation("ChecklistAnswerer")
+  incidentsReported          SafetyIncident[]           @relation("IncidentReporter")
+  incidentsInvolving         SafetyIncident[]           @relation("IncidentInvolved")
+  expensesRecorded           Expense[]                  @relation("ExpenseRecorder")
+  stockHeld                  StockMovement[]            @relation("StockCustody")
+  credentials                StaffCredential[]          @relation("StaffCredentials")
+  attendance                 Attendance[]               @relation("StaffAttendance")
+  attendanceRecorded         Attendance[]               @relation("AttendanceRecorder")
+  purchaseOrdersCreated      PurchaseOrder[]            @relation("PurchaseCreatedBy")
+  purchaseOrdersApproved     PurchaseOrder[]            @relation("PurchaseApprovedBy")
+  purchaseReceipts           PurchaseReceipt[]          @relation("PurchaseReceivedBy")
+  permissionOverrides        UserPermissionOverride[]   @relation("UserPermissionOverrides")
+  permissionOverridesGranted UserPermissionOverride[]   @relation("PermissionOverrideGrantedBy")
+  rolePermissionsGranted     RolePermission[]           @relation("RolePermissionGrantedBy")
+  requisitionsRequested      PurchaseRequisition[]      @relation("RequisitionRequester")
+  requisitionsApproved       PurchaseRequisition[]      @relation("RequisitionApprover")
+  supplierBillsCreated       SupplierBill[]             @relation("SupplierBillCreatedBy")
+  supplierPaymentsRecorded   SupplierPayment[]          @relation("SupplierPaymentRecordedBy")
+  journalEntriesPosted       JournalEntry[]             @relation("JournalPostedBy")
+  expensesApproved           Expense[]                  @relation("ExpenseApprover")
+  // HR (نظام الموارد البشرية). The profile is kept off this row so salary,
+  // national ID and bank details never ride along on a `user` include.
+  employeeProfile            EmployeeProfile?           @relation("EmployeeProfile")
+  directReports              EmployeeProfile[]          @relation("EmployeeManager")
+  departmentsManaged         Department[]               @relation("DepartmentManager")
+  payComponents              PayComponent[]             @relation("PayComponents")
+  leaveBalances              LeaveBalance[]             @relation("LeaveBalances")
+  leaveRequests              LeaveRequest[]             @relation("LeaveRequests")
+  leaveRequestsFiled         LeaveRequest[]             @relation("LeaveRequestFiler")
+  leaveDecisions             LeaveRequest[]             @relation("LeaveDecider")
+  payslips                   Payslip[]                  @relation("Payslips")
+  payrollRunsCreated         PayrollRun[]               @relation("PayrollRunCreatedBy")
+  payrollRunsApproved        PayrollRun[]               @relation("PayrollRunApprovedBy")
 
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   // Labour cost per hour for field staff. Null for anyone whose time is not
   // charged to a job.
   hourlyRate Decimal? @db.Decimal(10, 2)
+
+  // Signatures (manual §9 توقيع العميل): the staff member who signed, who
+  // held the device while it was captured, and who voided one.
+  signaturesSigned   Signature[] @relation("SignatureSigner")
+  signaturesCaptured Signature[] @relation("SignatureCapturer")
+  signaturesVoided   Signature[] @relation("SignatureVoider")
+
+  // Opt-in daily stock digest (§11). Off by default: an unrequested daily
+  // email teaches people to ignore mail.
+  emailDigest             Boolean        @default(false)
+  notifications           Notification[] @relation("UserNotifications")
+  stockAlertsAcknowledged StockAlert[]   @relation("StockAlertAcknowledgedBy")
+
+  // Monitoring devices (§12): who recorded each device reading.
+  deviceReadings DeviceReading[] @relation("DeviceReadingRecorder")
+
+  // The calendar (التقويم): events and tasks assigned to and created by.
+  calendarEventsAssigned CalendarEvent[] @relation("CalendarEventAssignee")
+  calendarEventsCreated  CalendarEvent[] @relation("CalendarEventCreator")
+
+  // Marketing (نظام التسويق والإعلانات): campaigns, leads, activities, targets.
+  campaignsOwned      MarketingCampaign[] @relation("CampaignOwner")
+  campaignsCreated    MarketingCampaign[] @relation("CampaignCreatedBy")
+  leadsAssigned       Lead[]              @relation("LeadAssignee")
+  leadsCreated        Lead[]              @relation("LeadCreatedBy")
+  marketingActivities MarketingActivity[] @relation("MarketingActivityBy")
+  marketingTargets    MarketingTarget[]   @relation("MarketingTargets")
+  marketingTargetsSet MarketingTarget[]   @relation("MarketingTargetSetBy")
+
+  // Inspection & QA (قسم التفتيش وضمان الجودة).
+  auditsPerformed QualityAudit[]     @relation("QualityAuditor")
+  auditsReceived  QualityAudit[]     @relation("QualityAuditee")
+  ncrsRaised      NonConformance[]   @relation("NcrRaisedBy")
+  ncrsOwned       NonConformance[]   @relation("NcrOwner")
+  ncrsClosed      NonConformance[]   @relation("NcrClosedBy")
+  actionsOwned    CorrectiveAction[] @relation("CapaOwner")
+  actionsVerified CorrectiveAction[] @relation("CapaVerifier")
 
   @@index([branchId])
 }
@@ -108,6 +242,16 @@ model Branch {
   assets         Asset[]
   sites          Site[]
   purchaseOrders PurchaseOrder[]
+
+  treasuryAccounts TreasuryAccount[]
+  calendarEvents   CalendarEvent[]
+  requisitions     PurchaseRequisition[]
+  supplierBills    SupplierBill[]
+  expenses         Expense[]
+  journalLines     JournalLine[]
+  campaigns        MarketingCampaign[]
+  leads            Lead[]
+  qualityAudits    QualityAudit[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -197,6 +341,14 @@ model Customer {
   invoices    Invoice[]
   projects    Project[]
 
+  // Default days between issue and due date on this customer's invoices.
+  paymentTermsDays Int?
+  journalLines     JournalLine[]
+
+  // The lead(s) this customer was won from, and marketing touches since.
+  leads               Lead[]
+  marketingActivities MarketingActivity[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -233,14 +385,25 @@ model Site {
   accessNotes   String?
   riskNotes     String?
   isActive      Boolean       @default(true)
+  // Map centre and navigation target. Float, not Decimal: the "never Float"
+  // rule is about money; a coordinate is a measurement, and a Decimal would
+  // reach every map call as a string to parse back.
+  latitude      Float?
+  longitude     Float?
 
-  areas       SiteArea[]
-  inspections Inspection[]
-  contracts   Contract[]
-  visits      Visit[]
-  complaints  Complaint[]
-  incidents   SafetyIncident[]
-  projects    Project[]
+  areas          SiteArea[]
+  devices        MonitoringDevice[]
+  calendarEvents CalendarEvent[]
+  inspections    Inspection[]
+  contracts      Contract[]
+  visits         Visit[]
+  complaints     Complaint[]
+  incidents      SafetyIncident[]
+  projects       Project[]
+  quotes         Quote[]
+
+  qualityAudits   QualityAudit[]
+  nonConformances NonConformance[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -271,6 +434,7 @@ model SiteArea {
   areaSqm  Decimal?     @db.Decimal(10, 2)
 
   findings InspectionFinding[]
+  devices  MonitoringDevice[]
 
   @@index([siteId])
   @@index([parentId])
@@ -290,6 +454,7 @@ model PestType {
   findings          InspectionFinding[]
   planItems         TreatmentPlanItem[]
   visitObservations VisitObservation[]
+  deviceReadings    DeviceReading[]
 
   @@index([nameEn])
 }
@@ -309,17 +474,19 @@ enum InspectionStatus {
 }
 
 model Inspection {
-  id          String           @id @default(uuid())
-  reference   String           @unique
-  customer    Customer         @relation(fields: [customerId], references: [id])
-  customerId  String
-  site        Site             @relation(fields: [siteId], references: [id])
-  siteId      String
-  inspector   User?            @relation("InspectionInspector", fields: [inspectorId], references: [id])
-  inspectorId String?
-  status      InspectionStatus @default(SCHEDULED)
-  scheduledAt DateTime
-  completedAt DateTime?
+  id              String           @id @default(uuid())
+  reference       String           @unique
+  customer        Customer         @relation(fields: [customerId], references: [id])
+  customerId      String
+  site            Site             @relation(fields: [siteId], references: [id])
+  siteId          String
+  inspector       User?            @relation("InspectionInspector", fields: [inspectorId], references: [id])
+  inspectorId     String?
+  status          InspectionStatus @default(SCHEDULED)
+  scheduledAt     DateTime
+  // Planned length, for the calendar.
+  durationMinutes Int              @default(60)
+  completedAt     DateTime?
 
   // §5: overall risk for the site.
   overallSeverity SeverityLevel?
@@ -342,8 +509,9 @@ model Inspection {
   // §4 asks for alongside them.
   photoUrls Json @default("[]") // string[] of storage keys — MariaDB has no native array type
 
-  findings InspectionFinding[]
-  quotes   Quote[]
+  findings   InspectionFinding[]
+  quotes     Quote[]
+  signatures Signature[]
 
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
@@ -410,25 +578,67 @@ enum QuoteStatus {
   EXPIRED
 }
 
+// The timeline of a quote: one row per transition, with who and why. The
+// timestamp columns on Quote are the denormalised "current facts" lists use.
+enum QuoteEventKind {
+  CREATED
+  UPDATED
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  // A new revision was cut from this quote.
+  REVISED
+}
+
 model Quote {
   id           String      @id @default(uuid())
   reference    String      @unique
   customer     Customer    @relation(fields: [customerId], references: [id])
   customerId   String
+  // The premises being priced. Optional so quotes that predate it stay valid;
+  // it pre-fills the site when the quote is accepted into a contract.
+  site         Site?       @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  siteId       String?
   inspection   Inspection? @relation(fields: [inspectionId], references: [id])
   inspectionId String?
   status       QuoteStatus @default(DRAFT)
+  // One-line subject shown under the document title.
+  title        String?     @db.VarChar(200)
   validUntil   DateTime?
-  terms        String?
-  notes        String?
+  terms        String?     @db.Text
+  notes        String?     @db.Text
 
-  subtotal Decimal @default(0) @db.Decimal(12, 2)
-  taxRate  Decimal @default(0) @db.Decimal(5, 2)
-  taxTotal Decimal @default(0) @db.Decimal(12, 2)
-  total    Decimal @default(0) @db.Decimal(12, 2)
+  // Stored money semantics (all rounded half-up to 2dp per line):
+  //   gross         = Σ qty × unitPrice          (= subtotal + discountTotal)
+  //   discountTotal = Σ line discounts + discountAmount
+  //   subtotal      = gross − discountTotal      (the taxable base)
+  //   taxTotal      = subtotal × taxRate / 100
+  //   total         = subtotal + taxTotal
+  subtotal       Decimal @default(0) @db.Decimal(12, 2)
+  // A flat, pre-tax discount on the whole quote.
+  discountAmount Decimal @default(0) @db.Decimal(12, 2)
+  discountTotal  Decimal @default(0) @db.Decimal(12, 2)
+  taxRate        Decimal @default(0) @db.Decimal(5, 2)
+  taxTotal       Decimal @default(0) @db.Decimal(12, 2)
+  total          Decimal @default(0) @db.Decimal(12, 2)
+
+  // Status timestamps, as on PurchaseOrder.
+  sentAt         DateTime?
+  acceptedAt     DateTime?
+  rejectedAt     DateTime?
+  rejectedReason String?   @db.Text
+  // Lineage, as Contract.renewedFromId: the quote this one revises.
+  revisedFromId  String?
+  // The marketing lead this quote answers. Creating it moves the lead to
+  // QUOTED; accepting it marks the lead WON (attribution: lead → quote →
+  // contract → invoice).
+  lead           Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  leadId         String?
 
   lines     QuoteLine[]
   contracts Contract[]
+  events    QuoteEvent[]
 
   createdBy   User?    @relation("QuoteCreatedBy", fields: [createdById], references: [id])
   createdById String?
@@ -437,21 +647,47 @@ model Quote {
 
   @@index([customerId])
   @@index([status])
+  @@index([siteId])
+  @@index([status, validUntil])
+  @@index([createdAt])
+  @@index([revisedFromId])
+  @@index([leadId])
 }
 
 model QuoteLine {
   id            String      @id @default(uuid())
   quote         Quote       @relation(fields: [quoteId], references: [id], onDelete: Cascade)
   quoteId       String
+  // Print order.
+  sortOrder     Int         @default(0)
   serviceType   ServiceType @relation(fields: [serviceTypeId], references: [id])
   serviceTypeId String
-  description   String?
+  description   String?     @db.Text
   areaSqm       Decimal?    @db.Decimal(10, 2)
   quantity      Decimal     @default(1) @db.Decimal(10, 2)
   unitPrice     Decimal     @db.Decimal(12, 2)
+  // Percent, 0–100. lineTotal is net of it.
+  discountRate  Decimal     @default(0) @db.Decimal(5, 2)
   lineTotal     Decimal     @db.Decimal(12, 2)
 
-  @@index([quoteId])
+  @@index([quoteId, sortOrder])
+}
+
+model QuoteEvent {
+  id        String         @id @default(uuid())
+  quote     Quote          @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  quoteId   String
+  kind      QuoteEventKind
+  // The status after this event, when it changed one.
+  toStatus  QuoteStatus?
+  // Rejection reason, contract reference, revision reference.
+  note      String?        @db.Text
+  // Null for the system's expiry sweep.
+  actor     User?          @relation("QuoteEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorId   String?
+  createdAt DateTime       @default(now())
+
+  @@index([quoteId, createdAt])
 }
 
 // §7: monthly / quarterly / semi-annual / annual / custom visit programmes.
@@ -489,17 +725,19 @@ model Contract {
   endDate         DateTime
   visitsPerPeriod Int               @default(1)
   value           Decimal           @db.Decimal(12, 2)
-  scope           String?
-  terms           String?
+  // TEXT: real contract terms run to pages, and are what the customer signs.
+  scope           String?           @db.Text
+  terms           String?           @db.Text
 
   // Set when this contract is superseded by a renewal, so history survives.
   renewedFromId String?
 
-  services  ContractService[]
-  visits    Visit[]
-  invoices  Invoice[]
-  project   Project?          @relation(fields: [projectId], references: [id])
-  projectId String?
+  services   ContractService[]
+  visits     Visit[]
+  invoices   Invoice[]
+  signatures Signature[]
+  project    Project?          @relation(fields: [projectId], references: [id])
+  projectId  String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -531,8 +769,9 @@ model Team {
   branch   Branch? @relation(fields: [branchId], references: [id])
   branchId String?
 
-  members TeamMember[]
-  visits  Visit[]
+  members        TeamMember[]
+  visits         Visit[]
+  calendarEvents CalendarEvent[]
 
   @@index([branchId])
 }
@@ -574,30 +813,36 @@ enum VisitStatus {
 }
 
 model Visit {
-  id            String        @id @default(uuid())
-  reference     String        @unique
-  contract      Contract?     @relation(fields: [contractId], references: [id])
-  contractId    String?
-  site          Site          @relation(fields: [siteId], references: [id])
-  siteId        String
-  serviceType   ServiceType?  @relation(fields: [serviceTypeId], references: [id])
-  serviceTypeId String?
-  team          Team?         @relation(fields: [teamId], references: [id])
-  teamId        String?
-  technician    User?         @relation("VisitTechnician", fields: [technicianId], references: [id])
-  technicianId  String?
-  kind          VisitKind     @default(ROUTINE)
-  priority      VisitPriority @default(NORMAL)
-  status        VisitStatus   @default(SCHEDULED)
-  scheduledAt   DateTime
-  notes         String?
+  id              String        @id @default(uuid())
+  reference       String        @unique
+  contract        Contract?     @relation(fields: [contractId], references: [id])
+  contractId      String?
+  site            Site          @relation(fields: [siteId], references: [id])
+  siteId          String
+  serviceType     ServiceType?  @relation(fields: [serviceTypeId], references: [id])
+  serviceTypeId   String?
+  team            Team?         @relation(fields: [teamId], references: [id])
+  teamId          String?
+  technician      User?         @relation("VisitTechnician", fields: [technicianId], references: [id])
+  technicianId    String?
+  kind            VisitKind     @default(ROUTINE)
+  priority        VisitPriority @default(NORMAL)
+  status          VisitStatus   @default(SCHEDULED)
+  scheduledAt     DateTime
+  // Planned length of the job, so the calendar can size it. The end is
+  // derived (scheduledAt + duration), never stored, so a reschedule cannot
+  // leave the two out of step.
+  durationMinutes Int           @default(60)
+  notes           String?
 
   // §14: a re-treatment is not a visit that merely happens to be second. It
   // points at the job being redone and at the complaint that triggered it, so
   // rework can be counted and costed rather than blending into routine work.
-  retreatmentOf   Visit?  @relation("Retreatment", fields: [retreatmentOfId], references: [id])
+  retreatmentOf   Visit?             @relation("Retreatment", fields: [retreatmentOfId], references: [id])
   retreatmentOfId String?
-  retreatments    Visit[] @relation("Retreatment")
+  retreatments    Visit[]            @relation("Retreatment")
+  // A re-treatment booked as the correction for a non-conformance.
+  capaCorrections CorrectiveAction[] @relation("CapaRetreatment")
 
   causedByComplaint   Complaint? @relation("ComplaintRetreatment", fields: [causedByComplaintId], references: [id])
   causedByComplaintId String?
@@ -641,8 +886,11 @@ model WorkOrder {
 
   treatmentNotes    String?
   postServiceAdvice String?
-  customerSignature String?
-  photoUrls         Json @default("[]") // string[] of storage keys — MariaDB has no native array type
+  // DEPRECATED. As VARCHAR(191) it could never hold a real canvas PNG, and a
+  // signature made completion fail. New captures are Signature rows; this is
+  // read only as a legacy "signed" fallback for old work orders.
+  customerSignature String? @db.Text
+  photoUrls         Json    @default("[]") // string[] of storage keys — MariaDB has no native array type
 
   reviewedBy   User?     @relation("WorkOrderReviewer", fields: [reviewedById], references: [id])
   reviewedById String?
@@ -651,10 +899,15 @@ model WorkOrder {
 
   materials        WorkOrderMaterial[]
   checklistAnswers WorkOrderChecklistAnswer[]
+  signatures       Signature[]
 
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  observations VisitObservation[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  observations   VisitObservation[]
+  deviceReadings DeviceReading[]
+
+  qualityAudits   QualityAudit[]
+  nonConformances NonConformance[]
 
   @@index([status])
 }
@@ -670,6 +923,85 @@ model WorkOrderMaterial {
 
   @@index([workOrderId])
   @@index([batchId])
+}
+
+// ---------------------------------------------------------------------------
+// Signatures (manual §9: the customer signs off the visit; contracts and
+// inspection reports are acknowledged the same way)
+// ---------------------------------------------------------------------------
+
+// Who a signature speaks for. A contract carries the customer's and the
+// company's; an inspection the customer's acknowledgement and the inspector's;
+// a work order the customer's and optionally the technician's.
+enum SignatureParty {
+  CUSTOMER
+  COMPANY
+  INSPECTOR
+  TECHNICIAN
+}
+
+enum SignatureSubject {
+  CONTRACT
+  INSPECTION
+  WORK_ORDER
+}
+
+// What drew it, from the pointer type of the first stroke.
+enum SignatureMethod {
+  PEN
+  TOUCH
+  MOUSE
+}
+
+// One captured signature: a simple electronic signature (an image plus the
+// evidence around it), not a certified digital one. Explicit nullable FKs
+// rather than a polymorphic (type, id) pair, so every parent keeps a real
+// foreign key; exactly one of contractId / inspectionId / workOrderId is set,
+// matching `subject` (SignaturesService enforces it). Never edited: a wrong
+// one is voided and captured again.
+model Signature {
+  id      String           @id @default(uuid())
+  subject SignatureSubject
+  party   SignatureParty
+
+  contract     Contract?   @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contractId   String?
+  inspection   Inspection? @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  inspectionId String?
+  workOrder    WorkOrder?  @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  workOrderId  String?
+
+  // Storage key under "signatures/", never a URL.
+  imageKey    String
+  imageSha256 String           @db.Char(64)
+  // sha256 of what was signed (contract terms, inspection findings), so a
+  // later edit shows as "changed after signing". Null for work orders.
+  contentHash String?          @db.Char(64)
+  method      SignatureMethod?
+
+  // A snapshot, not a join: the name as it was when they signed.
+  signerName   String
+  signerTitle  String?
+  signerUser   User?   @relation("SignatureSigner", fields: [signerUserId], references: [id])
+  signerUserId String?
+
+  capturedBy   User     @relation("SignatureCapturer", fields: [capturedById], references: [id])
+  capturedById String
+  signedAt     DateTime @default(now())
+  ip           String?
+  userAgent    String?  @db.VarChar(512)
+
+  voidedAt   DateTime?
+  voidedBy   User?     @relation("SignatureVoider", fields: [voidedById], references: [id])
+  voidedById String?
+  voidReason String?
+
+  @@index([contractId, party])
+  @@index([inspectionId, party])
+  @@index([workOrderId, party])
+  @@index([signerUserId])
+  @@index([capturedById])
+  @@index([voidedById])
 }
 
 // ---------------------------------------------------------------------------
@@ -721,6 +1053,11 @@ model Product {
 
   batches            ProductBatch[]
   purchaseOrderLines PurchaseOrderLine[]
+  requisitionLines   PurchaseRequisitionLine[]
+  // reorderLevel above stays the company-wide threshold; these add a check
+  // per warehouse (a van can run dry while the main store looks healthy).
+  warehouseLevels    ProductWarehouseLevel[]
+  stockAlerts        StockAlert[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -744,6 +1081,7 @@ model ProductBatch {
   movements            StockMovement[]
   workOrderMaterials   WorkOrderMaterial[]
   purchaseReceiptLines PurchaseReceiptLine[]
+  stockAlerts          StockAlert[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -776,6 +1114,9 @@ model Warehouse {
   batches        ProductBatch[]
   movements      StockMovement[]
   purchaseOrders PurchaseOrder[]
+  requisitions   PurchaseRequisition[]
+  stockLevels    ProductWarehouseLevel[]
+  stockAlerts    StockAlert[]
 
   @@index([branchId])
 }
@@ -840,18 +1181,23 @@ enum PurchaseOrderStatus {
 }
 
 model Supplier {
-  id          String  @id @default(uuid())
-  code        String  @unique
-  name        String
-  taxNumber   String?
-  contactName String?
-  phone       String?
-  email       String?
-  address     String?
-  notes       String?
-  isActive    Boolean @default(true)
+  id               String  @id @default(uuid())
+  code             String  @unique
+  name             String
+  taxNumber        String?
+  contactName      String?
+  phone            String?
+  email            String?
+  address          String?
+  notes            String?
+  isActive         Boolean @default(true)
+  // Default days between a bill's date and its due date.
+  paymentTermsDays Int?
 
   purchaseOrders PurchaseOrder[]
+  bills          SupplierBill[]
+  payments       SupplierPayment[]
+  journalLines   JournalLine[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -890,9 +1236,16 @@ model PurchaseOrder {
   lines    PurchaseOrderLine[]
   receipts PurchaseReceipt[]
 
+  // The approved requisition this order was raised from, if any.
+  requisition   PurchaseRequisition? @relation(fields: [requisitionId], references: [id])
+  requisitionId String?
+  bills         SupplierBill[]
+  cancelledAt   DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([requisitionId])
   @@index([supplierId])
   @@index([warehouseId])
   @@index([branchId])
@@ -911,8 +1264,12 @@ model PurchaseOrderLine {
   receivedQuantity Decimal       @default(0) @db.Decimal(10, 3)
   unitCost         Decimal       @db.Decimal(12, 4)
   lineTotal        Decimal       @db.Decimal(12, 2)
+  // How much of the received quantity supplier bills have charged for.
+  // received − billed is what the next bill may still claim (3-way match).
+  billedQuantity   Decimal       @default(0) @db.Decimal(10, 3)
 
   receiptLines PurchaseReceiptLine[]
+  billLines    SupplierBillLine[]
 
   @@index([purchaseOrderId])
   @@index([productId])
@@ -1021,12 +1378,12 @@ model Complaint {
   status      ComplaintStatus @default(OPEN)
   severity    SeverityLevel   @default(MEDIUM)
   subject     String
-  description String
+  description String          @db.Text
 
   // §14: root cause and corrective action are required to close, not optional
   // commentary — that is what makes the complaint loop auditable.
-  rootCause        String?
-  correctiveAction String?
+  rootCause        String?   @db.Text
+  correctiveAction String?   @db.Text
   assignedTo       User?     @relation("ComplaintAssignee", fields: [assignedToId], references: [id])
   assignedToId     String?
   resolvedAt       DateTime?
@@ -1034,6 +1391,8 @@ model Complaint {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   retreatments Visit[]  @relation("ComplaintRetreatment")
+
+  nonConformances NonConformance[]
 
   @@index([customerId])
   @@index([status])
@@ -1076,6 +1435,9 @@ model Invoice {
 
   lines    InvoiceLine[]
   payments Payment[]
+
+  cancelledAt  DateTime?
+  cancelReason String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1121,7 +1483,17 @@ model Payment {
   recordedById String?
   createdAt    DateTime @default(now())
 
+  // Where the money landed. Null only on rows recorded before the ledger
+  // existed; posting treats those as the main cash box.
+  treasuryAccount   TreasuryAccount? @relation(fields: [treasuryAccountId], references: [id])
+  treasuryAccountId String?
+  // A bounced cheque or a payment entered against the wrong invoice.
+  reversedAt        DateTime?
+  reversalReason    String?
+
   @@index([invoiceId])
+  @@index([paidAt])
+  @@index([treasuryAccountId])
 }
 
 // ---------------------------------------------------------------------------
@@ -1163,6 +1535,9 @@ model Project {
   invoices  Invoice[]
   expenses  Expense[]
 
+  journalLines JournalLine[]
+  billLines    SupplierBillLine[]
+
   @@index([customerId])
   @@index([status])
 }
@@ -1176,14 +1551,20 @@ model Project {
 // edited: answers already recorded must keep meaning what they meant when
 // they were given.
 model ChecklistTemplate {
-  id       String  @id @default(uuid())
-  code     String  @unique
+  id       String           @id @default(uuid())
+  code     String           @unique
   nameEn   String
   nameAr   String
-  isActive Boolean @default(true)
+  isActive Boolean          @default(true)
+  // SERVICE: the supervisor's job review. QA_AUDIT: an independent audit.
+  purpose  ChecklistPurpose @default(SERVICE)
+  // The weighted score (0-100) an audit must reach to pass. Copied onto
+  // each audit when it is planned, so later edits never re-grade history.
+  passMark Int              @default(80)
 
   items   ChecklistItem[]
   answers WorkOrderChecklistAnswer[]
+  audits  QualityAudit[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1199,8 +1580,12 @@ model ChecklistItem {
   // A failed critical item is what stops a job being signed off; an ordinary
   // one is recorded and moved past.
   isCritical Boolean           @default(false)
+  // Relative weight in an audit's score.
+  weight     Int               @default(1)
 
-  answers WorkOrderChecklistAnswer[]
+  answers         WorkOrderChecklistAnswer[]
+  auditAnswers    QualityAuditAnswer[]
+  nonConformances NonConformance[]
 
   @@unique([templateId, order])
   @@index([templateId])
@@ -1261,7 +1646,7 @@ model SafetyIncident {
 
   occurredAt  DateTime
   location    String?
-  description String
+  description String   @db.Text
 
   site   Site?   @relation(fields: [siteId], references: [id])
   siteId String?
@@ -1275,9 +1660,11 @@ model SafetyIncident {
 
   // §14 makes the same demand of complaints: closing without a cause and an
   // action is what makes a register worthless.
-  rootCause        String?
-  correctiveAction String?
+  rootCause        String?   @db.Text
+  correctiveAction String?   @db.Text
   closedAt         DateTime?
+
+  nonConformances NonConformance[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1423,11 +1810,17 @@ model Attendance {
   recordedBy   User   @relation("AttendanceRecorder", fields: [recordedById], references: [id])
   recordedById String
 
+  // Set when the row was written by an approved leave, so cancelling that
+  // leave removes exactly those days and never a supervisor's own record.
+  leaveRequest   LeaveRequest? @relation(fields: [leaveRequestId], references: [id], onDelete: SetNull)
+  leaveRequestId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([userId, date])
   @@index([date])
+  @@index([leaveRequestId])
 }
 
 // ---------------------------------------------------------------------------
@@ -1469,6 +1862,9 @@ enum ExpenseCategory {
   RENT
   UTILITIES
   LICENCES
+  // Ad platforms, printing, billboards, sponsorships. Optionally tied to a
+  // campaign, which is how campaign spend is measured.
+  MARKETING
   OTHER
 }
 
@@ -1495,11 +1891,50 @@ model Expense {
   recordedBy   User   @relation("ExpenseRecorder", fields: [recordedById], references: [id])
   recordedById String
 
+  // Approval workflow. Anyone can submit a claim; it reaches the books when
+  // it is approved (Dr expense / Cr claims payable) and leaves a cash box or
+  // bank when it is paid (Dr claims payable / Cr treasury).
+  status          ExpenseStatus      @default(PENDING_APPROVAL)
+  branch          Branch?            @relation(fields: [branchId], references: [id])
+  branchId        String?
+  // Who was paid: the petrol station, the garage.
+  payee           String?
+  // Overrides the category's default ledger account.
+  ledgerAccount   LedgerAccount?     @relation(fields: [ledgerAccountId], references: [id])
+  ledgerAccountId String?
+  // Storage key of the receipt photo, never a URL.
+  receiptUrl      String?
+  approvedBy      User?              @relation("ExpenseApprover", fields: [approvedById], references: [id])
+  approvedById    String?
+  approvedAt      DateTime?
+  rejectedReason  String?
+  paidFrom        TreasuryAccount?   @relation("ExpensePaidFrom", fields: [paidFromId], references: [id])
+  paidFromId      String?
+  paidAt          DateTime?
+  // The payroll month this salary cost came from. Unique, so a run can reach
+  // the books exactly once however often "mark paid" is clicked.
+  payrollRun      PayrollRun?        @relation(fields: [payrollRunId], references: [id])
+  payrollRunId    String?            @unique
+  // Campaign spend (category MARKETING only). Actual spend is never stored on
+  // the campaign: it is the sum of these, so the P&L and ROI always agree.
+  campaign        MarketingCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaignId      String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([campaignId])
   @@index([incurredOn])
   @@index([category])
+  @@index([status])
+  @@index([branchId])
+}
+
+enum ExpenseStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PAID
 }
 
 // ---------------------------------------------------------------------------
@@ -1543,6 +1978,1429 @@ model CompanySettings {
   currency  String  @default("EGP")
   timezone  String  @default("Africa/Cairo")
 
+  // Journal dates on or before this are closed: posting and reversal refuse
+  // them. Null means no period has been closed yet.
+  booksClosedThrough     DateTime?
+  // Expenses above this need senior management to approve. Null: no ceiling.
+  expenseApprovalLimit   Decimal?  @db.Decimal(12, 2)
+  // HR policy. Weekly rest days as JS weekday numbers (0 = Sunday); Friday by
+  // default. They and PublicHoliday are what a leave's working days skip.
+  weeklyRestDays         Json      @default("[5]")
+  // Dock a day's pay for an ABSENT day that no approved leave covers.
+  deductUnexcusedAbsence Boolean   @default(false)
+  // §11 stock alert policy. A batch starts warning this many days before it
+  // expires, and the daily digest goes out at this local hour (in
+  // `timezone`); null turns the digest off.
+  expiryWarningDays      Int       @default(60)
+  stockDigestHour        Int?      @default(7)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Finance: chart of accounts, general ledger, treasury (manual §16/§17)
+// ---------------------------------------------------------------------------
+
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+// The chart of accounts. Header accounts group; only postable accounts take
+// journal lines. Posting rules find their accounts by systemKey, never by
+// code, so an accountant can renumber or rename the chart freely.
+model LedgerAccount {
+  id         String            @id @default(uuid())
+  code       String            @unique
+  nameAr     String
+  nameEn     String
+  type       LedgerAccountType
+  parent     LedgerAccount?    @relation("LedgerAccountTree", fields: [parentId], references: [id])
+  parentId   String?
+  children   LedgerAccount[]   @relation("LedgerAccountTree")
+  isPostable Boolean           @default(true)
+  // AR, AP, VAT_OUTPUT, EXPENSE_FUEL… A system account can be renamed, never
+  // re-typed or deactivated.
+  systemKey  String?           @unique
+  isActive   Boolean           @default(true)
+
+  lines     JournalLine[]
+  treasury  TreasuryAccount?
+  billLines SupplierBillLine[]
+  expenses  Expense[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([type])
+  @@index([parentId])
+}
+
+enum TreasuryAccountKind {
+  CASH
+  BANK
+}
+
+// A cash box or bank account. Its balance is never stored: it is the sum of
+// the journal lines on its ledger account, so there is no second balance to
+// drift away from the books.
+model TreasuryAccount {
+  id              String              @id @default(uuid())
+  code            String              @unique
+  name            String
+  kind            TreasuryAccountKind
+  bankName        String?
+  accountNumber   String?
+  iban            String?
+  currency        String              @default("EGP")
+  branch          Branch?             @relation(fields: [branchId], references: [id])
+  branchId        String?
+  ledgerAccount   LedgerAccount       @relation(fields: [ledgerAccountId], references: [id])
+  ledgerAccountId String              @unique
+  isActive        Boolean             @default(true)
+
+  customerPayments Payment[]
+  supplierPayments SupplierPayment[]
+  expensesPaid     Expense[]         @relation("ExpensePaidFrom")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([branchId])
+}
+
+enum JournalSource {
+  MANUAL
+  OPENING_BALANCE
+  INVOICE
+  CUSTOMER_PAYMENT
+  SUPPLIER_BILL
+  SUPPLIER_PAYMENT
+  EXPENSE
+  EXPENSE_PAYMENT
+  TREASURY_TRANSFER
+  REVERSAL
+}
+
+enum JournalEntryStatus {
+  POSTED
+  REVERSED
+}
+
+// A balanced double-entry journal. Entries are never edited or deleted: a
+// mistake is undone by a reversal entry that mirrors the lines.
+model JournalEntry {
+  id           String             @id @default(uuid())
+  reference    String             @unique
+  // Accounting date, normalised to midnight UTC; the period lock applies to it.
+  date         DateTime
+  memo         String
+  sourceType   JournalSource
+  // Id of the invoice, payment, bill or expense it came from; null for MANUAL.
+  sourceId     String?
+  status       JournalEntryStatus @default(POSTED)
+  reversalOf   JournalEntry?      @relation("JournalReversal", fields: [reversalOfId], references: [id])
+  reversalOfId String?            @unique
+  reversedBy   JournalEntry?      @relation("JournalReversal")
+  postedBy     User?              @relation("JournalPostedBy", fields: [postedById], references: [id])
+  postedById   String?
+  lines        JournalLine[]
+  createdAt    DateTime           @default(now())
+
+  // Makes posting idempotent: the same invoice cannot be journalled twice.
+  // NULL sourceIds never collide, so any number of MANUAL entries can exist.
+  @@unique([sourceType, sourceId])
+  @@index([date])
+  @@index([postedById])
+}
+
+model JournalLine {
+  id          String        @id @default(uuid())
+  entry       JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  entryId     String
+  account     LedgerAccount @relation(fields: [accountId], references: [id])
+  accountId   String
+  debit       Decimal       @default(0) @db.Decimal(12, 2)
+  credit      Decimal       @default(0) @db.Decimal(12, 2)
+  description String?
+  // Sub-ledger dimensions: AR lines always carry their customer, AP lines
+  // their supplier.
+  customer    Customer?     @relation(fields: [customerId], references: [id])
+  customerId  String?
+  supplier    Supplier?     @relation(fields: [supplierId], references: [id])
+  supplierId  String?
+  branch      Branch?       @relation(fields: [branchId], references: [id])
+  branchId    String?
+  project     Project?      @relation(fields: [projectId], references: [id])
+  projectId   String?
+
+  @@index([entryId])
+  @@index([accountId])
+  @@index([customerId])
+  @@index([supplierId])
+  @@index([branchId])
+  @@index([projectId])
+}
+
+// Per-prefix, per-year counters taken inside the caller's transaction.
+// ReferenceService counts committed rows, so it cannot number a bill and its
+// journal entry created in the same transaction. The row lock the upsert
+// takes serialises concurrent posts.
+model DocumentSequence {
+  key       String   @id
+  value     Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Purchase requisitions and accounts payable (manual §2, §11, §16)
+// ---------------------------------------------------------------------------
+
+enum PurchaseRequisitionStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  ORDERED
+  CANCELLED
+}
+
+// The internal request that comes before a purchase order: a branch or a
+// storekeeper asks, a manager approves, purchasing turns it into an order.
+model PurchaseRequisition {
+  id             String                    @id @default(uuid())
+  reference      String                    @unique
+  branch         Branch?                   @relation(fields: [branchId], references: [id])
+  branchId       String?
+  warehouse      Warehouse?                @relation(fields: [warehouseId], references: [id])
+  warehouseId    String?
+  status         PurchaseRequisitionStatus @default(DRAFT)
+  neededBy       DateTime?
+  justification  String                    @db.Text
+  requestedBy    User                      @relation("RequisitionRequester", fields: [requestedById], references: [id])
+  requestedById  String
+  approvedBy     User?                     @relation("RequisitionApprover", fields: [approvedById], references: [id])
+  approvedById   String?
+  submittedAt    DateTime?
+  approvedAt     DateTime?
+  rejectedAt     DateTime?
+  rejectedReason String?
+
+  lines          PurchaseRequisitionLine[]
+  purchaseOrders PurchaseOrder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([branchId])
+  @@index([warehouseId])
+  @@index([requestedById])
+  @@index([approvedById])
+}
+
+model PurchaseRequisitionLine {
+  id                String              @id @default(uuid())
+  requisition       PurchaseRequisition @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  requisitionId     String
+  product           Product             @relation(fields: [productId], references: [id])
+  productId         String
+  quantity          Decimal             @db.Decimal(10, 3)
+  estimatedUnitCost Decimal?            @db.Decimal(12, 4)
+  notes             String?
+
+  @@index([requisitionId])
+  @@index([productId])
+}
+
+enum SupplierBillStatus {
+  DRAFT
+  POSTED
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+// A supplier's invoice to us (accounts payable).
+model SupplierBill {
+  id                String             @id @default(uuid())
+  reference         String             @unique
+  supplier          Supplier           @relation(fields: [supplierId], references: [id])
+  supplierId        String
+  // The number printed on the supplier's own invoice. Unique per supplier, so
+  // the same paper bill cannot be entered twice.
+  supplierInvoiceNo String
+  purchaseOrder     PurchaseOrder?     @relation(fields: [purchaseOrderId], references: [id])
+  purchaseOrderId   String?
+  branch            Branch?            @relation(fields: [branchId], references: [id])
+  branchId          String?
+  status            SupplierBillStatus @default(DRAFT)
+  billDate          DateTime
+  dueDate           DateTime
+  notes             String?            @db.Text
+  attachmentUrl     String?
+
+  subtotal   Decimal @default(0) @db.Decimal(12, 2)
+  taxRate    Decimal @default(0) @db.Decimal(5, 2)
+  taxTotal   Decimal @default(0) @db.Decimal(12, 2)
+  total      Decimal @default(0) @db.Decimal(12, 2)
+  amountPaid Decimal @default(0) @db.Decimal(12, 2)
+
+  postedAt   DateTime?
+  voidedAt   DateTime?
+  voidReason String?
+
+  createdBy   User?   @relation("SupplierBillCreatedBy", fields: [createdById], references: [id])
+  createdById String?
+
+  lines       SupplierBillLine[]
+  allocations SupplierPaymentAllocation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([supplierId, supplierInvoiceNo])
+  @@index([status])
+  @@index([dueDate])
+  @@index([purchaseOrderId])
+  @@index([branchId])
+  @@index([createdById])
+}
+
+model SupplierBillLine {
+  id                  String             @id @default(uuid())
+  bill                SupplierBill       @relation(fields: [billId], references: [id], onDelete: Cascade)
+  billId              String
+  description         String
+  // Goods billed against a PO line; the quantity is capped by received −
+  // billed (3-way match).
+  purchaseOrderLine   PurchaseOrderLine? @relation(fields: [purchaseOrderLineId], references: [id])
+  purchaseOrderLineId String?
+  // The account the line is charged to. PO lines default to materials
+  // purchases; a service bill names its expense account.
+  ledgerAccount       LedgerAccount      @relation(fields: [ledgerAccountId], references: [id])
+  ledgerAccountId     String
+  project             Project?           @relation(fields: [projectId], references: [id])
+  projectId           String?
+  quantity            Decimal            @default(1) @db.Decimal(10, 3)
+  unitCost            Decimal            @db.Decimal(12, 4)
+  lineTotal           Decimal            @db.Decimal(12, 2)
+
+  @@index([billId])
+  @@index([purchaseOrderLineId])
+  @@index([ledgerAccountId])
+  @@index([projectId])
+}
+
+model SupplierPayment {
+  id                String                      @id @default(uuid())
+  reference         String                      @unique
+  supplier          Supplier                    @relation(fields: [supplierId], references: [id])
+  supplierId        String
+  treasuryAccount   TreasuryAccount             @relation(fields: [treasuryAccountId], references: [id])
+  treasuryAccountId String
+  amount            Decimal                     @db.Decimal(12, 2)
+  method            PaymentMethod
+  paidAt            DateTime
+  // Cheque or transfer number.
+  externalReference String?
+  notes             String?
+  voidedAt          DateTime?
+  voidReason        String?
+  recordedBy        User?                       @relation("SupplierPaymentRecordedBy", fields: [recordedById], references: [id])
+  recordedById      String?
+  allocations       SupplierPaymentAllocation[]
+  createdAt         DateTime                    @default(now())
+
+  @@index([supplierId])
+  @@index([paidAt])
+  @@index([treasuryAccountId])
+  @@index([recordedById])
+}
+
+model SupplierPaymentAllocation {
+  id        String          @id @default(uuid())
+  payment   SupplierPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  paymentId String
+  bill      SupplierBill    @relation(fields: [billId], references: [id])
+  billId    String
+  amount    Decimal         @db.Decimal(12, 2)
+
+  @@unique([paymentId, billId])
+  @@index([billId])
+}
+
+// ---------------------------------------------------------------------------
+// HR: employee files, departments, leave and payroll (نظام الموارد البشرية)
+// ---------------------------------------------------------------------------
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  TEMPORARY
+}
+
+enum EmploymentStatus {
+  PROBATION
+  ACTIVE
+  SUSPENDED
+  TERMINATED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum PayComponentKind {
+  ALLOWANCE
+  DEDUCTION
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum PayrollRunStatus {
+  DRAFT
+  APPROVED
+  PAID
+}
+
+enum PayslipLineKind {
+  EARNING
+  DEDUCTION
+}
+
+enum PayslipLineSource {
+  BASIC
+  COMPONENT
+  UNPAID_LEAVE
+  ABSENCE
+  MANUAL
+}
+
+model Department {
+  id        String            @id @default(uuid())
+  code      String            @unique
+  nameAr    String
+  nameEn    String
+  isActive  Boolean           @default(true)
+  // The department head, who may decide their people's leave.
+  manager   User?             @relation("DepartmentManager", fields: [managerId], references: [id])
+  managerId String?
+  employees EmployeeProfile[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([managerId])
+}
+
+// One per person employed, 1:1 with their User account.
+model EmployeeProfile {
+  id                    String           @id @default(uuid())
+  user                  User             @relation("EmployeeProfile", fields: [userId], references: [id], onDelete: Cascade)
+  userId                String           @unique
+  employeeNo            String           @unique
+  // 14-digit Egyptian national ID, kept as text so leading digits survive.
+  nationalId            String?          @unique @db.VarChar(20)
+  birthDate             DateTime?
+  gender                Gender?
+  phone                 String?
+  address               String?          @db.Text
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  jobTitle              String
+  department            Department?      @relation(fields: [departmentId], references: [id])
+  departmentId          String?
+  // Line manager, who may decide this person's leave.
+  manager               User?            @relation("EmployeeManager", fields: [managerId], references: [id])
+  managerId             String?
+  employmentType        EmploymentType   @default(FULL_TIME)
+  status                EmploymentStatus @default(ACTIVE)
+  // Date-only, midnight UTC, like Attendance.date.
+  hireDate              DateTime
+  probationEndsOn       DateTime?
+  terminationDate       DateTime?
+  terminationReason     String?          @db.Text
+  // Compensation: written only through the payroll permission.
+  basicSalary           Decimal          @default(0) @db.Decimal(12, 2)
+  paymentMethod         PaymentMethod    @default(BANK_TRANSFER)
+  bankName              String?
+  bankAccount           String?          @db.VarChar(64)
+  socialInsuranceNo     String?          @db.VarChar(32)
+  notes                 String?          @db.Text
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  @@index([departmentId])
+  @@index([managerId])
+  @@index([status])
+}
+
+// A recurring monthly allowance or deduction (transport, housing, a loan
+// instalment). Copied onto the payslip when a month is calculated, so a later
+// edit never rewrites an approved month.
+model PayComponent {
+  id        String           @id @default(uuid())
+  user      User             @relation("PayComponents", fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  kind      PayComponentKind
+  label     String
+  amount    Decimal          @db.Decimal(12, 2)
+  // Null bounds are open-ended.
+  startsOn  DateTime?
+  endsOn    DateTime?
+  isActive  Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@index([userId])
+}
+
+model LeaveType {
+  id               String           @id @default(uuid())
+  // ANNUAL, CASUAL, SICK, UNPAID are created on boot; the rest are the company's.
+  code             String           @unique
+  nameAr           String
+  nameEn           String
+  annualDays       Decimal          @default(0) @db.Decimal(5, 1)
+  maxCarryOverDays Decimal          @default(0) @db.Decimal(5, 1)
+  // Unpaid leave is docked in payroll.
+  isPaid           Boolean          @default(true)
+  deductsBalance   Boolean          @default(true)
+  requiresDocument Boolean          @default(false)
+  // What an approved day of this leave writes to the attendance register.
+  attendanceStatus AttendanceStatus @default(LEAVE)
+  isActive         Boolean          @default(true)
+  balances         LeaveBalance[]
+  requests         LeaveRequest[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+model LeaveBalance {
+  id              String    @id @default(uuid())
+  user            User      @relation("LeaveBalances", fields: [userId], references: [id], onDelete: Cascade)
+  userId          String
+  leaveType       LeaveType @relation(fields: [leaveTypeId], references: [id])
+  leaveTypeId     String
+  year            Int
+  entitledDays    Decimal   @db.Decimal(5, 1)
+  carriedOverDays Decimal   @default(0) @db.Decimal(5, 1)
+  adjustmentDays  Decimal   @default(0) @db.Decimal(5, 1)
+  // Incremented inside the approval transaction; the row lock the increment
+  // takes is what serialises two approvals racing for the last days.
+  usedDays        Decimal   @default(0) @db.Decimal(5, 1)
+  adjustmentNote  String?   @db.Text
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([userId, leaveTypeId, year])
+  @@index([leaveTypeId])
+  @@index([year])
+}
+
+model LeaveRequest {
+  id            String       @id @default(uuid())
+  reference     String       @unique
+  user          User         @relation("LeaveRequests", fields: [userId], references: [id], onDelete: Cascade)
+  userId        String
+  leaveType     LeaveType    @relation(fields: [leaveTypeId], references: [id])
+  leaveTypeId   String
+  status        LeaveStatus  @default(PENDING)
+  // Inclusive, midnight UTC.
+  startDate     DateTime
+  endDate       DateTime
+  // Only when startDate == endDate.
+  halfDay       Boolean      @default(false)
+  // Working days, computed by the server.
+  days          Decimal      @db.Decimal(5, 1)
+  reason        String?      @db.Text
+  requestedBy   User         @relation("LeaveRequestFiler", fields: [requestedById], references: [id])
+  requestedById String
+  decidedBy     User?        @relation("LeaveDecider", fields: [decidedById], references: [id])
+  decidedById   String?
+  decidedAt     DateTime?
+  decisionNote  String?      @db.Text
+  attendance    Attendance[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([userId, startDate])
+  @@index([leaveTypeId])
+  @@index([status])
+  @@index([requestedById])
+  @@index([decidedById])
+}
+
+model PublicHoliday {
+  id        String   @id @default(uuid())
+  // Midnight UTC.
+  date      DateTime @unique
+  nameAr    String
+  nameEn    String
+  createdAt DateTime @default(now())
+}
+
+model PayrollRun {
+  id              String           @id @default(uuid())
+  // PAY-2026-09, derived from the month.
+  reference       String           @unique
+  year            Int
+  month           Int
+  status          PayrollRunStatus @default(DRAFT)
+  totalGross      Decimal          @default(0) @db.Decimal(14, 2)
+  totalDeductions Decimal          @default(0) @db.Decimal(14, 2)
+  totalNet        Decimal          @default(0) @db.Decimal(14, 2)
+  headcount       Int              @default(0)
+  notes           String?          @db.Text
+  createdBy       User             @relation("PayrollRunCreatedBy", fields: [createdById], references: [id])
+  createdById     String
+  approvedBy      User?            @relation("PayrollRunApprovedBy", fields: [approvedById], references: [id])
+  approvedById    String?
+  approvedAt      DateTime?
+  paidAt          DateTime?
+  payslips        Payslip[]
+  expense         Expense?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([year, month])
+  @@index([createdById])
+  @@index([approvedById])
+}
+
+// One person's month. Name, job and salary are copied at calculation, so the
+// payslip still says what was paid after the profile changes.
+model Payslip {
+  id              String        @id @default(uuid())
+  run             PayrollRun    @relation(fields: [runId], references: [id], onDelete: Cascade)
+  runId           String
+  user            User          @relation("Payslips", fields: [userId], references: [id])
+  userId          String
+  employeeNo      String
+  fullName        String
+  jobTitle        String
+  departmentName  String?
+  basicSalary     Decimal       @db.Decimal(12, 2)
+  // Calendar days employed in the month, for proration.
+  paidDays        Int
+  unpaidDays      Decimal       @default(0) @db.Decimal(5, 1)
+  grossPay        Decimal       @db.Decimal(12, 2)
+  totalDeductions Decimal       @db.Decimal(12, 2)
+  netPay          Decimal       @db.Decimal(12, 2)
+  paymentMethod   PaymentMethod
+  lines           PayslipLine[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([runId, userId])
+  @@index([userId])
+}
+
+model PayslipLine {
+  id        String            @id @default(uuid())
+  payslip   Payslip           @relation(fields: [payslipId], references: [id], onDelete: Cascade)
+  payslipId String
+  kind      PayslipLineKind
+  // MANUAL lines survive a recalculation; the others are rebuilt.
+  source    PayslipLineSource
+  label     String
+  amount    Decimal           @db.Decimal(12, 2)
+  order     Int
+
+  @@index([payslipId])
+}
+
+// ---------------------------------------------------------------------------
+// Stock alerts and the in-app notification inbox (manual §11)
+// ---------------------------------------------------------------------------
+
+// Per-location reorder policy. Product.reorderLevel remains the company-wide
+// threshold; a row here adds a check for one warehouse.
+model ProductWarehouseLevel {
+  id           String    @id @default(uuid())
+  product      Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId    String
+  warehouse    Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  warehouseId  String
+  reorderLevel Decimal   @db.Decimal(10, 3)
+  // What a replenishment should bring the location back up to.
+  targetLevel  Decimal?  @db.Decimal(10, 3)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([productId, warehouseId])
+  @@index([warehouseId])
+}
+
+enum StockAlertKind {
+  // Product total <= Product.reorderLevel.
+  LOW_STOCK
+  // One warehouse's balance <= its ProductWarehouseLevel.reorderLevel.
+  WAREHOUSE_LOW_STOCK
+  // Stock on hand that expires within CompanySettings.expiryWarningDays.
+  EXPIRING
+  // Stock on hand past its expiry date, which must not be applied (§10).
+  EXPIRED
+  // A batch balance below zero: an integrity problem, never a normal state.
+  NEGATIVE_STOCK
+  // A batch balance that no longer equals the sum of its ledger movements.
+  LEDGER_DRIFT
+}
+
+enum StockAlertStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+// A condition that needs someone's attention, raised and resolved by the
+// evaluator (StockAlertsService.refresh) rather than by hand.
+model StockAlert {
+  id        String           @id @default(uuid())
+  kind      StockAlertKind
+  severity  SeverityLevel
+  status    StockAlertStatus @default(OPEN)
+  // "low:<productId>", "wlow:<productId>:<warehouseId>", "exp:<batchId>",
+  // "expd:<batchId>", "neg:<batchId>", "drift:<batchId>".
+  dedupeKey String           @db.VarChar(191)
+  // = dedupeKey while live, null once resolved. MariaDB has no partial
+  // unique index; a nullable unique column (many nulls allowed) gives "at
+  // most one live alert per condition" and makes creation race-free.
+  openKey   String?          @unique @db.VarChar(191)
+
+  product     Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId   String
+  warehouse   Warehouse?    @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  warehouseId String?
+  batch       ProductBatch? @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  batchId     String?
+
+  // Snapshot from the last evaluation, so the alert center needs no recompute.
+  quantity   Decimal?  @db.Decimal(12, 3)
+  threshold  Decimal?  @db.Decimal(12, 3)
+  expiryDate DateTime?
+
+  firstSeenAt      DateTime  @default(now())
+  lastSeenAt       DateTime  @default(now())
+  acknowledgedAt   DateTime?
+  acknowledgedBy   User?     @relation("StockAlertAcknowledgedBy", fields: [acknowledgedById], references: [id], onDelete: SetNull)
+  acknowledgedById String?
+  acknowledgeNote  String?   @db.VarChar(500)
+  resolvedAt       DateTime?
+
+  notifications Notification[]
+
+  @@index([status, kind])
+  @@index([dedupeKey])
+  @@index([productId])
+  @@index([warehouseId])
+  @@index([batchId])
+}
+
+// A per-user inbox. Other modules can add kinds.
+enum NotificationKind {
+  STOCK_ALERT
+}
+
+model Notification {
+  id           String           @id @default(uuid())
+  user         User             @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  userId       String
+  kind         NotificationKind
+  // Message parameters (alertKind, product names, warehouse, batch,
+  // quantity, threshold, unit, expiry). The text is rendered client-side
+  // from messages/{ar,en}.json, so it follows the reader's locale.
+  params       Json?
+  href         String?          @db.VarChar(191)
+  stockAlert   StockAlert?      @relation(fields: [stockAlertId], references: [id], onDelete: Cascade)
+  stockAlertId String?
+  readAt       DateTime?
+  createdAt    DateTime         @default(now())
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@index([stockAlertId])
+}
+
+// ---------------------------------------------------------------------------
+// Monitoring devices (manual §2/§12 المصائد ومحطات الطعوم): bait stations,
+// traps, light traps, glue boards and pheromone traps installed at a site,
+// placed by GPS, and read on every visit.
+// ---------------------------------------------------------------------------
+
+enum MonitoringDeviceType {
+  RODENT_BAIT_STATION
+  RODENT_TRAP // snap / multi-catch / live-catch
+  INSECT_LIGHT_TRAP // ILT / EFK
+  GLUE_BOARD
+  PHEROMONE_TRAP
+  OTHER
+}
+
+// Pest audits count devices in rings: inside the building, outside it, and on
+// the fence line.
+enum DevicePlacement {
+  INTERNAL
+  EXTERNAL
+  PERIMETER
+}
+
+enum DeviceCondition {
+  OK
+  DAMAGED
+  MISSING
+  INACCESSIBLE
+}
+
+// A monitoring point installed at a customer's site. Distinct from Asset: the
+// point persists while the glue board or lure in it is swapped every visit,
+// its code is unique per site rather than globally, and it is never in a
+// person's custody.
+model MonitoringDevice {
+  id     String    @id @default(uuid())
+  site   Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  siteId String
+  area   SiteArea? @relation(fields: [areaId], references: [id], onDelete: SetNull)
+  areaId String?
+
+  // Printed on the label next to the QR, which encodes "IPCMS-DEV:<id>".
+  code         String
+  type         MonitoringDeviceType
+  placement    DevicePlacement      @default(INTERNAL)
+  locationNote String?
+
+  // Optional: indoor GPS is unreliable, so an internal device may have only
+  // an area and a note.
+  latitude          Float?
+  longitude         Float?
+  locationAccuracyM Float?
+  locatedAt         DateTime?
+
+  isActive    Boolean   @default(true)
+  installedAt DateTime  @default(now())
+  retiredAt   DateTime?
+  notes       String?   @db.Text
+
+  // Snapshot of the latest reading, so the map can colour hundreds of devices
+  // without a "latest per group" query. Recomputed from DeviceReading in the
+  // same transaction as every reading write or removal.
+  lastReadingAt DateTime?
+  lastCondition DeviceCondition?
+  // null = no activity (or never read; see lastReadingAt)
+  lastActivity  SeverityLevel?
+
+  readings DeviceReading[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([siteId, code])
+  @@index([siteId, isActive])
+  @@index([areaId])
+}
+
+// One reading per device per work order. "OK, no activity" is the evidence an
+// audit asks for, which is why this is not a VisitObservation (that one
+// requires a pest).
+model DeviceReading {
+  id          String           @id @default(uuid())
+  workOrder   WorkOrder        @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  workOrderId String
+  device      MonitoringDevice @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+  deviceId    String
+
+  condition  DeviceCondition @default(OK)
+  // null = no activity seen
+  activity   SeverityLevel?
+  pestType   PestType?       @relation(fields: [pestTypeId], references: [id], onDelete: SetNull)
+  pestTypeId String?
+
+  // Light trap / glue board / pheromone / rodent trap.
+  catchCount      Int?
+  // Bait stations: 0, 25, 50, 75, 100.
+  baitConsumedPct Int?
+  baitReplaced    Boolean @default(false)
+  // Board, lure, tube or station swapped.
+  deviceReplaced  Boolean @default(false)
+  // Found by scanning its QR rather than picked from the list.
+  scanned         Boolean @default(false)
+  notes           String? @db.Text
+
+  recordedBy   User     @relation("DeviceReadingRecorder", fields: [recordedById], references: [id])
+  recordedById String
+  recordedAt   DateTime @default(now())
+
+  @@unique([workOrderId, deviceId])
+  @@index([deviceId, recordedAt])
+  @@index([pestTypeId])
+  @@index([recordedById])
+}
+
+// ---------------------------------------------------------------------------
+// The integrated calendar (التقويم المتكامل). Visits, inspections, contract
+// renewals, leave and credential expiries are projected onto it from their
+// own tables and never copied here, so moving a visit cannot leave a stale
+// event behind. This table holds only what is not already one of those:
+// meetings, training, tasks, reminders and company holidays.
+// ---------------------------------------------------------------------------
+
+enum CalendarEventKind {
+  MEETING
+  TRAINING
+  TASK
+  REMINDER
+  HOLIDAY
+  OTHER
+}
+
+model CalendarEvent {
+  id          String            @id @default(uuid())
+  kind        CalendarEventKind @default(OTHER)
+  title       String
+  description String?           @db.Text
+  location    String?
+  startsAt    DateTime
+  endsAt      DateTime
+  // All-day rows are stored at midnight UTC (like Attendance.date) and drawn
+  // with UTC date parts; endsAt is then the last day, inclusive.
+  allDay      Boolean           @default(false)
+  // Tasks only: done is a fact with a time, not a flag.
+  completedAt DateTime?
+
+  // Who and where it is for. All null = company-wide (a holiday, say).
+  assignee   User?   @relation("CalendarEventAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  assigneeId String?
+  team       Team?   @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  teamId     String?
+  branch     Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  branchId   String?
+  site       Site?   @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  siteId     String?
+
+  createdBy   User   @relation("CalendarEventCreator", fields: [createdById], references: [id])
+  createdById String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([startsAt])
+  @@index([endsAt])
+  @@index([assigneeId])
+  @@index([teamId])
+  @@index([branchId])
+  @@index([siteId])
+  @@index([createdById])
+}
+
+// ---------------------------------------------------------------------------
+// Marketing and advertising (نظام إدارة موظفي وتتبع التسويق والإعلانات)
+// ---------------------------------------------------------------------------
+// Campaigns run ads, ads and marketers produce leads, a lead is converted into
+// a customer and answered with a quote; accepting the quote wins the lead.
+// Spend is Expense rows (category MARKETING, campaignId), never a column here.
+
+enum MarketingChannel {
+  FACEBOOK
+  INSTAGRAM
+  TIKTOK
+  GOOGLE_ADS
+  WHATSAPP
+  SMS
+  EMAIL
+  WEBSITE
+  PRINT
+  OUTDOOR
+  RADIO_TV
+  EXHIBITION
+  FIELD
+  REFERRAL_PROGRAM
+  OTHER
+}
+
+enum CampaignStatus {
+  PLANNED
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum AdStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum LeadSource {
+  CAMPAIGN
+  REFERRAL
+  WEBSITE
+  SOCIAL_MEDIA
+  PHONE_CALL
+  WALK_IN
+  FIELD_VISIT
+  EXISTING_CUSTOMER
+  OTHER
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  QUOTED
+  WON
+  LOST
+}
+
+enum LeadLostReason {
+  PRICE
+  COMPETITOR
+  NO_RESPONSE
+  NOT_INTERESTED
+  OUT_OF_SERVICE_AREA
+  DUPLICATE
+  OTHER
+}
+
+enum MarketingActivityKind {
+  CALL
+  WHATSAPP
+  EMAIL
+  MEETING
+  SITE_VISIT
+  FIELD_CANVASS
+  EVENT
+  FOLLOW_UP
+  NOTE
+  // Written by the service on every status change, never offered in a form.
+  STATUS_CHANGE
+}
+
+model MarketingCampaign {
+  id             String           @id @default(uuid())
+  reference      String           @unique // MKT-2026-000001
+  name           String
+  channel        MarketingChannel
+  status         CampaignStatus   @default(PLANNED)
+  objective      String?          @db.Text
+  targetAudience String?
+  startDate      DateTime
+  endDate        DateTime?
+  // The planned ceiling. Actual spend is SUM(Expense.amount) for this campaign.
+  budget         Decimal          @default(0) @db.Decimal(12, 2)
+
+  branch      Branch? @relation(fields: [branchId], references: [id])
+  branchId    String?
+  owner       User?   @relation("CampaignOwner", fields: [ownerId], references: [id])
+  ownerId     String?
+  createdBy   User    @relation("CampaignCreatedBy", fields: [createdById], references: [id])
+  createdById String
+
+  ads        MarketingAd[]
+  leads      Lead[]
+  expenses   Expense[]
+  activities MarketingActivity[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([startDate])
+  @@index([branchId])
+  @@index([createdAt])
+}
+
+model MarketingAd {
+  id           String            @id @default(uuid())
+  campaign     MarketingCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaignId   String
+  name         String
+  // Null means the campaign's channel.
+  channel      MarketingChannel?
+  placement    String?
+  url          String?           @db.VarChar(1000)
+  // Promo/UTM code. Deliberately not named `code`: the audit log redacts it.
+  trackingCode String?           @unique
+  status       AdStatus          @default(DRAFT)
+  startDate    DateTime?
+  endDate      DateTime?
+  impressions  Int               @default(0)
+  clicks       Int               @default(0)
+
+  leads Lead[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([campaignId])
+}
+
+model Lead {
+  id              String        @id @default(uuid())
+  reference       String        @unique // LD-2026-000001
+  contactName     String
+  companyName     String?
+  phone           String
+  // The last 10 digits, for duplicate detection across formats.
+  phoneNormalized String
+  email           String?
+  city            String?
+  address         String?
+  // Carried into the Customer and Site on conversion.
+  customerType    CustomerType?
+  facilityType    FacilityType?
+  interest        String?       @db.Text
+  estimatedValue  Decimal?      @db.Decimal(12, 2)
+  source          LeadSource
+  referredBy      String?
+
+  campaign   MarketingCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaignId String?
+  ad         MarketingAd?       @relation(fields: [adId], references: [id], onDelete: SetNull)
+  adId       String?
+
+  status     LeadStatus      @default(NEW)
+  lostReason LeadLostReason?
+  lostNote   String?         @db.Text
+
+  assignedTo   User?   @relation("LeadAssignee", fields: [assignedToId], references: [id])
+  assignedToId String?
+  createdBy    User    @relation("LeadCreatedBy", fields: [createdById], references: [id])
+  createdById  String
+  branch       Branch? @relation(fields: [branchId], references: [id])
+  branchId     String?
+
+  nextFollowUpAt DateTime?
+  // Stage timestamps. The funnel counts leads that *reached* a stage, which
+  // the current status alone cannot answer (a WON lead was also QUALIFIED).
+  contactedAt    DateTime?
+  qualifiedAt    DateTime?
+  quotedAt       DateTime?
+  wonAt          DateTime?
+  lostAt         DateTime?
+  convertedAt    DateTime?
+
+  customer   Customer? @relation(fields: [customerId], references: [id])
+  customerId String?
+
+  quotes     Quote[]
+  activities MarketingActivity[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([assignedToId, status])
+  @@index([campaignId])
+  @@index([adId])
+  @@index([phoneNormalized])
+  @@index([nextFollowUpAt])
+  @@index([customerId])
+  @@index([createdAt])
+}
+
+// One timeline for marketer work: bound to a lead (a call, a visit) or free
+// standing (a field canvass for a campaign).
+model MarketingActivity {
+  id              String                @id @default(uuid())
+  kind            MarketingActivityKind
+  user            User                  @relation("MarketingActivityBy", fields: [userId], references: [id])
+  userId          String
+  lead            Lead?                 @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  leadId          String?
+  campaign        MarketingCampaign?    @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaignId      String?
+  customer        Customer?             @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerId      String?
+  occurredAt      DateTime
+  durationMinutes Int?
+  location        String?
+  latitude        Decimal?              @db.Decimal(9, 6)
+  longitude       Decimal?              @db.Decimal(9, 6)
+  outcome         String?
+  notes           String?               @db.Text
+  // STATUS_CHANGE rows only.
+  fromStatus      LeadStatus?
+  toStatus        LeadStatus?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, occurredAt])
+  @@index([leadId])
+  @@index([campaignId])
+  @@index([occurredAt])
+}
+
+// Monthly targets per marketer, set by management.
+model MarketingTarget {
+  id            String   @id @default(uuid())
+  user          User     @relation("MarketingTargets", fields: [userId], references: [id], onDelete: Cascade)
+  userId        String
+  // First day of the month, midnight UTC.
+  month         DateTime
+  leadsTarget   Int      @default(0)
+  wonTarget     Int      @default(0)
+  visitsTarget  Int      @default(0)
+  revenueTarget Decimal  @default(0) @db.Decimal(12, 2)
+  setBy         User     @relation("MarketingTargetSetBy", fields: [setById], references: [id])
+  setById       String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, month])
+}
+
+// ---------------------------------------------------------------------------
+// Inspection & Quality Assurance (قسم التفتيش وضمان الجودة)
+// ---------------------------------------------------------------------------
+// Independent QA audits of completed work, scored against weighted
+// checklists; the non-conformance register (NCR); and corrective and
+// preventive actions (CAPA) with owners, due dates and verification. Named
+// "audit" throughout: "inspection" already means the pre-sale site survey.
+
+enum ChecklistPurpose {
+  SERVICE
+  QA_AUDIT
+}
+
+enum QualityAuditKind {
+  // One completed, signed-off job.
+  WORK_ORDER
+  // An unannounced walk-through of a site.
+  SITE
+  // Internal: warehouse, vehicles, PPE, records.
+  PROCESS
+}
+
+enum QualityAuditStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum QualityAuditOutcome {
+  PASS
+  // Scored at or above the pass mark, but a non-critical item failed.
+  CONDITIONAL
+  // A critical item failed, or the score is under the pass mark.
+  FAIL
+}
+
+model QualityAudit {
+  id        String             @id @default(uuid())
+  reference String             @unique // QA-2026-000001
+  kind      QualityAuditKind   @default(WORK_ORDER)
+  status    QualityAuditStatus @default(PLANNED)
+
+  template    ChecklistTemplate @relation(fields: [templateId], references: [id])
+  templateId  String
+  workOrder   WorkOrder?        @relation(fields: [workOrderId], references: [id])
+  workOrderId String?
+  site        Site?             @relation(fields: [siteId], references: [id])
+  siteId      String?
+  branch      Branch?           @relation(fields: [branchId], references: [id])
+  branchId    String?
+
+  auditor   User    @relation("QualityAuditor", fields: [auditorId], references: [id])
+  auditorId String
+  // Whose work is audited: copied from the visit's technician when planned,
+  // so per-technician KPIs survive a later reassignment.
+  auditee   User?   @relation("QualityAuditee", fields: [auditeeId], references: [id])
+  auditeeId String?
+
+  scheduledAt DateTime
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  passMark         Int
+  scorePercent     Decimal?             @db.Decimal(5, 2)
+  outcome          QualityAuditOutcome?
+  criticalFailures Int                  @default(0)
+  // 1-5 when the customer was asked.
+  customerRating   Int?
+  summary          String?              @db.Text
+  // Storage keys, never URLs.
+  photoUrls        Json                 @default("[]")
+  cancelReason     String?
+
+  answers         QualityAuditAnswer[]
+  nonConformances NonConformance[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([scheduledAt])
+  @@index([completedAt])
+  @@index([auditorId])
+  @@index([auditeeId])
+  @@index([workOrderId])
+  @@index([siteId])
+  @@index([branchId])
+  @@index([createdAt])
+}
+
+model QualityAuditAnswer {
+  id        String          @id @default(uuid())
+  audit     QualityAudit    @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  auditId   String
+  item      ChecklistItem   @relation(fields: [itemId], references: [id])
+  itemId    String
+  result    ChecklistResult
+  note      String?         @db.Text
+  photoUrls Json            @default("[]")
+
+  @@unique([auditId, itemId])
+  @@index([itemId])
+}
+
+enum NonConformanceSource {
+  AUDIT
+  WORK_ORDER_REVIEW
+  COMPLAINT
+  INCIDENT
+  INTERNAL
+}
+
+enum NonConformanceStatus {
+  // Raised; no action planned yet.
+  OPEN
+  // At least one corrective action is open or in progress.
+  ACTION_PLANNED
+  // Every action is done and awaits QA verification.
+  VERIFICATION
+  CLOSED
+  // Raised in error.
+  CANCELLED
+}
+
+enum RootCauseCategory {
+  PEOPLE
+  METHOD
+  MATERIAL
+  EQUIPMENT
+  ENVIRONMENT
+  MEASUREMENT
+}
+
+model NonConformance {
+  id          String               @id @default(uuid())
+  reference   String               @unique // NCR-2026-000001
+  source      NonConformanceSource
+  status      NonConformanceStatus @default(OPEN)
+  severity    SeverityLevel        @default(MEDIUM)
+  title       String
+  description String               @db.Text
+
+  audit           QualityAudit?   @relation(fields: [auditId], references: [id])
+  auditId         String?
+  checklistItem   ChecklistItem?  @relation(fields: [checklistItemId], references: [id])
+  checklistItemId String?
+  workOrder       WorkOrder?      @relation(fields: [workOrderId], references: [id])
+  workOrderId     String?
+  complaint       Complaint?      @relation(fields: [complaintId], references: [id])
+  complaintId     String?
+  incident        SafetyIncident? @relation(fields: [incidentId], references: [id])
+  incidentId      String?
+  site            Site?           @relation(fields: [siteId], references: [id])
+  siteId          String?
+
+  raisedBy   User      @relation("NcrRaisedBy", fields: [raisedById], references: [id])
+  raisedById String
+  owner      User?     @relation("NcrOwner", fields: [ownerId], references: [id])
+  ownerId    String?
+  dueDate    DateTime?
+
+  rootCause         String?            @db.Text
+  rootCauseCategory RootCauseCategory?
+  closureNote       String?            @db.Text
+  closedBy          User?              @relation("NcrClosedBy", fields: [closedById], references: [id])
+  closedById        String?
+  closedAt          DateTime?
+
+  actions CorrectiveAction[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([source])
+  @@index([ownerId])
+  @@index([dueDate])
+  @@index([siteId])
+  @@index([auditId])
+  @@index([complaintId])
+  @@index([incidentId])
+  @@index([createdAt])
+}
+
+enum CorrectiveActionKind {
+  // Fix this instance (a re-treatment, say).
+  CORRECTION
+  // Remove the cause.
+  CORRECTIVE
+  // Stop it recurring elsewhere.
+  PREVENTIVE
+}
+
+enum CorrectiveActionStatus {
+  OPEN
+  IN_PROGRESS
+  // The owner reports it complete; awaits verification.
+  DONE
+  // QA confirmed it effective.
+  VERIFIED
+  CANCELLED
+}
+
+model CorrectiveAction {
+  id               String                 @id @default(uuid())
+  reference        String                 @unique // CAPA-2026-000001
+  nonConformance   NonConformance         @relation(fields: [nonConformanceId], references: [id])
+  nonConformanceId String
+  kind             CorrectiveActionKind
+  status           CorrectiveActionStatus @default(OPEN)
+  description      String                 @db.Text
+
+  owner   User     @relation("CapaOwner", fields: [ownerId], references: [id])
+  ownerId String
+  dueDate DateTime
+
+  startedAt      DateTime?
+  completedAt    DateTime?
+  completionNote String?   @db.Text
+  evidenceUrls   Json      @default("[]")
+
+  verifiedBy       User?     @relation("CapaVerifier", fields: [verifiedById], references: [id])
+  verifiedById     String?
+  verifiedAt       DateTime?
+  verificationNote String?   @db.Text
+  // Incremented whenever QA rejects the completion. Zero at VERIFIED means
+  // effective first time, which is a KPI.
+  reopenedCount    Int       @default(0)
+  cancelReason     String?
+
+  retreatmentVisit   Visit?  @relation("CapaRetreatment", fields: [retreatmentVisitId], references: [id])
+  retreatmentVisitId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([nonConformanceId])
+  @@index([ownerId, status])
+  @@index([status, dueDate])
 }

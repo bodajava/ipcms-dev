@@ -27,16 +27,15 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
+  Min,
   MinLength,
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
-import {
-  FacilityType,
-  RoleName,
-  SiteAreaKind,
-} from '../../generated/prisma/enums';
+import { RequirePermission } from '../permissions/require-permission.decorator';
+import { FacilityType, SiteAreaKind } from '../../generated/prisma/enums';
+import { coordinatePairProblem } from '../monitoring-devices/device-rules';
 
 export class CreateSiteDto {
   @ApiProperty() @IsUUID() customerId: string;
@@ -56,6 +55,21 @@ export class CreateSiteDto {
   @IsOptional()
   facilityType?: FacilityType;
   @ApiPropertyOptional() @IsString() @IsOptional() activityNotes?: string;
+  // Map centre and navigation target (§12 device map). Sent as a pair.
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  @IsOptional()
+  latitude?: number | null;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  @IsOptional()
+  longitude?: number | null;
 }
 
 export class UpdateSiteDto extends PartialType(CreateSiteDto) {}
@@ -73,6 +87,11 @@ export class CreateSiteAreaDto {
 
 export class UpdateSiteAreaDto extends PartialType(CreateSiteAreaDto) {}
 
+function assertCoordinatePair(lat?: number | null, lng?: number | null) {
+  const problem = coordinatePairProblem(lat, lng);
+  if (problem) throw new BadRequestException(problem);
+}
+
 @Injectable()
 export class SitesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -80,9 +99,7 @@ export class SitesService {
   async findAll(dto: PaginationDto, customerId?: string) {
     const where = {
       ...(customerId ? { customerId } : {}),
-      ...(dto.q
-        ? { name: { contains: dto.q, mode: 'insensitive' as const } }
-        : {}),
+      ...(dto.q ? { name: { contains: dto.q } } : {}),
     };
     const [items, total] = await Promise.all([
       this.prisma.site.findMany({
@@ -95,7 +112,13 @@ export class SitesService {
           branch: {
             select: { id: true, code: true, nameAr: true, nameEn: true },
           },
-          _count: { select: { areas: true, visits: true } },
+          _count: {
+            select: {
+              areas: true,
+              visits: true,
+              devices: { where: { isActive: true } },
+            },
+          },
         },
       }),
       this.prisma.site.count({ where }),
@@ -120,11 +143,16 @@ export class SitesService {
   }
 
   create(dto: CreateSiteDto) {
+    assertCoordinatePair(dto.latitude, dto.longitude);
     return this.prisma.site.create({ data: dto });
   }
 
   async update(id: string, dto: UpdateSiteDto) {
-    await this.findOne(id);
+    const site = await this.findOne(id);
+    assertCoordinatePair(
+      dto.latitude !== undefined ? dto.latitude : site.latitude,
+      dto.longitude !== undefined ? dto.longitude : site.longitude,
+    );
     return this.prisma.site.update({ where: { id }, data: dto });
   }
 
@@ -189,32 +217,20 @@ export class SitesService {
     await this.findOne(siteId);
     const area = await this.prisma.siteArea.findUnique({
       where: { id: areaId },
-      include: { _count: { select: { children: true, findings: true } } },
+      include: {
+        _count: { select: { children: true, findings: true, devices: true } },
+      },
     });
     if (!area || area.siteId !== siteId)
       throw new NotFoundException('Site area not found');
-    if (area._count.children || area._count.findings) {
+    if (area._count.children || area._count.findings || area._count.devices) {
       throw new BadRequestException(
-        'Move child areas and inspection findings before deleting this area',
+        'Move child areas, inspection findings and devices before deleting this area',
       );
     }
     return this.prisma.siteArea.delete({ where: { id: areaId } });
   }
 }
-
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES,
-  RoleName.SUPERVISOR,
-  RoleName.TECHNICIAN,
-  RoleName.QUALITY_OFFICER,
-];
-const WRITE = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES,
-];
 
 @ApiTags('sites')
 @ApiBearerAuth()
@@ -222,7 +238,7 @@ const WRITE = [
 export class SitesController {
   constructor(private readonly service: SitesService) {}
 
-  @Roles(...READ)
+  @RequirePermission('sites.read')
   @Get()
   @ApiOperation({ summary: 'List sites, optionally filtered by customer' })
   findAll(
@@ -232,7 +248,7 @@ export class SitesController {
     return this.service.findAll(dto, customerId);
   }
 
-  @Roles(...READ)
+  @RequirePermission('sites.read')
   @Get(':id')
   @ApiOperation({
     summary: 'Site with its area tree, contracts and visit history',
@@ -241,26 +257,26 @@ export class SitesController {
     return this.service.findOne(id);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('sites.write')
   @Post()
   create(@Body() dto: CreateSiteDto) {
     return this.service.create(dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('sites.write')
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateSiteDto) {
     return this.service.update(id, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('sites.write')
   @Post(':id/areas')
   @ApiOperation({ summary: 'Add a building / floor / zone / room to the site' })
   addArea(@Param('id') id: string, @Body() dto: CreateSiteAreaDto) {
     return this.service.addArea(id, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('sites.write')
   @Patch(':siteId/areas/:areaId')
   updateArea(
     @Param('siteId') siteId: string,
@@ -270,7 +286,7 @@ export class SitesController {
     return this.service.updateArea(siteId, areaId, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('sites.write')
   @Delete(':siteId/areas/:areaId')
   removeArea(@Param('siteId') siteId: string, @Param('areaId') areaId: string) {
     return this.service.removeArea(siteId, areaId);

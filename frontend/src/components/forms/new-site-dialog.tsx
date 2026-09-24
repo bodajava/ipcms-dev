@@ -102,7 +102,7 @@ export function NewSiteDialog() {
     },
   });
 
-  if (!can(user?.role, "createSite")) return null;
+  if (!can(user, "sites.write")) return null;
 
   return (
     <FormDialog

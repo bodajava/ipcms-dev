@@ -30,11 +30,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import {
   ContractFrequency,
   ContractStatus,
-  RoleName,
   VisitKind,
 } from '../../generated/prisma/enums';
 
@@ -106,7 +105,15 @@ export class ContractsService {
         include: {
           customer: { select: { id: true, name: true } },
           site: { select: { id: true, name: true, city: true } },
-          _count: { select: { visits: true } },
+          // The quote this contract was accepted from, for the list's link.
+          quote: { select: { id: true, reference: true } },
+          // Active signatures only; the images stay on the document view.
+          _count: {
+            select: {
+              visits: true,
+              signatures: { where: { voidedAt: null } },
+            },
+          },
         },
       }),
       this.prisma.contract.count({ where }),
@@ -234,26 +241,13 @@ export class ContractsService {
   }
 }
 
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES,
-  RoleName.SUPERVISOR,
-  RoleName.FINANCE,
-];
-const WRITE = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES,
-];
-
 @ApiTags('contracts')
 @ApiBearerAuth()
 @Controller('contracts')
 export class ContractsController {
   constructor(private readonly service: ContractsService) {}
 
-  @Roles(...READ)
+  @RequirePermission('contracts.read')
   @Get()
   @ApiOperation({
     summary: 'List contracts; pass expiringInDays for the renewal queue',
@@ -270,17 +264,13 @@ export class ContractsController {
     );
   }
 
-  @Roles(...READ)
+  @RequirePermission('contracts.read')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
-  @Roles(
-    RoleName.SENIOR_MANAGEMENT,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SUPERVISOR,
-  )
+  @RequirePermission('contracts.generateSchedule')
   @Post(':id/generate-schedule')
   @ApiOperation({
     summary: 'Generate the visit schedule this contract implies',
@@ -289,7 +279,7 @@ export class ContractsController {
     return this.service.generateSchedule(id, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('contracts.write')
   @Post(':id/renew')
   @ApiOperation({
     summary: 'Renew into a new contract, preserving the old one',
@@ -298,7 +288,7 @@ export class ContractsController {
     return this.service.renew(id, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('contracts.write')
   @Patch(':id/status/:status')
   setStatus(@Param('id') id: string, @Param('status') status: ContractStatus) {
     return this.service.setStatus(id, status);

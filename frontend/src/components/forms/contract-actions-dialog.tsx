@@ -42,7 +42,7 @@ export function ContractActionsDialog({ contract, onClose }: { contract: Contrac
   const tForms = useTranslations("forms");
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const mayGenerateSchedule = can(user?.role, "manageVisits");
+  const mayGenerateSchedule = can(user, "contracts.generateSchedule");
   const [technicianId, setTechnicianId] = useState("");
   const [teamId, setTeamId] = useState("");
   const [renewing, setRenewing] = useState(false);

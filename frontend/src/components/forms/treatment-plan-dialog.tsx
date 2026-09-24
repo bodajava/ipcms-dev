@@ -40,6 +40,8 @@ const KINDS = [
   "FOLLOW_UP",
 ] as const;
 
+import { OfficialPdfButton } from "@/components/reports/official-pdf-button";
+
 interface Row {
   kind: string;
   owner: "COMPANY" | "CUSTOMER";
@@ -69,6 +71,7 @@ export function TreatmentPlanDialog({
   onClose: () => void;
 }) {
   const t = useTranslations("inspections.plan");
+  const tPlanPdf = useTranslations("inspections.plan.pdf");
   const tForms = useTranslations("forms");
   const locale = useLocale();
   const queryClient = useQueryClient();
@@ -263,6 +266,36 @@ export function TreatmentPlanDialog({
           {error && <p className="pb-2 text-sm text-destructive">{error}</p>}
 
           <DialogFooter className="gap-2">
+            {plan ? (
+              <OfficialPdfButton
+                filename={`plan-${plan.reference}`}
+                payload={{
+                  title: `${t("title")} ${plan.reference}`,
+                  subtitle: `${plan.inspection.customer.name} · ${plan.inspection.site.name} · ${plan.inspection.reference}`,
+                  summary: [
+                    {
+                      label: tPlanPdf("agreed"),
+                      value: plan.agreedAt ? new Date(plan.agreedAt).toLocaleDateString(locale) : tPlanPdf("notAgreed"),
+                    },
+                  ],
+                  columns: [
+                    { key: "kind", label: tPlanPdf("kind") },
+                    { key: "owner", label: tPlanPdf("owner") },
+                    { key: "pest", label: tPlanPdf("pest") },
+                    { key: "description", label: tPlanPdf("description"), width: 3 },
+                    { key: "frequency", label: tPlanPdf("frequency"), width: 1.4 },
+                  ],
+                  rows: plan.items.map((i) => ({
+                    kind: t(`kinds.${i.kind}`),
+                    owner: t(`owners.${i.owner}`),
+                    pest: i.pestType ? (locale === "ar" ? i.pestType.nameAr : i.pestType.nameEn) : "",
+                    description: i.description,
+                    frequency: i.frequency,
+                  })),
+                  sections: plan.summary ? [{ title: t("summary"), body: plan.summary }] : [],
+                }}
+              />
+            ) : null}
             <Button type="button" variant="outline" onClick={onClose}>
               {tForms("cancel")}
             </Button>

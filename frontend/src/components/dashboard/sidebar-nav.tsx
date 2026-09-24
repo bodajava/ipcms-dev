@@ -1,57 +1,23 @@
 "use client";
 
-import {
-  BarChart3,
-  Bug,
-  ShieldCheck,
-  Briefcase,
-  Truck,
-  UsersRound,
-  FileSpreadsheet,
-  CalendarClock,
-  ClipboardList,
-  IdCard,
-  FileText,
-  LayoutDashboard,
-  MapPin,
-  MessageCircleWarning,
-  Package,
-  Receipt,
-  Building2,
-  ShoppingCart,
-  Users,
-  Wallet,
-  Wrench,
-} from "lucide-react";
+import { Bug } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
-
-const items = [
-  { key: "dashboard", href: "/", icon: LayoutDashboard },
-  { key: "customers", href: "/customers", icon: Users },
-  { key: "sites", href: "/sites", icon: MapPin },
-  { key: "inspections", href: "/inspections", icon: ClipboardList },
-  { key: "quotes", href: "/quotes", icon: FileSpreadsheet },
-  { key: "contracts", href: "/contracts", icon: FileText },
-  { key: "schedule", href: "/schedule", icon: CalendarClock },
-  { key: "workOrders", href: "/work-orders", icon: Wrench },
-  { key: "projects", href: "/projects", icon: Briefcase },
-  { key: "branches", href: "/branches", icon: Building2 },
-  { key: "inventory", href: "/inventory", icon: Package },
-  { key: "purchases", href: "/purchases", icon: ShoppingCart },
-  { key: "assets", href: "/assets", icon: Truck },
-  { key: "teams", href: "/teams", icon: UsersRound },
-  { key: "staff", href: "/staff", icon: IdCard },
-  { key: "complaints", href: "/complaints", icon: MessageCircleWarning },
-  { key: "quality", href: "/quality", icon: ShieldCheck },
-  { key: "invoices", href: "/invoices", icon: Receipt },
-  { key: "expenses", href: "/expenses", icon: Wallet },
-  { key: "reports", href: "/reports", icon: BarChart3 },
-] as const;
+import { useAuth } from "@/components/auth-provider";
+import { NAV_ITEMS, mayOpen } from "@/lib/navigation";
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
+  const { user, isLoading } = useAuth();
+  // Until the session resolves (and during prerendering) the full list is
+  // shown, so the shell paints instantly and identically for everyone; then
+  // it narrows to the sections this user may open.
+  const items = isLoading || !user ? NAV_ITEMS : NAV_ITEMS.filter((item) => mayOpen(user, item));
+  const activeHref = items
+    .map((item) => item.href)
+    .filter((href) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)))
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <nav className="flex flex-col gap-1 p-3">
@@ -63,8 +29,10 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       </div>
       <ul className="flex flex-col gap-1">
         {items.map(({ key, href, icon: Icon }) => {
-          // "/" would prefix-match everything, so it only counts on an exact hit.
-          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+          // "/" would prefix-match everything, so it only counts on an exact hit;
+          // and when two entries match (/quality and /quality/actions) the
+          // longer, more specific one wins.
+          const active = href === activeHref;
           return (
             <li key={key}>
               <Link

@@ -70,7 +70,7 @@ export function NewCustomerDialog() {
 
   // Hidden rather than disabled: a role that cannot create should not be
   // shown a control that 403s.
-  if (!can(user?.role, "createCustomer")) return null;
+  if (!can(user, "customers.write")) return null;
 
   return (
     <FormDialog

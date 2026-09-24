@@ -9,6 +9,7 @@ import {
   Section,
 } from "@/components/reports/document-dialog";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { SignatureBlock } from "@/components/signatures/signature-block";
 
 /**
  * §17 تقرير الخدمة والمعالجة — what was done on one visit.
@@ -31,6 +32,7 @@ export function ServiceReportDialog({
   const tChecklist = useTranslations("workOrders.checklist");
   const tSeverity = useTranslations("severity");
   const tStatus = useTranslations("status");
+  const tDev = useTranslations("devices");
   const locale = useLocale();
 
   const { data, isLoading, error } = useQuery({
@@ -72,10 +74,27 @@ export function ServiceReportDialog({
         rows: [
           ...data.observations.map((row) => ({ section: t("observations"), item: locale === "ar" ? row.pestAr : row.pestEn, result: tSeverity(row.severity), details: [row.locationNote, row.notes].filter(Boolean).join(" · ") })),
           ...data.materials.map((row) => ({ section: t("materials"), item: locale === "ar" ? row.productAr : row.product, result: `${row.quantity} ${row.unit}`, details: `${row.batchNo}${row.dosageNote ? ` · ${row.dosageNote}` : ""}` })),
+          ...(data.devices?.checked
+            ? [
+                {
+                  section: t("devices"),
+                  item: t("devicesChecked", { checked: data.devices.checked, total: data.devices.activeAtSite }),
+                  result: t("devicesActive", { count: data.devices.withActivity }),
+                  details: "",
+                },
+                ...data.devices.exceptions.map((row) => ({
+                  section: t("devices"),
+                  item: `${row.code} · ${tDev(`types.${row.type}`)}${row.area ? ` · ${row.area}` : ""}`,
+                  result: [row.condition !== "OK" ? tDev(`conditions.${row.condition}`) : null, row.activity ? tSeverity(row.activity) : null].filter(Boolean).join(" · "),
+                  details: [locale === "ar" ? row.pestAr : row.pestEn, row.notes].filter(Boolean).join(" · "),
+                })),
+              ]
+            : []),
           ...data.checklist.map((row) => ({ section: tChecklist("title"), item: locale === "ar" ? row.promptAr : row.prompt, result: row.result, details: row.note })),
           { section: t("treatmentNotes"), item: data.treatmentNotes, result: "", details: "" },
           { section: t("advice"), item: data.postServiceAdvice, result: "", details: "" },
         ].filter((row) => row.item),
+        signaturesOf: { subject: "WORK_ORDER", subjectId: workOrder.id },
       } : undefined}
     >
       {data && (
@@ -146,6 +165,30 @@ export function ServiceReportDialog({
             )}
           </div>
 
+          {data.devices?.checked ? (
+            <div className="grid gap-2">
+              <span className="text-xs font-medium text-muted-foreground">{t("devices")}</span>
+              <p className="text-sm">
+                {t("devicesChecked", { checked: data.devices.checked, total: data.devices.activeAtSite })} ·{" "}
+                {t("devicesActive", { count: data.devices.withActivity })}
+              </p>
+              {data.devices.exceptions.length ? (
+                <ul className="grid gap-1.5">
+                  {data.devices.exceptions.map((row) => (
+                    <li key={row.code} className="flex flex-wrap items-center gap-2 text-sm">
+                      <bdi dir="ltr" className="font-mono font-medium">{row.code}</bdi>
+                      {row.condition !== "OK" ? <StatusBadge value={row.condition} namespace="devices.conditions" /> : null}
+                      {row.activity ? <StatusBadge value={row.activity} namespace="severity" /> : null}
+                      <span className="text-muted-foreground">
+                        {[row.area, locale === "ar" ? row.pestAr : row.pestEn, row.notes].filter(Boolean).join(" · ")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+
           <Section label={t("treatmentNotes")} value={data.treatmentNotes} />
           <Section label={t("advice")} value={data.postServiceAdvice} />
 
@@ -194,6 +237,16 @@ export function ServiceReportDialog({
               </span>
             )}
           </div>
+
+          <SignatureBlock
+            subject="WORK_ORDER"
+            subjectId={workOrder.id}
+            signatures={data.signatures}
+            expectedParties={["CUSTOMER", "TECHNICIAN"]}
+            signable={data.status !== "APPROVED" && data.status !== "CLOSED"}
+            summary={<span>{t("title")} · {workOrder.reference} · {data.customer.name}</span>}
+            invalidate={[["report", "service", workOrder.id], ["work-orders"]]}
+          />
         </>
       )}
     </DocumentDialog>

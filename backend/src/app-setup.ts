@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import compression from 'compression';
+import { json } from 'express';
 import { join } from 'path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ErrorReportingFilter } from './common/error-reporting';
@@ -36,6 +37,34 @@ export function configureApp(app: NestExpressApplication) {
   );
   app.use(compression());
   app.use(cookieParser());
+
+  // A list export posts up to 2000 formatted rows, which is well over the
+  // 100 KB default. Raised for that one route only, and registered before
+  // Nest's own parser (which then skips an already-parsed body). 3 MB stays
+  // under a serverless platform's 4.5 MB request cap.
+  //
+  // Wrapped in a named function on purpose: Nest decides whether to add its
+  // global JSON parser by looking for a middleware named `jsonParser`, and
+  // would otherwise skip it for every other route.
+  const pdfJson = json({ limit: process.env.PDF_BODY_LIMIT ?? '3mb' });
+  app.use(
+    '/reports/pdf',
+    function pdfBodyParser(
+      req: Parameters<typeof pdfJson>[0],
+      res: Parameters<typeof pdfJson>[1],
+      next: Parameters<typeof pdfJson>[2],
+    ) {
+      return pdfJson(req, res, next);
+    },
+  );
+
+  // Signature images leave the API only inline, after a permission check on
+  // the record they belong to — never as a public static file.
+  app.use(
+    '/uploads/signatures',
+    (_req: unknown, res: { sendStatus(code: number): void }) =>
+      res.sendStatus(404),
+  );
 
   // Local storage driver only: with STORAGE_DRIVER=s3 the bucket serves these.
   if ((process.env.STORAGE_DRIVER ?? 'local') === 'local') {

@@ -11,12 +11,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  ListPdfExportButton,
+  type ListPdfExportOptions,
+} from "@/components/reports/list-pdf-export";
 
 export interface Column<T> {
   header: string;
   cell: (row: T) => React.ReactNode;
   align?: "start" | "end";
   className?: string;
+  /**
+   * The value the PDF export prints. Without it the export prints the cell's
+   * visible text, which is right for almost every column.
+   */
+  exportValue?: (row: T) => string | number | null | undefined;
+  /** Relative width of the column in the PDF (default 1). */
+  exportWidth?: number;
+  /** Screen-only (actions). Columns with an empty header are left out too. */
+  noExport?: boolean;
 }
 
 interface DataTableProps<T> {
@@ -29,6 +42,12 @@ interface DataTableProps<T> {
   totalPages?: number;
   onPageChange?: (page: number) => void;
   emptyMessage?: string;
+  /**
+   * The list's "Export PDF". On by default for the rows on screen, headed
+   * with the page title; pass `fetchPage` to export the whole list, or
+   * `false` to hide it.
+   */
+  exportPdf?: false | ListPdfExportOptions<T>;
 }
 
 // One table for every module list: handles loading skeletons, the 403 case,
@@ -43,6 +62,7 @@ export function DataTable<T>({
   totalPages = 1,
   onPageChange,
   emptyMessage,
+  exportPdf = {},
 }: DataTableProps<T>) {
   const t = useTranslations("table");
   const status = (error as { status?: number } | null)?.status;
@@ -68,6 +88,11 @@ export function DataTable<T>({
           </p>
         ) : (
           <>
+            {exportPdf ? (
+              <div className="flex justify-end pb-2">
+                <ListPdfExportButton columns={columns} rows={rows} options={exportPdf} />
+              </div>
+            ) : null}
             <Table>
               <TableHeader>
                 <TableRow>

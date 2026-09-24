@@ -59,7 +59,7 @@ const stamp = Date.now().toString().slice(-6);
 async function main() {
   console.log(`\nManual §20, end to end, against ${API}\n`);
 
-  await signIn('admin@psases.dev');
+  await signIn('admin@ipcms.dev');
 
   // 1–2 customer and site
   const customer = await call('POST', '/customers', {
@@ -129,6 +129,10 @@ async function main() {
   });
   step(7, 'quote prepared', `${quote.reference} · ${quote.total}`);
 
+  // 7.5 sent to the customer: a quote goes DRAFT → SENT → ACCEPTED
+  await call('PATCH', `/quotes/${quote.id}/send`, {});
+  step(7.5, 'quote sent to the customer');
+
   // 8–9 accepted, becomes a contract
   const contract = await call('POST', `/quotes/${quote.id}/accept`, {
     siteId: site.id,
@@ -160,7 +164,7 @@ async function main() {
   step(11, 'visit assigned', fieldTech.fullName);
 
   // 12–13 the technician does the work
-  await signIn('technician@psases.dev');
+  await signIn('technician@ipcms.dev');
   const workOrder = await call('POST', `/work-orders/start/${visit.id}`, {});
   step(12, 'work started on the phone', workOrder.reference);
 
@@ -169,13 +173,16 @@ async function main() {
   await call('POST', `/work-orders/${workOrder.id}/complete`, {
     treatmentNotes: 'Residual applied to drain runs; bait stations placed.',
     postServiceAdvice: 'Keep the rear door closed outside deliveries.',
-    customerSignature: 'data:image/png;base64,iVBORw0KGgo=',
+    // A real (120x40) PNG: the API checks the bytes and the dimensions.
+    customerSignature: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAAoCAYAAAA16j4lAAAAc0lEQVR4nO3RMQEAIBAAoa/gZgP7J9TVDhwVmLXPnRjKhpQNKRtSNqRsSNmQsiFlQ8qGlA0pG1I2pGxI2ZCyIWVDyoaUDSkbUjakbEjZkLIhZUPKhpQNKRtSNqRsSNmQsiFlQ8qGlA0pG1I2pGxI2ZA/+wFRxDRZMMEQXQAAAABJRU5ErkJggg==',
+    customerSignerName: 'Store manager',
+    signatureMethod: 'TOUCH',
     materials: batch ? [{ batchId: batch.id, quantity: 0.5, dosageNote: '25 ml/L' }] : [],
   });
   step(13, 'materials, signature and advice recorded', batch ? batch.batchNo : 'no stock available');
 
   // 14 supervisor review
-  await signIn('supervisor@psases.dev');
+  await signIn('supervisor@ipcms.dev');
   await call('POST', `/work-orders/${workOrder.id}/review`, {
     approved: true,
     notes: 'Work matches the plan.',
@@ -183,9 +190,10 @@ async function main() {
   step(14, 'service reviewed and approved');
 
   // 15 service report
-  await signIn('admin@psases.dev');
+  await signIn('admin@ipcms.dev');
   const report = await call('GET', `/reports/service/${workOrder.id}`);
-  if (!report.signed) throw new Error('service report does not show a signature');
+  if (!report.signed || report.signatures?.length !== 1)
+    throw new Error('service report does not show the customer signature');
   step(15, 'service report issued', `${report.materials.length} material line(s), signed`);
 
   // 16 invoice and collection
@@ -202,6 +210,14 @@ async function main() {
     method: 'BANK_TRANSFER',
   });
   if (paid.status !== 'PAID') throw new Error(`invoice is ${paid.status}, not PAID`);
+  // Issuing and collecting must both reach the general ledger.
+  for (const sourceType of ['INVOICE', 'CUSTOMER_PAYMENT']) {
+    const journals = await call('GET', `/finance/journals?sourceType=${sourceType}&pageSize=100`);
+    const memo = sourceType === 'INVOICE' ? `Invoice ${invoice.reference}` : `Payment on ${invoice.reference}`;
+    if (!journals.items.some((j) => j.memo === memo)) {
+      throw new Error(`no ${sourceType} journal entry for ${invoice.reference}`);
+    }
+  }
   step(16, 'invoice issued and collected', `${invoice.reference} · ${invoice.total}`);
 
   // 17 the next visit is already on the calendar

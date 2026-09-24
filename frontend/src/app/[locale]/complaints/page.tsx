@@ -16,6 +16,7 @@ import { RetreatmentDialog } from "@/components/forms/retreatment-dialog";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
+import { NewNcrDialog, type NcrPrefill } from "@/components/quality/ncr-dialogs";
 
 export default function ComplaintsPage() {
   const t = useTranslations("complaints");
@@ -25,7 +26,12 @@ export default function ComplaintsPage() {
   const [retreating, setRetreating] = useState<ComplaintRow | null>(null);
   const [assigning, setAssigning] = useState<ComplaintRow | null>(null);
   const { user } = useAuth();
-  const mayManage = can(user?.role, "createComplaint");
+  const mayManage = can(user, "complaints.write");
+  const mayResolve = can(user, "complaints.resolve");
+  const mayRetreat = can(user, "planning.createRetreatment");
+  const mayRaiseNcr = can(user, "quality.raiseNcr");
+  const tQuality = useTranslations("quality");
+  const [raising, setRaising] = useState<NcrPrefill | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["complaints", page],
@@ -49,7 +55,7 @@ export default function ComplaintsPage() {
       className: "text-muted-foreground",
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       // Only offered while the complaint is still open — §14 closes it once
       // the root cause and corrective action are on record.
@@ -60,16 +66,31 @@ export default function ComplaintsPage() {
               {t("assignAction")}
             </Button>
           ) : null}
-          {r.status !== "CLOSED" && r.status !== "RESOLVED" && (
+          {mayResolve && r.status !== "CLOSED" && r.status !== "RESOLVED" && (
             <Button size="sm" variant="outline" onClick={() => setResolving(r)}>
               {t("resolveAction")}
             </Button>
           )}
           {/* Rework can be booked at any point in a complaint's life,
               including after it is closed: a customer can call back. */}
-          <Button size="sm" variant="ghost" onClick={() => setRetreating(r)}>
-            {t("retreatAction")}
-          </Button>
+          {mayRetreat && (
+            <Button size="sm" variant="ghost" onClick={() => setRetreating(r)}>
+              {t("retreatAction")}
+            </Button>
+          )}
+          {/* A complaint that shows a systemic failure goes on the QA
+              register, where it gets a cause and verified actions. */}
+          {mayRaiseNcr ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                setRaising({ source: "COMPLAINT", complaintId: r.id, title: r.subject, label: r.reference })
+              }
+            >
+              {tQuality("raiseNcr")}
+            </Button>
+          ) : null}
         </div>
       ),
     },
@@ -91,7 +112,7 @@ export default function ComplaintsPage() {
       <div className="flex justify-end">
         <NewComplaintDialog />
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getComplaints(p, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}
@@ -101,6 +122,7 @@ export default function ComplaintsPage() {
         totalPages={data?.totalPages ?? 1}
         onPageChange={setPage}
       />
+      {raising ? <NewNcrDialog prefill={raising} onClose={() => setRaising(null)} /> : null}
       {resolving && (
         <ResolveComplaintDialog
           complaint={resolving}

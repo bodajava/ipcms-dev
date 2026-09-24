@@ -17,6 +17,11 @@ export interface AuthUser {
   email: string;
   fullName: string;
   role: string;
+  /**
+   * Effective permission keys (role grants plus personal exceptions), as the
+   * server resolved them when the session was issued or last refreshed.
+   */
+  permissions: string[];
 }
 
 export interface SessionResponse {
@@ -101,6 +106,18 @@ export async function login(email: string, password: string): Promise<SessionRes
 // user out. This promise collapses them into a single round trip.
 let inFlightRefresh: Promise<SessionResponse | null> | null = null;
 
+// Told about every silent refresh, so the signed-in user (and with it their
+// permissions) is replaced when an administrator has changed them — at the
+// latest when the 15-minute access token next expires.
+const sessionListeners = new Set<(session: SessionResponse) => void>();
+
+export function onSessionRefreshed(listener: (session: SessionResponse) => void) {
+  sessionListeners.add(listener);
+  return () => {
+    sessionListeners.delete(listener);
+  };
+}
+
 // Exchanges the httpOnly refresh cookie for a fresh access token. Returns
 // null when there's no valid session — that's the normal "not logged in"
 // path, not an error.
@@ -117,6 +134,7 @@ export function restoreSession(): Promise<SessionResponse | null> {
       }
       const session: SessionResponse = await res.json();
       setAccessToken(session.accessToken);
+      sessionListeners.forEach((listener) => listener(session));
       return session;
     } finally {
       inFlightRefresh = null;
@@ -294,9 +312,9 @@ export async function removeCustomerContact(customerId: string, contactId: strin
   if (!res.ok) throw new ApiError(await parseError(res), res.status);
 }
 
-export const getCustomers = (page = 1, q = '') =>
+export const getCustomers = (page = 1, q = '', pageSize = 25) =>
   getJson<Paginated<CustomerRow>>(
-    `/customers?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    `/customers?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
   );
 
 export interface ContractRow {
@@ -309,11 +327,12 @@ export interface ContractRow {
   value: string;
   customer: { id: string; name: string };
   site: { id: string; name: string; city: string };
-  _count: { visits: number };
+  quote?: { id: string; reference: string } | null;
+  _count: { visits: number; signatures?: number };
 }
 
-export const getContracts = (page = 1) =>
-  getJson<Paginated<ContractRow>>(`/contracts?page=${page}&pageSize=25`);
+export const getContracts = (page = 1, pageSize = 25) =>
+  getJson<Paginated<ContractRow>>(`/contracts?page=${page}&pageSize=${pageSize}`);
 
 export interface InspectionRow {
   id: string;
@@ -327,8 +346,8 @@ export interface InspectionRow {
   _count: { findings: number };
 }
 
-export const getInspections = (page = 1) =>
-  getJson<Paginated<InspectionRow>>(`/inspections?page=${page}&pageSize=25`);
+export const getInspections = (page = 1, pageSize = 25) =>
+  getJson<Paginated<InspectionRow>>(`/inspections?page=${page}&pageSize=${pageSize}`);
 
 export interface VisitRow {
   id: string;
@@ -342,12 +361,23 @@ export interface VisitRow {
   technician: { id: string; fullName: string } | null;
   team: { id: string; name: string } | null;
   workOrder: { id: string; reference: string; status: string } | null;
+  durationMinutes?: number;
 }
 
-export const getVisits = (page = 1) =>
-  getJson<Paginated<VisitRow>>(`/visits?page=${page}&pageSize=25`);
+export const getVisits = (page = 1, pageSize = 25) =>
+  getJson<Paginated<VisitRow>>(`/visits?page=${page}&pageSize=${pageSize}`);
+
+export interface AlertBatch {
+  id: string;
+  batchNo: string;
+  quantity: string;
+  expiryDate: string;
+  product: { id: string; nameEn: string; nameAr: string; unit: string };
+  warehouse: { id: string; name: string };
+}
 
 export interface InventoryAlerts {
+  windowDays: number;
   lowStock: {
     id: string;
     code: string;
@@ -357,14 +387,22 @@ export interface InventoryAlerts {
     onHand: string;
     reorderLevel: string;
   }[];
-  expiring: {
-    id: string;
-    batchNo: string;
-    quantity: string;
-    expiryDate: string;
-    product: { nameEn: string; nameAr: string; unit: string };
-    warehouse: { name: string };
+  warehouseLowStock: {
+    productId: string;
+    code: string;
+    nameEn: string;
+    nameAr: string;
+    unit: string;
+    warehouse: { id: string; name: string };
+    onHand: string;
+    reorderLevel: string;
+    targetLevel: string | null;
   }[];
+  /** Still in date, expiring within the window. */
+  expiring: AlertBatch[];
+  /** Past their date: must not be used (§10). */
+  expired: AlertBatch[];
+  negative: Omit<AlertBatch, 'expiryDate'>[];
 }
 
 export const getInventoryAlerts = () => getJson<InventoryAlerts>('/inventory/alerts');
@@ -381,12 +419,16 @@ export interface SiteRow {
   riskNotes: string | null;
   customer: { id: string; name: string; code: string };
   branch: BranchSummary | null;
-  _count: { areas: number; visits: number };
+  latitude: number | null;
+  longitude: number | null;
+  _count: { areas: number; visits: number; devices?: number };
 }
 
-export const getSites = (page = 1, q = '') =>
+export const getSites = (page = 1, q = '', pageSize = 25, customerId?: string) =>
   getJson<Paginated<SiteRow>>(
-    `/sites?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    `/sites?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}${
+      customerId ? `&customerId=${encodeURIComponent(customerId)}` : ''
+    }`,
   );
 
 export interface ProductRow {
@@ -408,9 +450,9 @@ export interface ProductRow {
   batchCount: number;
 }
 
-export const getProducts = (page = 1, q = '') =>
+export const getProducts = (page = 1, q = '', pageSize = 25) =>
   getJson<Paginated<ProductRow>>(
-    `/inventory/products?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    `/inventory/products?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
   );
 
 export interface ComplaintRow {
@@ -425,8 +467,8 @@ export interface ComplaintRow {
   assignedTo: { id: string; fullName: string } | null;
 }
 
-export const getComplaints = (page = 1) =>
-  getJson<Paginated<ComplaintRow>>(`/complaints?page=${page}&pageSize=25`);
+export const getComplaints = (page = 1, pageSize = 25) =>
+  getJson<Paginated<ComplaintRow>>(`/complaints?page=${page}&pageSize=${pageSize}`);
 
 export const assignComplaint = (id: string, userId: string) =>
   patchJson<ComplaintRow>(`/complaints/${id}/assign/${userId}`, {});
@@ -441,10 +483,13 @@ export interface InvoiceRow {
   amountPaid: string;
   customer: { id: string; name: string };
   contract: { id: string; reference: string } | null;
+  cancelReason?: string | null;
 }
 
-export const getInvoices = (page = 1) =>
-  getJson<Paginated<InvoiceRow>>(`/invoices?page=${page}&pageSize=25`);
+export const getInvoices = (page = 1, status = '', pageSize = 25) =>
+  getJson<Paginated<InvoiceRow>>(
+    `/invoices?page=${page}&pageSize=${pageSize}${status ? `&status=${status}` : ''}`,
+  );
 
 export interface WorkOrderRow {
   id: string;
@@ -460,8 +505,8 @@ export interface WorkOrderRow {
   _count: { materials: number };
 }
 
-export const getWorkOrders = (page = 1) =>
-  getJson<Paginated<WorkOrderRow>>(`/work-orders?page=${page}&pageSize=25`);
+export const getWorkOrders = (page = 1, pageSize = 25) =>
+  getJson<Paginated<WorkOrderRow>>(`/work-orders?page=${page}&pageSize=${pageSize}`);
 
 // --- domain writes ----------------------------------------------------------
 
@@ -473,6 +518,12 @@ async function patchJson<T>(path: string, body: unknown): Promise<T> {
 
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   const res = await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.json();
+}
+
+async function putJson<T>(path: string, body: unknown): Promise<T> {
+  const res = await apiFetch(path, { method: 'PUT', body: JSON.stringify(body) });
   if (!res.ok) throw new ApiError(await parseError(res), res.status);
   return res.json();
 }
@@ -499,9 +550,13 @@ export interface CreateSiteInput {
   activityNotes?: string;
   accessNotes?: string;
   riskNotes?: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export const createSite = (input: CreateSiteInput) => postJson<SiteRow>('/sites', input);
+export const updateSite = (id: string, input: Partial<CreateSiteInput>) =>
+  patchJson<SiteRow>(`/sites/${id}`, input);
 
 export interface CreateInspectionInput {
   customerId: string;
@@ -509,6 +564,7 @@ export interface CreateInspectionInput {
   scheduledAt: string;
   inspectorId?: string;
   notes?: string;
+  durationMinutes?: number;
 }
 
 export const createInspection = (input: CreateInspectionInput) =>
@@ -541,12 +597,20 @@ export interface MyDayVisit {
     address: string;
     city: string;
     accessNotes: string | null;
+    latitude: number | null;
+    longitude: number | null;
     customer: { id: string; name: string };
     areas: { id: string; name: string; kind: string }[];
+    _count?: { devices: number };
   };
   serviceType: { id: string; nameEn: string; nameAr: string } | null;
   contract: { id: string; reference: string; scope: string | null } | null;
-  workOrder: { id: string; reference: string; status: string } | null;
+  workOrder: {
+    id: string;
+    reference: string;
+    status: string;
+    _count?: { deviceReadings: number };
+  } | null;
 }
 
 export const getMyDay = (date?: string) =>
@@ -581,7 +645,11 @@ export interface CompleteWorkOrderInput {
   }[];
   treatmentNotes?: string;
   postServiceAdvice?: string;
+  // PNG data URL from the signature pad, with who signed for the customer.
   customerSignature?: string;
+  customerSignerName?: string;
+  customerSignerTitle?: string;
+  signatureMethod?: SignatureMethod;
   photoUrls?: string[];
   materials: { batchId: string; quantity: number; dosageNote?: string }[];
 }
@@ -636,6 +704,14 @@ export async function uploadInspectionPhoto(file: File): Promise<UploadedPhoto> 
   return uploadPhoto(file, '/uploads/inspection-photo');
 }
 
+export async function uploadExpenseReceipt(file: File): Promise<UploadedPhoto> {
+  return uploadPhoto(file, '/uploads/expense-receipt');
+}
+
+export async function uploadSupplierBill(file: File): Promise<UploadedPhoto> {
+  return uploadPhoto(file, '/uploads/supplier-bill');
+}
+
 async function uploadPhoto(file: File, path: string): Promise<UploadedPhoto> {
   const body = new FormData();
   body.append('file', file);
@@ -666,43 +742,159 @@ export interface ServiceTypeRow {
 
 export const getServiceTypes = () => getJson<ServiceTypeRow[]>('/reference-data/service-types');
 
+export interface QuoteLineInput {
+  serviceTypeId: string;
+  description?: string;
+  quantity?: number;
+  unitPrice: number;
+  areaSqm?: number;
+  discountRate?: number;
+}
+
 export interface CreateQuoteInput {
   customerId: string;
+  siteId?: string;
   inspectionId?: string;
+  title?: string;
   validUntil?: string;
   taxRate?: number;
+  discountAmount?: number;
   terms?: string;
   notes?: string;
-  lines: {
-    serviceTypeId: string;
-    description?: string;
-    quantity?: number;
-    unitPrice: number;
-    areaSqm?: number;
-  }[];
+  /** The marketing lead this quote answers (already this customer). */
+  leadId?: string;
+  lines: QuoteLineInput[];
 }
+
+export type UpdateQuoteInput = Partial<
+  Omit<CreateQuoteInput, 'customerId' | 'siteId' | 'inspectionId' | 'validUntil' | 'leadId'>
+> & {
+  validUntil?: string | null;
+  siteId?: string | null;
+  inspectionId?: string | null;
+};
+
+export type QuoteStatus = 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED';
 
 export interface QuoteRow {
   id: string;
   reference: string;
-  status: string;
+  status: QuoteStatus;
+  title: string | null;
   subtotal: string;
+  discountTotal: string;
   taxRate: string;
   taxTotal: string;
   total: string;
   validUntil: string | null;
+  sentAt: string | null;
   createdAt: string;
-  customer: { id: string; name: string };
+  customer: { id: string; name: string; code?: string };
+  site: { id: string; name: string; city: string } | null;
+  createdBy: { id: string; fullName: string } | null;
+  contracts: { id: string; reference: string; status: string }[];
+  lead?: { id: string; reference: string; contactName: string } | null;
+  isExpired: boolean;
+  daysToExpiry: number | null;
   _count?: { lines: number };
+}
+
+export interface QuoteLineDetail {
+  id: string;
+  sortOrder: number;
+  description: string | null;
+  areaSqm: string | null;
+  quantity: string;
+  unitPrice: string;
+  discountRate: string;
+  lineTotal: string;
+  serviceType: { id: string; code: string; nameAr: string; nameEn: string; kind: string };
+}
+
+export type QuoteEventKind = 'CREATED' | 'UPDATED' | 'SENT' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED' | 'REVISED';
+
+export interface QuoteEvent {
+  id: string;
+  kind: QuoteEventKind;
+  toStatus: QuoteStatus | null;
+  note: string | null;
+  createdAt: string;
+  actor: { id: string; fullName: string } | null;
+}
+
+export interface QuoteDetail extends Omit<QuoteRow, 'customer' | 'site' | 'contracts' | '_count'> {
+  customerId: string;
+  siteId: string | null;
+  inspectionId: string | null;
+  terms: string | null;
+  notes: string | null;
+  discountAmount: string;
+  acceptedAt: string | null;
+  rejectedAt: string | null;
+  rejectedReason: string | null;
+  revisedFromId: string | null;
+  gross: string;
+  lineDiscounts: string;
+  customer: {
+    id: string;
+    code: string;
+    name: string;
+    type: string;
+    taxNumber: string | null;
+    contacts: CustomerContact[];
+  };
+  site: { id: string; name: string; address: string; city: string; facilityType: string | null } | null;
+  inspection: {
+    id: string;
+    reference: string;
+    scheduledAt: string;
+    completedAt: string | null;
+    overallSeverity: string | null;
+  } | null;
+  lines: QuoteLineDetail[];
+  contracts: ContractRow[];
+  events: QuoteEvent[];
+  revisedFrom: { id: string; reference: string; status: QuoteStatus } | null;
+  revisions: { id: string; reference: string; status: QuoteStatus; createdAt: string }[];
+}
+
+export interface QuoteStats {
+  byStatus: Record<QuoteStatus, number>;
+  openValue: string;
+  acceptedValue90d: string;
+  conversionRate90d: number | null;
+  expiringSoon: number;
+}
+
+export interface QuoteFilters {
+  q?: string;
+  status?: QuoteStatus;
+  customerId?: string;
+  expiringInDays?: number;
 }
 
 export const createQuote = (input: CreateQuoteInput) => postJson<QuoteRow>('/quotes', input);
 
-export const getQuotes = (page = 1) =>
-  getJson<Paginated<QuoteRow>>(`/quotes?page=${page}&pageSize=25`);
+export const getQuotes = (page = 1, pageSize = 25, filters: QuoteFilters = {}) => {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (filters.q?.trim()) params.set('q', filters.q.trim());
+  if (filters.status) params.set('status', filters.status);
+  if (filters.customerId) params.set('customerId', filters.customerId);
+  if (filters.expiringInDays) params.set('expiringInDays', String(filters.expiringInDays));
+  return getJson<Paginated<QuoteRow>>(`/quotes?${params.toString()}`);
+};
+
+export const getQuote = (id: string) => getJson<QuoteDetail>(`/quotes/${id}`);
+export const getQuoteStats = () => getJson<QuoteStats>('/quotes/stats');
+export const updateQuote = (id: string, input: UpdateQuoteInput) =>
+  patchJson<QuoteRow>(`/quotes/${id}`, input);
+export const sendQuote = (id: string) => patchJson<QuoteRow>(`/quotes/${id}/send`, {});
+export const rejectQuote = (id: string, reason?: string) =>
+  patchJson<QuoteRow>(`/quotes/${id}/reject`, { reason: reason || undefined });
+export const reviseQuote = (id: string) => postJson<QuoteRow>(`/quotes/${id}/revise`, {});
 
 export interface AcceptQuoteInput {
-  siteId: string;
+  siteId?: string;
   frequency: string;
   startDate: string;
   endDate: string;
@@ -712,6 +904,21 @@ export interface AcceptQuoteInput {
 
 export const acceptQuote = (quoteId: string, input: AcceptQuoteInput) =>
   postJson<ContractRow>(`/quotes/${quoteId}/accept`, input);
+
+/** The letterhead printed documents carry (setup wizard, then env). */
+export interface CompanyProfile {
+  nameAr: string;
+  nameEn: string;
+  taxNumber: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  city: string | null;
+  currency: string;
+  timezone: string;
+}
+
+export const getCompanyProfile = () => getJson<CompanyProfile>('/reference-data/company');
 
 export const generateSchedule = (
   contractId: string,
@@ -752,8 +959,20 @@ export const issueInvoice = (id: string) =>
 
 export const recordPayment = (
   id: string,
-  input: { amount: number; method: string; reference?: string; paidAt?: string },
+  input: {
+    amount: number;
+    method: string;
+    reference?: string;
+    paidAt?: string;
+    treasuryAccountId?: string;
+  },
 ) => postJson<InvoiceRow>(`/invoices/${id}/payments`, input);
+
+export const cancelInvoice = (id: string, reason: string) =>
+  postJson<InvoiceRow>(`/invoices/${id}/cancel`, { reason });
+
+export const reverseInvoicePayment = (id: string, paymentId: string, reason: string) =>
+  postJson<InvoiceRow>(`/invoices/${id}/payments/${paymentId}/reverse`, { reason });
 
 // --- inventory movements (§11) -----------------------------------------------
 
@@ -825,6 +1044,7 @@ export interface SupplierRow {
   address: string | null;
   notes: string | null;
   isActive: boolean;
+  paymentTermsDays?: number | null;
   _count: { purchaseOrders: number };
 }
 
@@ -836,6 +1056,7 @@ export interface PurchaseOrderLineRow {
   receivedQuantity: string;
   unitCost: string;
   lineTotal: string;
+  billedQuantity?: string;
   product: ProductRow;
 }
 
@@ -859,6 +1080,7 @@ export interface PurchaseOrderRow {
   branch: BranchSummary | null;
   createdBy: { id: string; fullName: string } | null;
   approvedBy: { id: string; fullName: string } | null;
+  requisition?: { id: string; reference: string } | null;
   lines: PurchaseOrderLineRow[];
   receipts: {
     id: string;
@@ -884,9 +1106,9 @@ export const updateSupplier = (
   input: Partial<Omit<SupplierRow, 'id' | '_count'>>,
 ) => patchJson<SupplierRow>(`/procurement/suppliers/${id}`, input);
 
-export const getPurchaseOrders = (page = 1, q = '', status = '') =>
+export const getPurchaseOrders = (page = 1, q = '', status = '', pageSize = 25) =>
   getJson<Paginated<PurchaseOrderRow>>(
-    `/procurement/orders?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}${status ? `&status=${status}` : ''}`,
+    `/procurement/orders?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}${status ? `&status=${status}` : ''}`,
   );
 export const createPurchaseOrder = (input: {
   supplierId: string;
@@ -903,6 +1125,64 @@ export const approvePurchaseOrder = (id: string) =>
   postJson<PurchaseOrderRow>(`/procurement/orders/${id}/approve`, {});
 export const rejectPurchaseOrder = (id: string, reason: string) =>
   postJson<PurchaseOrderRow>(`/procurement/orders/${id}/reject`, { reason });
+export const cancelPurchaseOrder = (id: string, reason: string) =>
+  postJson<PurchaseOrderRow>(`/procurement/orders/${id}/cancel`, { reason });
+
+export interface PurchaseRequisitionRow {
+  id: string;
+  reference: string;
+  status: string;
+  neededBy: string | null;
+  justification: string;
+  createdAt: string;
+  submittedAt: string | null;
+  approvedAt: string | null;
+  rejectedReason: string | null;
+  branchId: string | null;
+  warehouseId: string | null;
+  requestedById: string;
+  branch: BranchSummary | null;
+  warehouse: WarehouseRow | null;
+  requestedBy: { id: string; fullName: string };
+  approvedBy: { id: string; fullName: string } | null;
+  lines: {
+    id: string;
+    productId: string;
+    quantity: string;
+    estimatedUnitCost: string | null;
+    notes: string | null;
+    product: ProductRow;
+  }[];
+  purchaseOrders: { id: string; reference: string; status: string }[];
+}
+
+export const getRequisitions = (page = 1, status = '', mine = false, pageSize = 25) =>
+  getJson<Paginated<PurchaseRequisitionRow>>(
+    `/procurement/requisitions?page=${page}&pageSize=${pageSize}${status ? `&status=${status}` : ''}${mine ? '&mine=true' : ''}`,
+  );
+export const createRequisition = (input: {
+  branchId?: string;
+  warehouseId?: string;
+  neededBy?: string;
+  justification: string;
+  lines: { productId: string; quantity: number; estimatedUnitCost?: number; notes?: string }[];
+}) => postJson<PurchaseRequisitionRow>('/procurement/requisitions', input);
+export const requisitionAction = (
+  id: string,
+  action: 'submit' | 'approve' | 'cancel',
+) => postJson<PurchaseRequisitionRow>(`/procurement/requisitions/${id}/${action}`, {});
+export const rejectRequisition = (id: string, reason: string) =>
+  postJson<PurchaseRequisitionRow>(`/procurement/requisitions/${id}/reject`, { reason });
+export const convertRequisition = (
+  id: string,
+  input: {
+    supplierId: string;
+    warehouseId?: string;
+    taxRate?: number;
+    expectedAt?: string;
+    lines: { requisitionLineId: string; unitCost: number; quantity?: number }[];
+  },
+) => postJson<PurchaseOrderRow>(`/procurement/requisitions/${id}/convert`, input);
 export const receivePurchaseOrder = (
   id: string,
   input: {
@@ -935,11 +1215,12 @@ export const createVisit = (input: {
   technicianId?: string;
   teamId?: string;
   notes?: string;
+  durationMinutes?: number;
 }) => postJson<VisitRow>('/visits', input);
 
 export const assignVisit = (
   id: string,
-  input: { technicianId?: string; teamId?: string; scheduledAt?: string },
+  input: { technicianId?: string; teamId?: string; scheduledAt?: string; durationMinutes?: number },
 ) => patchJson<VisitRow>(`/visits/${id}/assign`, input);
 
 export const setVisitStatus = (id: string, status: string) =>
@@ -952,7 +1233,7 @@ export const setContractStatus = (id: string, status: string) =>
 
 export const reviewWorkOrder = (
   id: string,
-  input: { approved: boolean; reviewNotes?: string },
+  input: { approved: boolean; reviewNotes?: string; raiseNcr?: boolean },
 ) => postJson<WorkOrderRow>(`/work-orders/${id}/review`, input);
 
 export interface WorkOrderDetailFull extends WorkOrderRow {
@@ -961,6 +1242,7 @@ export interface WorkOrderDetailFull extends WorkOrderRow {
   customerSignature: string | null;
   photoUrls: string[];
   reviewNotes: string | null;
+  signatures?: SignatureView[];
   observations: {
     id: string;
     severity: string;
@@ -974,6 +1256,10 @@ export interface WorkOrderDetailFull extends WorkOrderRow {
     dosageNote: string | null;
     batch: { batchNo: string; product: { nameEn: string; nameAr: string; unit: string } };
   }[];
+  deviceReadings?: (DeviceReadingRow & {
+    device: { id: string; code: string; type: string; placement: string; area: { name: string } | null };
+    pestType: { nameEn: string; nameAr: string } | null;
+  })[];
 }
 export const getWorkOrder = (id: string) =>
   getJson<WorkOrderDetailFull>(`/work-orders/${id}`);
@@ -1026,6 +1312,10 @@ export const completeInspection = (
     previousTreatment?: string;
     notes?: string;
     photoUrls?: string[];
+    customerSignature?: string;
+    customerSignerName?: string;
+    customerSignerTitle?: string;
+    signatureMethod?: SignatureMethod;
     findings: {
       pestTypeId: string;
       severity: string;
@@ -1085,9 +1375,9 @@ export interface ProjectRow {
   manager: { id: string; fullName: string } | null;
   _count: { contracts: number; visits: number };
 }
-export const getProjects = (page = 1, q = '') =>
+export const getProjects = (page = 1, q = '', pageSize = 25) =>
   getJson<Paginated<ProjectRow>>(
-    `/projects?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    `/projects?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
   );
 export const createProject = (input: {
   name: string;
@@ -1126,9 +1416,9 @@ export interface AssetRow {
   assignedTo: { id: string; fullName: string } | null;
   branch: BranchSummary | null;
 }
-export const getAssets = (page = 1, q = '') =>
+export const getAssets = (page = 1, q = '', pageSize = 25) =>
   getJson<Paginated<AssetRow>>(
-    `/assets?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    `/assets?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
   );
 export const createAsset = (input: {
   code: string;
@@ -1230,9 +1520,49 @@ export interface OfficialReportPdfPayload {
   locale: 'ar' | 'en';
   title: string;
   subtitle?: string;
+  orientation?: 'auto' | 'portrait' | 'landscape';
   summary?: { label: string; value: string }[];
-  columns: { key: string; label: string }[];
+  // align 'end' for numbers and money; width is a relative weight (0.5–6).
+  columns: { key: string; label: string; align?: 'start' | 'end'; width?: number }[];
   rows: Record<string, string | number | boolean | null | undefined>[];
+  totals?: { label: string; value: string }[];
+  // Free text that flows across pages (terms, notes), never truncated.
+  sections?: { title: string; body: string }[];
+  recordCount?: number;
+  truncatedFrom?: number;
+  // The server embeds the signatures captured on this record.
+  signaturesOf?: { subject: SignatureSubject; subjectId: string };
+}
+
+/**
+ * Every page of a paginated list, for an export. Sequential, 100 at a time,
+ * and capped (the PDF takes at most 2000 rows), so a big list neither floods
+ * the API nor builds a document nobody can print.
+ */
+export async function fetchAllPages<T>(
+  fetchPage: (page: number, pageSize: number) => Promise<Paginated<T>>,
+  opts: { pageSize?: number; max?: number; onProgress?: (loaded: number, total: number) => void } = {},
+): Promise<{ items: T[]; total: number; truncated: boolean }> {
+  const pageSize = opts.pageSize ?? 100;
+  const max = opts.max ?? 2000;
+  const items: T[] = [];
+  let total = 0;
+  for (let page = 1; ; page += 1) {
+    const res = await fetchPage(page, pageSize);
+    total = res.total;
+    items.push(...res.items);
+    opts.onProgress?.(Math.min(items.length, max), total);
+    if (items.length >= max || page >= res.totalPages || !res.items.length) break;
+  }
+  return { items: items.slice(0, max), total, truncated: total > max };
+}
+
+/** A customer-facing document rendered by the server from its own data. */
+export async function downloadDocumentPdf(kind: 'invoice' | 'quote', id: string, locale: 'ar' | 'en') {
+  const path = kind === 'invoice' ? `/invoices/${id}/pdf` : `/quotes/${id}/pdf`;
+  const response = await apiFetch(`${path}?locale=${locale}`);
+  if (!response.ok) throw new ApiError(await parseError(response), response.status);
+  return response.blob();
 }
 
 export async function createOfficialReportPdf(payload: OfficialReportPdfPayload) {
@@ -1341,6 +1671,58 @@ export const updateUser = (
   input: { role?: string; isActive?: boolean; fullName?: string; branchId?: string },
 ) => patchJson<UserRow>(`/auth/users/${id}`, input);
 
+// --- permissions (نظام الصلاحيات) ---------------------------------------------
+
+export interface PermissionCatalogueEntry {
+  key: string;
+  module: string;
+  action: string;
+  /** Pinned to senior management; never grantable. */
+  adminOnly: boolean;
+  defaultRoles: string[];
+}
+export const getPermissionCatalogue = () =>
+  getJson<PermissionCatalogueEntry[]>('/permissions/catalogue');
+
+export interface RolePermissionsRow {
+  role: string;
+  /** Senior management: holds everything, not editable. */
+  locked: boolean;
+  permissions: string[];
+  defaults: string[];
+}
+export const getRolePermissions = () =>
+  getJson<RolePermissionsRow[]>('/permissions/roles');
+export const updateRolePermissions = (role: string, permissions: string[]) =>
+  putJson<RolePermissionsRow>(`/permissions/roles/${role}`, { permissions });
+export const resetRolePermissions = (role: string) =>
+  postJson<RolePermissionsRow>(`/permissions/roles/${role}/reset`, {});
+
+export type PermissionEffect = 'ALLOW' | 'DENY';
+export interface PermissionOverride {
+  permission: string;
+  effect: PermissionEffect;
+  reason?: string | null;
+  expiresAt?: string | null;
+}
+export interface UserPermissions {
+  userId: string;
+  fullName: string;
+  role: string;
+  locked: boolean;
+  rolePermissions: string[];
+  overrides: (PermissionOverride & {
+    expired: boolean;
+    grantedBy: { id: string; fullName: string } | null;
+    updatedAt: string;
+  })[];
+  effective: string[];
+}
+export const getUserPermissions = (userId: string) =>
+  getJson<UserPermissions>(`/permissions/users/${userId}`);
+export const updateUserOverrides = (userId: string, overrides: PermissionOverride[]) =>
+  putJson<UserPermissions>(`/permissions/users/${userId}/overrides`, { overrides });
+
 // The account changed is always the caller's own — the server takes the id
 // from the token, never from the body.
 export const changePassword = (input: {
@@ -1357,12 +1739,23 @@ export interface ExpenseRow {
   incurredOn: string;
   description: string;
   reference: string | null;
+  status: string;
+  payee: string | null;
+  receiptUrl: string | null;
+  rejectedReason: string | null;
+  paidAt: string | null;
   asset: { id: string; code: string; name: string } | null;
   project: { id: string; reference: string; name: string } | null;
+  branch: BranchSummary | null;
   recordedBy: { id: string; fullName: string };
+  approvedBy: { id: string; fullName: string } | null;
+  paidFrom: { id: string; code: string; name: string } | null;
+  campaign?: { id: string; reference: string; name: string } | null;
 }
-export const getExpenses = (page = 1) =>
-  getJson<Paginated<ExpenseRow>>(`/expenses?page=${page}&pageSize=25`);
+export const getExpenses = (page = 1, filters: { status?: string; mine?: boolean } = {}, pageSize = 25) =>
+  getJson<Paginated<ExpenseRow>>(
+    `/expenses?page=${page}&pageSize=${pageSize}${filters.status ? `&status=${filters.status}` : ''}${filters.mine ? '&mine=true' : ''}`,
+  );
 
 export const createExpense = (input: {
   category: string;
@@ -1371,8 +1764,20 @@ export const createExpense = (input: {
   description: string;
   assetId?: string;
   projectId?: string;
+  branchId?: string;
   reference?: string;
+  payee?: string;
+  receiptKey?: string;
+  paidFromId?: string;
+  /** Campaign spend; MARKETING expenses only. */
+  campaignId?: string;
 }) => postJson<ExpenseRow>('/expenses', input);
+export const approveExpense = (id: string) =>
+  postJson<ExpenseRow>(`/expenses/${id}/approve`, {});
+export const rejectExpense = (id: string, reason: string) =>
+  postJson<ExpenseRow>(`/expenses/${id}/reject`, { reason });
+export const payExpense = (id: string, input: { treasuryAccountId: string; paidAt?: string }) =>
+  postJson<ExpenseRow>(`/expenses/${id}/pay`, input);
 
 export interface RevenueAndExpenses {
   from: string;
@@ -1421,6 +1826,8 @@ export interface InspectionReport {
     locationNote: string | null;
     evidence: string | null;
   }[];
+  id: string;
+  signatures: SignatureView[];
 }
 export const getInspectionReport = (id: string) =>
   getJson<InspectionReport>(`/reports/inspection/${id}`);
@@ -1438,6 +1845,8 @@ export interface ServiceReport {
   postServiceAdvice: string | null;
   photoCount: number;
   signed: boolean;
+  id: string;
+  signatures: SignatureView[];
   observations: {
     pestEn: string;
     pestAr: string;
@@ -1465,6 +1874,27 @@ export interface ServiceReport {
     result: string;
     note: string | null;
   }[];
+  devices?: {
+    activeAtSite: number;
+    checked: number;
+    withActivity: number;
+    missing: number;
+    damaged: number;
+    inaccessible: number;
+    baitReplaced: number;
+    exceptions: {
+      code: string;
+      type: string;
+      area: string | null;
+      condition: string;
+      activity: string | null;
+      pestEn: string | null;
+      pestAr: string | null;
+      catchCount: number | null;
+      baitConsumedPct: number | null;
+      notes: string | null;
+    }[];
+  };
 }
 export const getServiceReport = (workOrderId: string) =>
   getJson<ServiceReport>(`/reports/service/${workOrderId}`);
@@ -1683,22 +2113,33 @@ export interface ChecklistTemplateRow {
   code: string;
   nameEn: string;
   nameAr: string;
+  purpose: 'SERVICE' | 'QA_AUDIT';
+  passMark: number;
   items: {
     id: string;
     order: number;
     promptEn: string;
     promptAr: string;
     isCritical: boolean;
+    weight: number;
   }[];
 }
 export const getChecklistTemplates = () =>
   getJson<ChecklistTemplateRow[]>('/quality/checklist-templates');
+/** The supervisor's job-review checklists. */
+export const getServiceChecklists = () =>
+  getJson<ChecklistTemplateRow[]>('/quality/checklist-templates?purpose=SERVICE');
+/** The checklists QA audits are scored on. */
+export const getAuditChecklists = () =>
+  getJson<ChecklistTemplateRow[]>('/quality/checklist-templates?purpose=QA_AUDIT');
 
 export const createChecklistTemplate = (input: {
   code: string;
   nameEn: string;
   nameAr: string;
-  items: { order: number; promptEn: string; promptAr: string; isCritical?: boolean }[];
+  purpose?: 'SERVICE' | 'QA_AUDIT';
+  passMark?: number;
+  items: { order: number; promptEn: string; promptAr: string; isCritical?: boolean; weight?: number }[];
 }) => postJson<ChecklistTemplateRow>('/quality/checklist-templates', input);
 
 // Answers every item at once: the server refuses a partial checklist, since
@@ -1716,6 +2157,15 @@ export const submitChecklist = (
     failedCriticalItems: { id: string; promptEn: string; promptAr: string }[];
   }>(`/quality/work-orders/${workOrderId}/checklist`, input);
 
+export interface WorkOrderChecklistAnswerRow {
+  id: string;
+  result: 'PASS' | 'FAIL' | 'NOT_APPLICABLE';
+  note: string | null;
+  item: { id: string; promptEn: string; promptAr: string; isCritical: boolean };
+}
+export const getWorkOrderChecklist = (workOrderId: string) =>
+  getJson<WorkOrderChecklistAnswerRow[]>(`/quality/work-orders/${workOrderId}/checklist`);
+
 export interface IncidentRow {
   id: string;
   reference: string;
@@ -1731,8 +2181,8 @@ export interface IncidentRow {
   involves: { id: string; fullName: string } | null;
   reportedBy: { id: string; fullName: string };
 }
-export const getIncidents = (page = 1) =>
-  getJson<Paginated<IncidentRow>>(`/quality/incidents?page=${page}&pageSize=25`);
+export const getIncidents = (page = 1, pageSize = 25) =>
+  getJson<Paginated<IncidentRow>>(`/quality/incidents?page=${page}&pageSize=${pageSize}`);
 
 export const createIncident = (input: {
   kind: string;
@@ -1787,4 +2237,1932 @@ export async function postInspectionRequestEcho(
   });
   if (!res.ok) throw new ApiError(await parseError(res), res.status);
   return res.json();
+}
+
+// --- finance (§16, §17) ------------------------------------------------------
+// Money is a string throughout, exactly as the ledger returns it.
+
+export interface LedgerAccountRow {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  type: 'ASSET' | 'LIABILITY' | 'EQUITY' | 'INCOME' | 'EXPENSE';
+  parentId: string | null;
+  isPostable: boolean;
+  systemKey: string | null;
+  isActive: boolean;
+  depth: number;
+  balance: string;
+  treasury: { id: string; code: string } | null;
+  _count: { lines: number };
+}
+export const getLedgerAccounts = (asOf?: string) =>
+  getJson<LedgerAccountRow[]>(`/finance/accounts${asOf ? `?asOf=${asOf}` : ''}`);
+export const createLedgerAccount = (input: {
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  type: string;
+  parentId?: string;
+  isPostable?: boolean;
+}) => postJson<LedgerAccountRow>('/finance/accounts', input);
+export const updateLedgerAccount = (
+  id: string,
+  input: Partial<{
+    code: string;
+    nameAr: string;
+    nameEn: string;
+    type: string;
+    parentId: string;
+    isPostable: boolean;
+    isActive: boolean;
+  }>,
+) => patchJson<LedgerAccountRow>(`/finance/accounts/${id}`, input);
+
+export interface LedgerLine {
+  id: string;
+  debit: string;
+  credit: string;
+  description: string | null;
+  balance: string;
+  entry: { id: string; reference: string; date: string; memo: string; sourceType: string };
+  customer: { id: string; name: string } | null;
+  supplier: { id: string; name: string } | null;
+}
+export interface AccountLedger {
+  account: LedgerAccountRow;
+  from: string;
+  to: string;
+  opening: string;
+  closing: string;
+  lines: LedgerLine[];
+}
+export const getAccountLedger = (id: string, from: string, to: string) =>
+  getJson<AccountLedger>(`/finance/accounts/${id}/ledger?from=${from}&to=${to}`);
+
+export interface TreasuryAccountRow {
+  id: string;
+  code: string;
+  name: string;
+  kind: 'CASH' | 'BANK';
+  bankName: string | null;
+  accountNumber: string | null;
+  iban: string | null;
+  currency: string;
+  isActive: boolean;
+  branchId: string | null;
+  branch: BranchSummary | null;
+  ledgerAccount: { id: string; code: string };
+  balance: string;
+}
+export interface TreasuryOption {
+  id: string;
+  code: string;
+  name: string;
+  kind: 'CASH' | 'BANK';
+}
+export const getTreasuryAccounts = () => getJson<TreasuryAccountRow[]>('/finance/treasury');
+export const getTreasuryOptions = () => getJson<TreasuryOption[]>('/finance/treasury/options');
+export const createTreasuryAccount = (input: {
+  code: string;
+  name: string;
+  kind: string;
+  bankName?: string;
+  accountNumber?: string;
+  iban?: string;
+  branchId?: string;
+  openingBalance?: number;
+  openingDate?: string;
+}) => postJson<TreasuryAccountRow>('/finance/treasury', input);
+export const updateTreasuryAccount = (
+  id: string,
+  input: Partial<{
+    name: string;
+    bankName: string;
+    accountNumber: string;
+    iban: string;
+    branchId: string;
+    isActive: boolean;
+  }>,
+) => patchJson<TreasuryAccountRow>(`/finance/treasury/${id}`, input);
+export const transferBetweenTreasury = (input: {
+  fromId: string;
+  toId: string;
+  amount: number;
+  date: string;
+  memo?: string;
+}) => postJson<JournalEntryRow>('/finance/treasury/transfers', input);
+
+export interface TreasuryStatement {
+  account: TreasuryAccountRow;
+  from: string;
+  to: string;
+  opening: string;
+  inflow: string;
+  outflow: string;
+  closing: string;
+  lines: {
+    id: string;
+    date: string;
+    reference: string;
+    memo: string;
+    sourceType: string;
+    debit: string;
+    credit: string;
+    balance: string;
+  }[];
+}
+export const getTreasuryStatement = (id: string, from: string, to: string) =>
+  getJson<TreasuryStatement>(`/finance/treasury/${id}/statement?from=${from}&to=${to}`);
+
+export interface JournalEntryRow {
+  id: string;
+  reference: string;
+  date: string;
+  memo: string;
+  sourceType: string;
+  sourceId: string | null;
+  status: 'POSTED' | 'REVERSED';
+  total: string;
+  postedBy: { id: string; fullName: string } | null;
+}
+export interface JournalEntryDetail extends Omit<JournalEntryRow, 'total'> {
+  reversalOf: { id: string; reference: string } | null;
+  reversedBy: { id: string; reference: string } | null;
+  lines: {
+    id: string;
+    debit: string;
+    credit: string;
+    description: string | null;
+    account: { id: string; code: string; nameAr: string; nameEn: string };
+    customer: { id: string; name: string } | null;
+    supplier: { id: string; name: string } | null;
+    branch: { id: string; code: string } | null;
+    project: { id: string; reference: string } | null;
+  }[];
+}
+export const getJournals = (
+  page = 1,
+  filters: { sourceType?: string; q?: string; from?: string; to?: string } = {},
+  pageSize = 25,
+) =>
+  getJson<Paginated<JournalEntryRow>>(
+    `/finance/journals?page=${page}&pageSize=${pageSize}${filters.sourceType ? `&sourceType=${filters.sourceType}` : ''}${filters.q ? `&q=${encodeURIComponent(filters.q)}` : ''}${filters.from ? `&from=${filters.from}` : ''}${filters.to ? `&to=${filters.to}` : ''}`,
+  );
+export const getJournal = (id: string) => getJson<JournalEntryDetail>(`/finance/journals/${id}`);
+export const createManualJournal = (input: {
+  date: string;
+  memo: string;
+  lines: { accountId: string; debit?: number; credit?: number; description?: string }[];
+}) => postJson<JournalEntryRow>('/finance/journals', input);
+export const reverseJournal = (id: string, input: { reason: string; date?: string }) =>
+  postJson<JournalEntryRow>(`/finance/journals/${id}/reverse`, input);
+
+export interface FinanceSettings {
+  currency: string;
+  booksClosedThrough: string | null;
+  expenseApprovalLimit: string | null;
+}
+export const getFinanceSettings = () => getJson<FinanceSettings>('/finance/settings');
+export const updateFinanceSettings = (input: {
+  booksClosedThrough?: string | null;
+  expenseApprovalLimit?: number | null;
+}) => patchJson<FinanceSettings>('/finance/settings', input);
+export const runFinanceBackfill = () =>
+  postJson<{ invoices: number; payments: number; expenses: number; skippedClosed: number }>(
+    '/finance/backfill',
+    {},
+  );
+
+export interface FinanceOverview {
+  cashPosition: string;
+  treasury: { id: string; code: string; name: string; opening: string; closing: string }[];
+  receivables: string;
+  receivablesOverdue: string;
+  payables: string;
+  payablesDueIn7Days: string;
+  expensesAwaitingApproval: { count: number; amount: string };
+  netProfitMonthToDate: string;
+}
+export const getFinanceOverview = () => getJson<FinanceOverview>('/finance/overview');
+
+export interface AgingRow {
+  id: string;
+  name: string;
+  notDue: string;
+  d1_30: string;
+  d31_60: string;
+  d61_90: string;
+  d90plus: string;
+  total: string;
+}
+export interface AgingReport {
+  asOf: string;
+  rows: AgingRow[];
+  totals: Omit<AgingRow, 'id' | 'name'>;
+}
+export const getReceivablesAging = (asOf: string) =>
+  getJson<AgingReport>(`/finance/receivables/aging?asOf=${asOf}`);
+export const getPayablesAging = (asOf: string) =>
+  getJson<AgingReport>(`/finance/payables/aging?asOf=${asOf}`);
+
+export interface CustomerStatement {
+  customer: { id: string; code: string; name: string; taxNumber: string | null };
+  from: string;
+  to: string;
+  opening: string;
+  debits: string;
+  credits: string;
+  closing: string;
+  lines: {
+    id: string;
+    date: string;
+    kind: 'INVOICE' | 'PAYMENT';
+    reference: string;
+    description: string;
+    debit: string;
+    credit: string;
+    balance: string;
+  }[];
+}
+export const getCustomerStatement = (customerId: string, from: string, to: string) =>
+  getJson<CustomerStatement>(
+    `/finance/receivables/customers/${customerId}/statement?from=${from}&to=${to}`,
+  );
+
+export interface SupplierBillRow {
+  id: string;
+  reference: string;
+  supplierId: string;
+  supplierInvoiceNo: string;
+  status: string;
+  billDate: string;
+  dueDate: string;
+  subtotal: string;
+  taxRate: string;
+  taxTotal: string;
+  total: string;
+  amountPaid: string;
+  voidReason: string | null;
+  supplier: { id: string; code: string; name: string };
+  purchaseOrder: { id: string; reference: string } | null;
+}
+export interface SupplierBillDetail extends SupplierBillRow {
+  notes: string | null;
+  attachmentUrl: string | null;
+  lines: {
+    id: string;
+    description: string;
+    quantity: string;
+    unitCost: string;
+    lineTotal: string;
+    ledgerAccount: { id: string; code: string; nameAr: string; nameEn: string };
+    purchaseOrderLine: { id: string; unitCost: string; product: ProductRow } | null;
+  }[];
+  allocations: {
+    id: string;
+    amount: string;
+    payment: { id: string; reference: string; paidAt: string; method: string; voidedAt: string | null };
+  }[];
+}
+export interface BillableOrder {
+  id: string;
+  reference: string;
+  supplier: { id: string; name: string; paymentTermsDays: number | null };
+  branchId: string | null;
+  taxRate: string;
+  lines: {
+    id: string;
+    product: ProductRow;
+    description: string | null;
+    quantity: string;
+    receivedQuantity: string;
+    billedQuantity: string;
+    unitCost: string;
+    billable: string;
+  }[];
+}
+export const getSupplierBills = (page = 1, filters: { status?: string; q?: string } = {}, pageSize = 25) =>
+  getJson<Paginated<SupplierBillRow>>(
+    `/finance/payables/bills?page=${page}&pageSize=${pageSize}${filters.status ? `&status=${filters.status}` : ''}${filters.q ? `&q=${encodeURIComponent(filters.q)}` : ''}`,
+  );
+export const getSupplierBill = (id: string) =>
+  getJson<SupplierBillDetail>(`/finance/payables/bills/${id}`);
+export const getBillableOrder = (purchaseOrderId: string) =>
+  getJson<BillableOrder>(`/finance/payables/billable?purchaseOrderId=${purchaseOrderId}`);
+export const createSupplierBill = (input: {
+  supplierId: string;
+  supplierInvoiceNo: string;
+  billDate: string;
+  dueDate?: string;
+  purchaseOrderId?: string;
+  taxRate?: number;
+  notes?: string;
+  attachmentKey?: string;
+  lines: {
+    description: string;
+    purchaseOrderLineId?: string;
+    ledgerAccountId?: string;
+    quantity: number;
+    unitCost: number;
+  }[];
+}) => postJson<SupplierBillRow>('/finance/payables/bills', input);
+export const postSupplierBill = (id: string) =>
+  postJson<{ bill: SupplierBillRow; warnings: string[] }>(`/finance/payables/bills/${id}/post`, {});
+export const voidSupplierBill = (id: string, reason: string) =>
+  postJson<SupplierBillRow>(`/finance/payables/bills/${id}/void`, { reason });
+
+export interface OpenBill {
+  id: string;
+  reference: string;
+  supplierInvoiceNo: string;
+  billDate: string;
+  dueDate: string;
+  total: string;
+  amountPaid: string;
+  outstanding: string;
+}
+export const getOpenBills = (supplierId: string) =>
+  getJson<OpenBill[]>(`/finance/payables/open-bills?supplierId=${supplierId}`);
+
+export interface SupplierPaymentRow {
+  id: string;
+  reference: string;
+  amount: string;
+  method: string;
+  paidAt: string;
+  externalReference: string | null;
+  voidedAt: string | null;
+  supplier: { id: string; code: string; name: string };
+  treasuryAccount: { id: string; code: string; name: string };
+  allocations: {
+    id: string;
+    amount: string;
+    bill: { id: string; reference: string; supplierInvoiceNo: string };
+  }[];
+}
+export const getSupplierPayments = (page = 1, q = '', pageSize = 25) =>
+  getJson<Paginated<SupplierPaymentRow>>(
+    `/finance/payables/payments?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+  );
+export const createSupplierPayment = (input: {
+  supplierId: string;
+  treasuryAccountId: string;
+  amount: number;
+  method: string;
+  paidAt: string;
+  externalReference?: string;
+  allocations: { billId: string; amount: number }[];
+}) => postJson<SupplierPaymentRow>('/finance/payables/payments', input);
+export const voidSupplierPayment = (id: string, reason: string) =>
+  postJson<SupplierPaymentRow>(`/finance/payables/payments/${id}/void`, { reason });
+
+export interface StatementRow {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  depth: number;
+  isPostable: boolean;
+  amount: string;
+}
+export interface StatementSection {
+  rows: StatementRow[];
+  total: string;
+}
+export interface ProfitAndLoss {
+  from: string;
+  to: string;
+  income: StatementSection;
+  expenses: StatementSection;
+  netProfit: string;
+}
+export interface BalanceSheet {
+  asOf: string;
+  assets: StatementSection;
+  liabilities: StatementSection;
+  equity: StatementSection;
+  currentEarnings: string;
+  liabilitiesAndEquity: string;
+  balanced: boolean;
+}
+export interface TrialBalance {
+  from: string;
+  to: string;
+  rows: {
+    id: string;
+    code: string;
+    nameAr: string;
+    nameEn: string;
+    type: string;
+    debit: string;
+    credit: string;
+    closingDebit: string;
+    closingCredit: string;
+  }[];
+  totals: { debit: string; credit: string; closingDebit: string; closingCredit: string };
+  balanced: boolean;
+}
+export interface CashFlowSummary {
+  from: string;
+  to: string;
+  collections: string;
+  supplierPayments: string;
+  expensePayments: string;
+  operating: string;
+  other: string;
+  transfers: string;
+  netChange: string;
+  opening: string;
+  closing: string;
+  accounts: { id: string; code: string; name: string; opening: string; closing: string }[];
+}
+export const getProfitAndLoss = (from: string, to: string) =>
+  getJson<ProfitAndLoss>(`/finance/statements/profit-and-loss?from=${from}&to=${to}`);
+export const getBalanceSheet = (asOf: string) =>
+  getJson<BalanceSheet>(`/finance/statements/balance-sheet?asOf=${asOf}`);
+export const getTrialBalance = (from: string, to: string) =>
+  getJson<TrialBalance>(`/finance/statements/trial-balance?from=${from}&to=${to}`);
+export const getCashFlow = (from: string, to: string) =>
+  getJson<CashFlowSummary>(`/finance/statements/cash-flow?from=${from}&to=${to}`);
+
+// --- HR: employees, leave, payroll ---------------------------------------------
+
+async function deleteJson<T>(path: string): Promise<T> {
+  const res = await apiFetch(path, { method: 'DELETE' });
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.json();
+}
+
+/** A server-built PDF (payslip, register), fetched with the session. */
+export async function downloadPdf(path: string): Promise<Blob> {
+  const res = await apiFetch(path);
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.blob();
+}
+
+export interface DepartmentRow {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  isActive: boolean;
+  managerId: string | null;
+  manager: { id: string; fullName: string } | null;
+  _count: { employees: number };
+}
+export const getDepartments = () => getJson<DepartmentRow[]>('/hr/departments');
+export const createDepartment = (input: { code: string; nameAr: string; nameEn: string; managerId?: string }) =>
+  postJson<DepartmentRow>('/hr/departments', input);
+export const updateDepartment = (
+  id: string,
+  input: Partial<{ code: string; nameAr: string; nameEn: string; managerId: string; isActive: boolean }>,
+) => patchJson<DepartmentRow>(`/hr/departments/${id}`, input);
+
+export interface EmployeeProfile {
+  id: string;
+  userId: string;
+  employeeNo: string;
+  nationalId: string | null;
+  birthDate: string | null;
+  gender: 'MALE' | 'FEMALE' | null;
+  phone: string | null;
+  address: string | null;
+  emergencyContactName: string | null;
+  emergencyContactPhone: string | null;
+  jobTitle: string;
+  departmentId: string | null;
+  managerId: string | null;
+  employmentType: string;
+  status: string;
+  hireDate: string;
+  probationEndsOn: string | null;
+  terminationDate: string | null;
+  terminationReason: string | null;
+  notes: string | null;
+  // Present only for callers who hold payroll.manage (or on one's own file).
+  basicSalary?: string;
+  paymentMethod?: string;
+  bankName?: string | null;
+  bankAccount?: string | null;
+  socialInsuranceNo?: string | null;
+  hourlyRate?: string | null;
+}
+export interface EmployeeRow extends EmployeeProfile {
+  user: {
+    id: string;
+    fullName: string;
+    email: string;
+    isActive: boolean;
+    role: { name: string };
+    branch: BranchSummary | null;
+  };
+  department: { id: string; code: string; nameAr: string; nameEn: string } | null;
+  manager: { id: string; fullName: string } | null;
+}
+export interface EmployeeFilters {
+  q?: string;
+  departmentId?: string;
+  status?: string;
+}
+export const getEmployees = (page = 1, filters: EmployeeFilters = {}, pageSize = 25) => {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (filters.q) params.set('q', filters.q);
+  if (filters.departmentId) params.set('departmentId', filters.departmentId);
+  if (filters.status) params.set('status', filters.status);
+  return getJson<Paginated<EmployeeRow>>(`/hr/employees?${params}`);
+};
+export interface UnprofiledUser {
+  id: string;
+  fullName: string;
+  email: string;
+  isActive: boolean;
+  role: { name: string };
+}
+export const getUnprofiledUsers = () => getJson<UnprofiledUser[]>('/hr/employees/unprofiled');
+
+export interface LeaveTypeRow {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  annualDays: string;
+  maxCarryOverDays: string;
+  isPaid: boolean;
+  deductsBalance: boolean;
+  requiresDocument: boolean;
+  attendanceStatus: 'LEAVE' | 'SICK';
+  isActive: boolean;
+}
+export interface LeaveBalanceRow {
+  id: string;
+  userId: string;
+  leaveTypeId: string;
+  year: number;
+  entitledDays: string;
+  carriedOverDays: string;
+  adjustmentDays: string;
+  usedDays: string;
+  adjustmentNote: string | null;
+  remaining: string;
+  pending: string;
+  leaveType: LeaveTypeRow;
+  user: { id: string; fullName: string };
+}
+export interface LeaveRequestRow {
+  id: string;
+  reference: string;
+  userId: string;
+  status: string;
+  startDate: string;
+  endDate: string;
+  halfDay: boolean;
+  days: string;
+  reason: string | null;
+  decisionNote: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+  leaveType: { id: string; code: string; nameAr: string; nameEn: string };
+  user?: { id: string; fullName: string };
+  requestedBy?: { id: string; fullName: string };
+  decidedBy: { id: string; fullName: string } | null;
+}
+export interface PayComponentRow {
+  id: string;
+  userId: string;
+  kind: 'ALLOWANCE' | 'DEDUCTION';
+  label: string;
+  amount: string;
+  startsOn: string | null;
+  endsOn: string | null;
+  isActive: boolean;
+}
+export interface PayslipLineRow {
+  id: string;
+  kind: 'EARNING' | 'DEDUCTION';
+  source: 'BASIC' | 'COMPONENT' | 'UNPAID_LEAVE' | 'ABSENCE' | 'MANUAL';
+  label: string;
+  amount: string;
+  order: number;
+}
+export interface PayslipRow {
+  id: string;
+  runId: string;
+  userId: string;
+  employeeNo: string;
+  fullName: string;
+  jobTitle: string;
+  departmentName: string | null;
+  basicSalary: string;
+  paidDays: number;
+  unpaidDays: string;
+  grossPay: string;
+  totalDeductions: string;
+  netPay: string;
+  paymentMethod: string;
+  lines: PayslipLineRow[];
+  run?: { id: string; reference: string; year: number; month: number; status: string };
+}
+export interface CredentialSummary {
+  id: string;
+  kind: string;
+  name: string;
+  issuer: string | null;
+  issuedOn: string;
+  expiresOn: string | null;
+  expired: boolean;
+  expiringSoon: boolean;
+}
+export interface EmployeeFile {
+  profile: EmployeeRow;
+  credentials: CredentialSummary[];
+  balances: LeaveBalanceRow[];
+  requests: LeaveRequestRow[];
+  payComponents: PayComponentRow[] | null;
+  payslips: PayslipRow[] | null;
+}
+export const getEmployeeFile = (userId: string) => getJson<EmployeeFile>(`/hr/employees/${userId}`);
+
+export interface ProfileInput {
+  jobTitle?: string;
+  hireDate?: string;
+  departmentId?: string;
+  managerId?: string;
+  employmentType?: string;
+  status?: string;
+  nationalId?: string;
+  birthDate?: string;
+  gender?: string;
+  phone?: string;
+  address?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  probationEndsOn?: string;
+  employeeNo?: string;
+  notes?: string;
+}
+export const createEmployeeProfile = (input: ProfileInput & { userId: string; jobTitle: string; hireDate: string }) =>
+  postJson<EmployeeProfile>('/hr/employees', input);
+export const updateEmployeeProfile = (userId: string, input: ProfileInput) =>
+  patchJson<EmployeeProfile>(`/hr/employees/${userId}`, input);
+export const updateCompensation = (
+  userId: string,
+  input: {
+    basicSalary: number;
+    paymentMethod?: string;
+    bankName?: string;
+    bankAccount?: string;
+    socialInsuranceNo?: string;
+    hourlyRate?: number;
+  },
+) => patchJson<EmployeeProfile & { suggestedHourlyRate: string }>(`/hr/employees/${userId}/compensation`, input);
+export const terminateEmployee = (
+  userId: string,
+  input: { terminationDate: string; reason: string; deactivateAccount?: boolean },
+) => postJson<EmployeeProfile>(`/hr/employees/${userId}/terminate`, input);
+export const addPayComponent = (
+  userId: string,
+  input: { kind: string; label: string; amount: number; startsOn?: string; endsOn?: string },
+) => postJson<PayComponentRow>(`/hr/employees/${userId}/pay-components`, input);
+export const updatePayComponent = (id: string, input: Partial<{ label: string; amount: number; isActive: boolean }>) =>
+  patchJson<PayComponentRow>(`/hr/pay-components/${id}`, input);
+export const removePayComponent = (id: string) =>
+  deleteJson<{ success: boolean; deactivated: boolean }>(`/hr/pay-components/${id}`);
+
+export interface HolidayRow {
+  id: string;
+  date: string;
+  nameAr: string;
+  nameEn: string;
+}
+export interface HrSettings {
+  restDays: number[];
+  dockAbsence: boolean;
+}
+export const getLeaveTypes = (all = false) => getJson<LeaveTypeRow[]>(`/hr/leave-types${all ? '?all=true' : ''}`);
+export const createLeaveType = (input: Omit<LeaveTypeRow, 'id' | 'isActive' | 'annualDays' | 'maxCarryOverDays'> & { annualDays: number; maxCarryOverDays?: number }) =>
+  postJson<LeaveTypeRow>('/hr/leave-types', input);
+export const updateLeaveType = (
+  id: string,
+  input: Partial<Omit<LeaveTypeRow, 'id' | 'code' | 'annualDays' | 'maxCarryOverDays'> & { annualDays: number; maxCarryOverDays: number }>,
+) => patchJson<LeaveTypeRow>(`/hr/leave-types/${id}`, input);
+export const getHolidays = (year: number) => getJson<HolidayRow[]>(`/hr/holidays?year=${year}`);
+export const createHoliday = (input: { date: string; nameAr: string; nameEn: string }) =>
+  postJson<HolidayRow>('/hr/holidays', input);
+export const deleteHoliday = (id: string) => deleteJson<{ success: boolean }>(`/hr/holidays/${id}`);
+export const getHrSettings = () => getJson<HrSettings>('/hr/settings');
+export const updateHrSettings = (input: { weeklyRestDays?: number[]; deductUnexcusedAbsence?: boolean }) =>
+  patchJson<HrSettings>('/hr/settings', input);
+
+export const getLeaveBalances = (year: number, userId?: string) =>
+  getJson<LeaveBalanceRow[]>(`/hr/leave-balances?year=${year}${userId ? `&userId=${userId}` : ''}`);
+export const generateLeaveBalances = (year: number) =>
+  postJson<{ year: number; created: number }>('/hr/leave-balances/generate', { year });
+export const adjustLeaveBalance = (id: string, input: { adjustmentDays: number; adjustmentNote: string }) =>
+  patchJson<LeaveBalanceRow>(`/hr/leave-balances/${id}`, input);
+export const getLeaveRequests = (page = 1, filters: { status?: string; q?: string } = {}, pageSize = 25) => {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (filters.status) params.set('status', filters.status);
+  if (filters.q) params.set('q', filters.q);
+  return getJson<Paginated<LeaveRequestRow>>(`/hr/leave-requests?${params}`);
+};
+export const getLeaveInbox = () => getJson<LeaveRequestRow[]>('/hr/leave-requests/inbox');
+export interface LeaveRequestInput {
+  leaveTypeId: string;
+  startDate: string;
+  endDate: string;
+  halfDay?: boolean;
+  reason?: string;
+}
+export const fileLeaveRequest = (input: LeaveRequestInput & { userId: string }) =>
+  postJson<LeaveRequestRow>('/hr/leave-requests', input);
+export const approveLeave = (id: string, note?: string) =>
+  postJson<LeaveRequestRow & { skippedDays: string[] }>(`/hr/leave-requests/${id}/approve`, { note });
+export const rejectLeave = (id: string, note: string) =>
+  postJson<LeaveRequestRow>(`/hr/leave-requests/${id}/reject`, { note });
+export const cancelLeave = (id: string, note?: string) =>
+  postJson<LeaveRequestRow>(`/hr/leave-requests/${id}/cancel`, { note });
+
+export interface MyHr {
+  profile:
+    | (EmployeeProfile & {
+        department: { id: string; code: string; nameAr: string; nameEn: string } | null;
+        manager: { id: string; fullName: string } | null;
+      })
+    | null;
+  balances: LeaveBalanceRow[];
+  requests: LeaveRequestRow[];
+}
+export const getMyHr = () => getJson<MyHr>('/hr/me');
+export const requestMyLeave = (input: LeaveRequestInput) => postJson<LeaveRequestRow>('/hr/me/leave-requests', input);
+export const cancelMyLeave = (id: string) => postJson<LeaveRequestRow>(`/hr/me/leave-requests/${id}/cancel`, {});
+export const getMyPayslips = () => getJson<PayslipRow[]>('/hr/me/payslips');
+
+export interface PayrollRunRow {
+  id: string;
+  reference: string;
+  year: number;
+  month: number;
+  status: string;
+  totalGross: string;
+  totalDeductions: string;
+  totalNet: string;
+  headcount: number;
+  notes: string | null;
+  approvedAt: string | null;
+  paidAt: string | null;
+  createdBy: { id: string; fullName: string };
+  approvedBy: { id: string; fullName: string } | null;
+}
+export interface PayrollWarning {
+  code: 'NO_SALARY' | 'NEGATIVE_NET' | 'SUSPENDED';
+  employeeNo: string;
+  fullName: string;
+}
+export interface PayrollRunDetail extends PayrollRunRow {
+  payslips: PayslipRow[];
+  warnings: PayrollWarning[];
+  expense: { id: string; amount: string; paidAt: string | null } | null;
+}
+export const getPayrollRuns = () => getJson<PayrollRunRow[]>('/hr/payroll-runs');
+export const getPayrollRun = (id: string) => getJson<PayrollRunDetail>(`/hr/payroll-runs/${id}`);
+export const createPayrollRun = (input: { year: number; month: number; notes?: string }) =>
+  postJson<PayrollRunDetail>('/hr/payroll-runs', input);
+export const recalculatePayrollRun = (id: string) => postJson<PayrollRunDetail>(`/hr/payroll-runs/${id}/recalculate`, {});
+export const addPayslipLine = (runId: string, payslipId: string, input: { kind: string; label: string; amount: number }) =>
+  postJson<PayrollRunDetail>(`/hr/payroll-runs/${runId}/payslips/${payslipId}/lines`, input);
+export const removePayslipLine = (runId: string, payslipId: string, lineId: string) =>
+  deleteJson<PayrollRunDetail>(`/hr/payroll-runs/${runId}/payslips/${payslipId}/lines/${lineId}`);
+export const approvePayrollRun = (id: string) => postJson<PayrollRunDetail>(`/hr/payroll-runs/${id}/approve`, {});
+export const reopenPayrollRun = (id: string) => postJson<PayrollRunDetail>(`/hr/payroll-runs/${id}/reopen`, {});
+export const markPayrollRunPaid = (id: string, input: { treasuryAccountId: string; paidOn?: string }) =>
+  postJson<PayrollRunDetail>(`/hr/payroll-runs/${id}/mark-paid`, input);
+export const deletePayrollRun = (id: string) => deleteJson<{ success: boolean }>(`/hr/payroll-runs/${id}`);
+
+// --- signatures (§9) ---------------------------------------------------------
+
+export type SignatureSubject = 'CONTRACT' | 'INSPECTION' | 'WORK_ORDER';
+export type SignatureParty = 'CUSTOMER' | 'COMPANY' | 'INSPECTOR' | 'TECHNICIAN';
+export type SignatureMethod = 'PEN' | 'TOUCH' | 'MOUSE';
+
+export interface SignatureView {
+  id: string;
+  subject: SignatureSubject;
+  party: SignatureParty;
+  signerName: string;
+  signerTitle: string | null;
+  signerUser: { id: string; fullName: string } | null;
+  capturedBy: { id: string; fullName: string };
+  signedAt: string;
+  method: SignatureMethod | null;
+  // Inline PNG; null when the stored image could not be read.
+  imageDataUrl: string | null;
+  imageSha256: string;
+  // True when what was signed has changed since; null when not tracked.
+  contentChanged: boolean | null;
+  voidedAt: string | null;
+  voidReason: string | null;
+}
+
+export const getSignatures = (subject: SignatureSubject, subjectId: string) =>
+  getJson<SignatureView[]>(`/signatures?subject=${subject}&subjectId=${subjectId}`);
+
+export const createSignature = (input: {
+  subject: SignatureSubject;
+  subjectId: string;
+  party: SignatureParty;
+  imageDataUrl: string;
+  signerName?: string;
+  signerTitle?: string;
+  method?: SignatureMethod;
+  consent: boolean;
+}) => postJson<SignatureView>('/signatures', input);
+
+export const voidSignature = (id: string, reason: string) =>
+  postJson<SignatureView>(`/signatures/${id}/void`, { reason });
+
+export interface ContractDocument {
+  id: string;
+  reference: string;
+  status: string;
+  frequency: string;
+  startDate: string;
+  endDate: string;
+  visitsPerPeriod: number;
+  value: string;
+  scope: string | null;
+  terms: string | null;
+  customer: { id: string; code: string; name: string; taxNumber: string | null };
+  // The customer's primary contact, offered as the default signer.
+  defaultSigner: { name: string; title: string | null } | null;
+  site: { id: string; name: string; city: string; address: string };
+  services: { code: string; nameEn: string; nameAr: string }[];
+  quote: { id: string; reference: string } | null;
+  signatures: SignatureView[];
+}
+export const getContractDocument = (id: string) =>
+  getJson<ContractDocument>(`/reports/contract/${id}`);
+
+// --- stock alerts and notifications (§11) --------------------------------------
+
+export type StockAlertKind =
+  | 'LOW_STOCK'
+  | 'WAREHOUSE_LOW_STOCK'
+  | 'EXPIRING'
+  | 'EXPIRED'
+  | 'NEGATIVE_STOCK'
+  | 'LEDGER_DRIFT';
+export type StockAlertStatus = 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED';
+export const STOCK_ALERT_KINDS: StockAlertKind[] = [
+  'NEGATIVE_STOCK',
+  'EXPIRED',
+  'LEDGER_DRIFT',
+  'LOW_STOCK',
+  'WAREHOUSE_LOW_STOCK',
+  'EXPIRING',
+];
+
+export interface StockAlertRow {
+  id: string;
+  kind: StockAlertKind;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  status: StockAlertStatus;
+  quantity: string | null;
+  threshold: string | null;
+  expiryDate: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  acknowledgedAt: string | null;
+  acknowledgeNote: string | null;
+  resolvedAt: string | null;
+  product: { id: string; code: string; nameEn: string; nameAr: string; unit: string };
+  warehouse: { id: string; code: string; name: string } | null;
+  batch: { id: string; batchNo: string } | null;
+  acknowledgedBy: { id: string; fullName: string } | null;
+}
+
+export interface StockAlertSummary {
+  open: number;
+  acknowledged: number;
+  byKind: Record<StockAlertKind, number>;
+  bySeverity: Record<string, number>;
+}
+
+export interface StockAlertFilters {
+  status?: StockAlertStatus;
+  kind?: StockAlertKind;
+  warehouseId?: string;
+}
+
+export const getStockAlerts = (page = 1, pageSize = 25, filters: StockAlertFilters = {}) => {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (filters.status) params.set('status', filters.status);
+  if (filters.kind) params.set('kind', filters.kind);
+  if (filters.warehouseId) params.set('warehouseId', filters.warehouseId);
+  return getJson<Paginated<StockAlertRow>>(`/stock-alerts?${params.toString()}`);
+};
+export const getStockAlertSummary = () => getJson<StockAlertSummary>('/stock-alerts/summary');
+export const acknowledgeStockAlert = (id: string, note?: string) =>
+  patchJson<StockAlertRow>(`/stock-alerts/${id}/acknowledge`, { note: note || undefined });
+export const refreshStockAlerts = () =>
+  postJson<{ created: number; resolved: number; open: number }>('/stock-alerts/refresh', {});
+
+export interface StockAlertSettings {
+  expiryWarningDays: number;
+  stockDigestHour: number | null;
+  timezone: string;
+}
+export const getStockAlertSettings = () => getJson<StockAlertSettings>('/stock-alerts/settings');
+export const updateStockAlertSettings = (input: {
+  expiryWarningDays?: number;
+  stockDigestHour?: number | null;
+}) => patchJson<StockAlertSettings>('/stock-alerts/settings', input);
+
+export interface ProductLevelRow {
+  warehouse: { id: string; code: string; name: string; kind: string };
+  onHand: string;
+  reorderLevel: string | null;
+  targetLevel: string | null;
+}
+export const getProductLevels = (productId: string) =>
+  getJson<ProductLevelRow[]>(`/inventory/products/${productId}/levels`);
+export const putProductLevels = (
+  productId: string,
+  levels: { warehouseId: string; reorderLevel: number; targetLevel?: number | null }[],
+) => putJson<ProductLevelRow[]>(`/inventory/products/${productId}/levels`, { levels });
+
+export interface NotificationParams {
+  alertKind?: StockAlertKind;
+  severity?: string;
+  productNameEn?: string;
+  productNameAr?: string;
+  unit?: string;
+  warehouse?: string;
+  batch?: string;
+  quantity?: string;
+  threshold?: string;
+  expiryDate?: string;
+}
+
+export interface NotificationRow {
+  id: string;
+  kind: 'STOCK_ALERT';
+  params: NotificationParams | null;
+  href: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export const getNotifications = (page = 1, pageSize = 15, unread = false) =>
+  getJson<Paginated<NotificationRow>>(
+    `/notifications?page=${page}&pageSize=${pageSize}${unread ? '&unread=true' : ''}`,
+  );
+export const getUnreadNotificationCount = () =>
+  getJson<{ count: number }>('/notifications/unread-count');
+export const markNotificationRead = (id: string) =>
+  patchJson<{ updated: number }>(`/notifications/${id}/read`, {});
+export const markAllNotificationsRead = () =>
+  patchJson<{ updated: number }>('/notifications/read-all', {});
+export const getNotificationPreferences = () =>
+  getJson<{ emailDigest: boolean }>('/notifications/preferences');
+export const updateNotificationPreferences = (input: { emailDigest: boolean }) =>
+  patchJson<{ emailDigest: boolean }>('/notifications/preferences', input);
+
+// --- monitoring devices (§12: bait stations, traps, light traps) --------------
+
+export const DEVICE_TYPES = [
+  'RODENT_BAIT_STATION',
+  'RODENT_TRAP',
+  'INSECT_LIGHT_TRAP',
+  'GLUE_BOARD',
+  'PHEROMONE_TRAP',
+  'OTHER',
+] as const;
+export type DeviceType = (typeof DEVICE_TYPES)[number];
+export const DEVICE_PLACEMENTS = ['INTERNAL', 'EXTERNAL', 'PERIMETER'] as const;
+export const DEVICE_CONDITIONS = ['OK', 'DAMAGED', 'MISSING', 'INACCESSIBLE'] as const;
+export type DeviceCondition = (typeof DEVICE_CONDITIONS)[number];
+
+export interface MonitoringDeviceRow {
+  id: string;
+  siteId: string;
+  areaId: string | null;
+  code: string;
+  type: DeviceType;
+  placement: string;
+  locationNote: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  locationAccuracyM: number | null;
+  locatedAt: string | null;
+  isActive: boolean;
+  installedAt: string;
+  retiredAt: string | null;
+  notes: string | null;
+  lastReadingAt: string | null;
+  lastCondition: DeviceCondition | null;
+  lastActivity: string | null;
+  area: { id: string; name: string; kind: string } | null;
+}
+
+export interface DeviceReadingRow {
+  id: string;
+  workOrderId: string;
+  deviceId: string;
+  condition: DeviceCondition;
+  activity: string | null;
+  pestTypeId: string | null;
+  catchCount: number | null;
+  baitConsumedPct: number | null;
+  baitReplaced: boolean;
+  deviceReplaced: boolean;
+  scanned: boolean;
+  notes: string | null;
+  recordedAt: string;
+}
+
+export interface DeviceHistoryRow extends DeviceReadingRow {
+  pestType: { id: string; nameEn: string; nameAr: string } | null;
+  recordedBy: { id: string; fullName: string } | null;
+  workOrder: {
+    id: string;
+    reference: string;
+    visit: { scheduledAt: string; technician: { id: string; fullName: string } | null };
+  };
+}
+
+export interface DeviceInput {
+  code: string;
+  type: string;
+  placement?: string;
+  areaId?: string | null;
+  locationNote?: string;
+  notes?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
+export const getSiteDevices = (siteId: string, active: 'true' | 'false' | 'all' = 'true') =>
+  getJson<MonitoringDeviceRow[]>(`/sites/${siteId}/devices?active=${active}`);
+export const createSiteDevice = (siteId: string, input: DeviceInput) =>
+  postJson<MonitoringDeviceRow>(`/sites/${siteId}/devices`, input);
+export const createSiteDevicesBulk = (
+  siteId: string,
+  input: { type: string; prefix: string; start?: number; count: number; pad?: number; placement?: string; areaId?: string },
+) => postJson<MonitoringDeviceRow[]>(`/sites/${siteId}/devices/bulk`, input);
+export const updateSiteDevice = (
+  siteId: string,
+  deviceId: string,
+  input: Partial<DeviceInput> & { isActive?: boolean },
+) => patchJson<MonitoringDeviceRow>(`/sites/${siteId}/devices/${deviceId}`, input);
+export const setDeviceLocation = (
+  siteId: string,
+  deviceId: string,
+  input: { latitude: number; longitude: number; accuracyM?: number },
+) => putJson<MonitoringDeviceRow>(`/sites/${siteId}/devices/${deviceId}/location`, input);
+export const clearDeviceLocation = (siteId: string, deviceId: string) =>
+  deleteJson<MonitoringDeviceRow>(`/sites/${siteId}/devices/${deviceId}/location`);
+export const removeSiteDevice = (siteId: string, deviceId: string) =>
+  deleteJson<{ success: boolean }>(`/sites/${siteId}/devices/${deviceId}`);
+export const getDeviceReadings = (siteId: string, deviceId: string) =>
+  getJson<DeviceHistoryRow[]>(`/sites/${siteId}/devices/${deviceId}/readings?take=30`);
+
+export async function downloadDeviceLabels(
+  siteId: string,
+  input: { locale: 'ar' | 'en'; deviceIds?: string[] },
+) {
+  const res = await apiFetch(`/sites/${siteId}/devices/labels`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.blob();
+}
+
+export interface WorkOrderDeviceChecks {
+  workOrder: { id: string; reference: string; status: string };
+  site: { id: string; name: string; latitude: number | null; longitude: number | null };
+  progress: { total: number; checked: number };
+  devices: (MonitoringDeviceRow & {
+    reading: (DeviceReadingRow & { pestType: { id: string; nameEn: string; nameAr: string } | null }) | null;
+  })[];
+}
+
+export interface DeviceReadingInput {
+  deviceId: string;
+  condition: DeviceCondition;
+  activity?: string | null;
+  pestTypeId?: string | null;
+  catchCount?: number | null;
+  baitConsumedPct?: number | null;
+  baitReplaced?: boolean;
+  deviceReplaced?: boolean;
+  scanned?: boolean;
+  notes?: string | null;
+}
+
+export const getWorkOrderDeviceChecks = (workOrderId: string) =>
+  getJson<WorkOrderDeviceChecks>(`/work-orders/${workOrderId}/device-readings`);
+export const saveDeviceReadings = (workOrderId: string, readings: DeviceReadingInput[]) =>
+  putJson<{ total: number; checked: number }>(`/work-orders/${workOrderId}/device-readings`, { readings });
+export const removeDeviceReading = (workOrderId: string, deviceId: string) =>
+  deleteJson<{ total: number; checked: number }>(`/work-orders/${workOrderId}/device-readings/${deviceId}`);
+
+export interface DeviceActivityGroup {
+  key: string;
+  devices: number;
+  readings: number;
+  activeReadings: number;
+  activityRate: number;
+}
+
+export interface DeviceActivityReport {
+  site: { id: string; name: string; city: string; customer: { id: string; name: string } };
+  window: { from: string; to: string };
+  totals: {
+    devices: number;
+    checked: number;
+    readings: number;
+    activeReadings: number;
+    activityRate: number;
+    missing: number;
+    damaged: number;
+    inaccessible: number;
+    baitReplaced: number;
+  };
+  byType: DeviceActivityGroup[];
+  byArea: DeviceActivityGroup[];
+  devices: {
+    id: string;
+    code: string;
+    type: string;
+    area: string | null;
+    isActive: boolean;
+    readings: number;
+    activeReadings: number;
+    maxActivity: string | null;
+    lastReadingAt: string | null;
+    lastCondition: string | null;
+    avgBaitConsumedPct: number | null;
+    totalCatch: number;
+  }[];
+  visits: {
+    workOrderId: string;
+    reference: string;
+    date: string;
+    checked: number;
+    active: number;
+    activityRate: number;
+  }[];
+}
+
+export const getDeviceActivityReport = (siteId: string, from?: string, to?: string) =>
+  getJson<DeviceActivityReport>(
+    `/reports/device-activity/${siteId}${from || to ? `?${new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) })}` : ''}`,
+  );
+
+// --- calendar (التقويم المتكامل) ----------------------------------------------
+
+export const CALENDAR_SOURCES = [
+  'VISIT',
+  'INSPECTION',
+  'CONTRACT_RENEWAL',
+  'LEAVE',
+  'CREDENTIAL_EXPIRY',
+  'EVENT',
+] as const;
+export type CalendarSource = (typeof CALENDAR_SOURCES)[number];
+export type CalendarItemType =
+  | 'VISIT'
+  | 'WORK_ORDER'
+  | 'INSPECTION'
+  | 'CONTRACT_RENEWAL'
+  | 'LEAVE'
+  | 'CREDENTIAL_EXPIRY'
+  | 'EVENT'
+  | 'TASK';
+export const CALENDAR_EVENT_KINDS = ['MEETING', 'TRAINING', 'TASK', 'REMINDER', 'HOLIDAY', 'OTHER'] as const;
+
+export interface CalendarItem {
+  id: string;
+  type: CalendarItemType;
+  entityId: string;
+  title: string;
+  reference?: string | null;
+  start: string;
+  end: string;
+  allDay: boolean;
+  status?: string | null;
+  priority?: string | null;
+  technician?: { id: string; fullName: string } | null;
+  team?: { id: string; name: string } | null;
+  site?: { id: string; name: string; city: string } | null;
+  href: string;
+  editable: boolean;
+  meta: {
+    kind?: string;
+    durationMinutes?: number;
+    visit?: VisitRow;
+    description?: string | null;
+    location?: string | null;
+    completedAt?: string | null;
+    createdBy?: { id: string; fullName: string };
+    assigneeId?: string | null;
+    teamId?: string | null;
+    branchId?: string | null;
+    siteId?: string | null;
+    canComplete?: boolean;
+    leaveType?: { code: string; nameAr: string; nameEn: string };
+    days?: string;
+    halfDay?: boolean;
+    attendanceStatus?: string;
+    frequency?: string;
+    daysLeft?: number;
+  };
+}
+
+export interface CalendarFeed {
+  from: string;
+  to: string;
+  sources: CalendarSource[];
+  items: CalendarItem[];
+  truncated: boolean;
+}
+
+export interface CalendarFilters {
+  from: string;
+  to: string;
+  sources?: CalendarSource[];
+  branchId?: string;
+  teamId?: string;
+  technicianId?: string;
+  includeCancelled?: boolean;
+}
+
+export const getCalendar = (f: CalendarFilters) => {
+  const params = new URLSearchParams({ from: f.from, to: f.to });
+  if (f.sources?.length) params.set('sources', f.sources.join(','));
+  if (f.branchId) params.set('branchId', f.branchId);
+  if (f.teamId) params.set('teamId', f.teamId);
+  if (f.technicianId) params.set('technicianId', f.technicianId);
+  if (f.includeCancelled) params.set('includeCancelled', 'true');
+  return getJson<CalendarFeed>(`/calendar?${params}`);
+};
+
+export interface CalendarEventInput {
+  title: string;
+  kind?: string;
+  description?: string | null;
+  location?: string | null;
+  startsAt: string;
+  endsAt: string;
+  allDay?: boolean;
+  assigneeId?: string | null;
+  teamId?: string | null;
+  branchId?: string | null;
+  siteId?: string | null;
+}
+
+export const createCalendarEvent = (input: CalendarEventInput) =>
+  postJson<{ id: string }>('/calendar/events', input);
+export const updateCalendarEvent = (id: string, input: Partial<CalendarEventInput> & { completed?: boolean }) =>
+  patchJson<{ id: string }>(`/calendar/events/${id}`, input);
+export const deleteCalendarEvent = (id: string) =>
+  deleteJson<{ success: boolean }>(`/calendar/events/${id}`);
+
+export const updateInspection = (
+  id: string,
+  input: { scheduledAt?: string; durationMinutes?: number; inspectorId?: string },
+) => patchJson<InspectionRow>(`/inspections/${id}`, input);
+
+export interface ReferenceTeam {
+  id: string;
+  name: string;
+  members: { user: { id: string; fullName: string } }[];
+}
+/** Teams for pickers and filters, readable by any signed-in user (unlike /teams). */
+export const getReferenceTeams = () => getJson<ReferenceTeam[]>('/reference-data/teams');
+
+// --- marketing and leads (نظام التسويق والإعلانات) ----------------------------
+
+const qs = (params: Record<string, string | number | boolean | undefined | null>) => {
+  const parts = Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`);
+  return parts.length ? `?${parts.join('&')}` : '';
+};
+
+type UserRef = { id: string; fullName: string };
+
+export interface CampaignRow {
+  id: string;
+  reference: string;
+  name: string;
+  channel: string;
+  status: string;
+  objective: string | null;
+  targetAudience: string | null;
+  startDate: string;
+  endDate: string | null;
+  budget: string;
+  branchId: string | null;
+  ownerId: string | null;
+  owner: UserRef | null;
+  branch: { id: string; nameAr: string; nameEn: string } | null;
+  spend: string;
+  budgetUsedPct: number | null;
+  leadCount: number;
+  wonCount: number;
+  costPerLead: string | null;
+  _count?: { ads: number };
+}
+
+export interface AdRow {
+  id: string;
+  campaignId: string;
+  name: string;
+  channel: string | null;
+  placement: string | null;
+  url: string | null;
+  trackingCode: string | null;
+  status: string;
+  startDate: string | null;
+  endDate: string | null;
+  impressions: number;
+  clicks: number;
+  ctrPct?: number | null;
+  leads?: number;
+}
+
+export interface CampaignDetail extends CampaignRow {
+  createdBy: UserRef;
+  ads: AdRow[];
+  leads: {
+    id: string;
+    reference: string;
+    contactName: string;
+    companyName: string | null;
+    status: string;
+    createdAt: string;
+    assignedTo: UserRef | null;
+  }[];
+  expenses: {
+    id: string;
+    amount: string;
+    incurredOn: string;
+    description: string;
+    status: string;
+    reference: string | null;
+    payee: string | null;
+    recordedBy: UserRef;
+  }[];
+}
+
+export interface CampaignInput {
+  name: string;
+  channel: string;
+  objective?: string;
+  targetAudience?: string;
+  startDate: string;
+  endDate?: string;
+  budget?: number;
+  branchId?: string;
+  ownerId?: string;
+  status?: string;
+}
+
+export interface AdInput {
+  name: string;
+  channel?: string;
+  placement?: string;
+  url?: string;
+  trackingCode?: string;
+  status?: string;
+  impressions?: number;
+  clicks?: number;
+}
+
+export const getCampaigns = (
+  page = 1,
+  filters: { q?: string; status?: string; channel?: string } = {},
+  pageSize = 25,
+) => getJson<Paginated<CampaignRow>>(`/marketing/campaigns${qs({ page, pageSize, ...filters })}`);
+export const getCampaign = (id: string) => getJson<CampaignDetail>(`/marketing/campaigns/${id}`);
+export const createCampaign = (input: CampaignInput) =>
+  postJson<CampaignRow>('/marketing/campaigns', input);
+export const updateCampaign = (id: string, input: Partial<CampaignInput>) =>
+  patchJson<CampaignRow>(`/marketing/campaigns/${id}`, input);
+export const createAd = (campaignId: string, input: AdInput) =>
+  postJson<AdRow>(`/marketing/campaigns/${campaignId}/ads`, input);
+export const updateAd = (id: string, input: Partial<AdInput>) =>
+  patchJson<AdRow>(`/marketing/ads/${id}`, input);
+export const deleteAd = (id: string) => deleteJson<{ success: boolean }>(`/marketing/ads/${id}`);
+
+export interface LeadRow {
+  id: string;
+  reference: string;
+  contactName: string;
+  companyName: string | null;
+  phone: string;
+  email: string | null;
+  city: string | null;
+  address: string | null;
+  customerType: string | null;
+  facilityType: string | null;
+  interest: string | null;
+  estimatedValue: string | null;
+  source: string;
+  referredBy: string | null;
+  status: string;
+  lostReason: string | null;
+  lostNote: string | null;
+  assignedToId: string | null;
+  customerId: string | null;
+  campaignId: string | null;
+  nextFollowUpAt: string | null;
+  createdAt: string;
+  assignedTo: UserRef | null;
+  campaign: { id: string; reference: string; name: string } | null;
+  ad: { id: string; name: string } | null;
+  customer: { id: string; code: string; name: string } | null;
+}
+
+export interface MarketingActivityRow {
+  id: string;
+  kind: string;
+  occurredAt: string;
+  durationMinutes: number | null;
+  location: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  outcome: string | null;
+  notes: string | null;
+  fromStatus: string | null;
+  toStatus: string | null;
+  user: UserRef;
+  lead?: { id: string; reference: string; contactName: string } | null;
+  campaign?: { id: string; reference: string; name: string } | null;
+}
+
+export interface LeadDetail extends LeadRow {
+  createdBy: UserRef;
+  branch: { id: string; nameAr: string; nameEn: string } | null;
+  activities: MarketingActivityRow[];
+  quotes: { id: string; reference: string; status: string; total: string; createdAt: string }[];
+}
+
+export interface LeadInput {
+  contactName: string;
+  companyName?: string;
+  phone: string;
+  email?: string;
+  city?: string;
+  address?: string;
+  customerType?: string;
+  facilityType?: string;
+  interest?: string;
+  estimatedValue?: number;
+  source: string;
+  referredBy?: string;
+  campaignId?: string;
+  adId?: string;
+  assignedToId?: string;
+  branchId?: string;
+  nextFollowUpAt?: string;
+}
+
+export interface LeadFilters {
+  q?: string;
+  status?: string;
+  source?: string;
+  campaignId?: string;
+  mine?: boolean;
+  due?: 'today' | 'overdue';
+}
+
+export interface LeadPipeline {
+  counts: Record<string, number>;
+  total: number;
+  overdue: number;
+  dueToday: number;
+}
+
+export interface DuplicateMatches {
+  leads: { id: string; reference: string; contactName: string; status: string; assignedTo: UserRef | null }[];
+  customers: { id: string; code: string; name: string }[];
+}
+
+export interface ActivityInput {
+  kind: string;
+  occurredAt?: string;
+  durationMinutes?: number;
+  location?: string;
+  latitude?: number;
+  longitude?: number;
+  outcome?: string;
+  notes?: string;
+  campaignId?: string;
+  nextFollowUpAt?: string | null;
+}
+
+export const getLeads = (page = 1, filters: LeadFilters = {}, pageSize = 25) =>
+  getJson<Paginated<LeadRow>>(
+    `/leads${qs({ page, pageSize, ...filters, mine: filters.mine ? 'true' : undefined })}`,
+  );
+export const getLeadPipeline = (mine = false) =>
+  getJson<LeadPipeline>(`/leads/pipeline${qs({ mine: mine ? 'true' : undefined })}`);
+export const getLead = (id: string) => getJson<LeadDetail>(`/leads/${id}`);
+export const findLeadDuplicates = (phone: string, excludeId?: string) =>
+  getJson<DuplicateMatches>(`/leads/duplicates${qs({ phone, excludeId })}`);
+export const createLead = (input: LeadInput) => postJson<LeadRow>('/leads', input);
+export const updateLead = (id: string, input: Partial<LeadInput>) =>
+  patchJson<LeadRow>(`/leads/${id}`, input);
+export const changeLeadStatus = (
+  id: string,
+  input: { status: string; lostReason?: string; note?: string },
+) => patchJson<LeadRow>(`/leads/${id}/status`, input);
+export const assignLead = (id: string, assignedToId: string) =>
+  patchJson<LeadRow>(`/leads/${id}/assign`, { assignedToId });
+export const logLeadActivity = (id: string, input: ActivityInput) =>
+  postJson<MarketingActivityRow>(`/leads/${id}/activities`, input);
+export const convertLead = (
+  id: string,
+  input:
+    | { customerId: string }
+    | {
+        customer: { name: string; type: string; taxNumber?: string };
+        site?: { name: string; address: string; city: string; facilityType?: string; branchId?: string };
+      },
+) =>
+  postJson<{ lead: LeadRow; customer: { id: string; code: string; name: string } }>(
+    `/leads/${id}/convert`,
+    input,
+  );
+export const deleteLead = (id: string) => deleteJson<{ success: boolean }>(`/leads/${id}`);
+
+export const getMarketingActivities = (
+  page = 1,
+  filters: { userId?: string; kind?: string; campaignId?: string; from?: string; to?: string } = {},
+  pageSize = 25,
+) =>
+  getJson<Paginated<MarketingActivityRow>>(`/marketing/activities${qs({ page, pageSize, ...filters })}`);
+export const logMarketingActivity = (input: ActivityInput) =>
+  postJson<MarketingActivityRow>('/marketing/activities', input);
+
+export interface MarketingKpis {
+  from: string | null;
+  to: string | null;
+  leads: number;
+  funnel: { contacted: number; qualified: number; quoted: number; won: number; lost: number };
+  byStatus: Record<string, number>;
+  conversionRate: number | null;
+  qualificationRate: number | null;
+  spend: string;
+  unattributedSpend: string | null;
+  costPerLead: string | null;
+  costPerAcquisition: string | null;
+  bookedValue: string;
+  invoicedRevenue: string;
+  roiPct: number | null;
+  bookedRoiPct: number | null;
+  avgDaysToWin: number | null;
+  bySource: { source: string; leads: number; won: number }[];
+  byChannel: { channel: string; spend: string; leads: number; won: number; costPerLead: string | null }[];
+}
+
+export interface CampaignPerformance extends MarketingKpis {
+  ads: {
+    id: string;
+    name: string;
+    status: string;
+    impressions: number;
+    clicks: number;
+    ctrPct: number | null;
+    leads: number;
+    won: number;
+  }[];
+}
+
+export interface TeamPerformanceRow {
+  user: { id: string; fullName: string; role: string };
+  leadsAssigned: number;
+  won: number;
+  activities: number;
+  byKind: Record<string, number>;
+  visits: number;
+  conversionRate: number | null;
+  bookedValue: string;
+  target: { leadsTarget: number; wonTarget: number; visitsTarget: number; revenueTarget: string } | null;
+  achievement: { leads: number | null; won: number | null; visits: number | null; revenue: number | null } | null;
+}
+
+export const getMarketingKpis = (filters: { from?: string; to?: string; campaignId?: string; channel?: string } = {}) =>
+  getJson<MarketingKpis>(`/marketing/kpis${qs(filters)}`);
+export const getCampaignPerformance = (id: string) =>
+  getJson<CampaignPerformance>(`/marketing/campaigns/${id}/performance`);
+export const getTeamPerformance = (month?: string) =>
+  getJson<{ month: string; rows: TeamPerformanceRow[] }>(`/marketing/team-performance${qs({ month })}`);
+export const setMarketingTarget = (input: {
+  userId: string;
+  month: string;
+  leadsTarget: number;
+  wonTarget: number;
+  visitsTarget: number;
+  revenueTarget: number;
+}) => putJson<{ id: string }>('/marketing/targets', input);
+
+export interface Marketer {
+  id: string;
+  fullName: string;
+  role: { name: string };
+}
+export const getMarketers = () => getJson<Marketer[]>('/reference-data/marketers');
+
+// --- inspection & quality assurance (قسم التفتيش وضمان الجودة) ----------------
+
+export interface QualityAuditRow {
+  id: string;
+  reference: string;
+  kind: string;
+  status: string;
+  outcome: string | null;
+  scorePercent: string | null;
+  passMark: number;
+  criticalFailures: number;
+  scheduledAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  auditorId: string;
+  auditeeId: string | null;
+  cancelReason: string | null;
+  template: { id: string; code: string; nameEn: string; nameAr: string };
+  site: { id: string; name: string; city: string } | null;
+  workOrder: { id: string; reference: string } | null;
+  auditor: UserRef;
+  auditee: UserRef | null;
+  _count?: { nonConformances: number };
+}
+
+export interface QualityAuditDetail extends Omit<QualityAuditRow, 'template'> {
+  template: ChecklistTemplateRow;
+  branch: { id: string; nameAr: string; nameEn: string } | null;
+  customerRating: number | null;
+  summary: string | null;
+  photoUrls: string[];
+  answers: {
+    id: string;
+    itemId: string;
+    result: 'PASS' | 'FAIL' | 'NOT_APPLICABLE';
+    note: string | null;
+    photoUrls: string[];
+    item: { id: string; order: number; promptEn: string; promptAr: string; isCritical: boolean; weight: number };
+  }[];
+  nonConformances: { id: string; reference: string; title: string; status: string; severity: string }[];
+}
+
+export interface AuditCandidate {
+  workOrderId: string;
+  reference: string;
+  completedAt: string | null;
+  site: { id: string; name: string; city: string };
+  technician: UserRef | null;
+  retreatment: boolean;
+  severeFindings: number;
+  openComplaints: number;
+  technicianAudits90d: number;
+  reasons: string[];
+  risk: number;
+}
+
+export interface AuditInput {
+  kind: string;
+  templateId: string;
+  scheduledAt: string;
+  workOrderId?: string;
+  siteId?: string;
+  auditorId?: string;
+}
+
+export interface AuditSubmission {
+  answers: { itemId: string; result: string; note?: string; photoUrls?: string[]; raiseNcr?: boolean }[];
+  summary?: string;
+  customerRating?: number;
+  photoUrls?: string[];
+}
+
+export const getQualityAudits = (
+  page = 1,
+  filters: { status?: string; kind?: string; mine?: boolean; q?: string } = {},
+  pageSize = 25,
+) =>
+  getJson<Paginated<QualityAuditRow>>(
+    `/quality/audits${qs({ page, pageSize, ...filters, mine: filters.mine ? 'true' : undefined })}`,
+  );
+export const getQualityAudit = (id: string) => getJson<QualityAuditDetail>(`/quality/audits/${id}`);
+export const getAuditCandidates = (days = 14, limit = 20) =>
+  getJson<AuditCandidate[]>(`/quality/audit-candidates${qs({ days, limit })}`);
+export const createQualityAudit = (input: AuditInput) => postJson<QualityAuditRow>('/quality/audits', input);
+export const startQualityAudit = (id: string) => postJson<QualityAuditRow>(`/quality/audits/${id}/start`, {});
+export const submitQualityAudit = (id: string, input: AuditSubmission) =>
+  postJson<{
+    score: number;
+    outcome: string;
+    criticalFailures: number;
+    raisedNcrs: { id: string; reference: string }[];
+  }>(`/quality/audits/${id}/submit`, input);
+export const cancelQualityAudit = (id: string, reason: string) =>
+  postJson<QualityAuditRow>(`/quality/audits/${id}/cancel`, { reason });
+
+export interface NonConformanceRow {
+  id: string;
+  reference: string;
+  source: string;
+  status: string;
+  severity: string;
+  title: string;
+  description: string;
+  ownerId: string | null;
+  dueDate: string | null;
+  rootCause: string | null;
+  rootCauseCategory: string | null;
+  closureNote: string | null;
+  closedAt: string | null;
+  createdAt: string;
+  site: { id: string; name: string } | null;
+  owner: UserRef | null;
+  raisedBy: UserRef;
+  audit: { id: string; reference: string } | null;
+  workOrder: { id: string; reference: string } | null;
+  complaint: { id: string; reference: string; subject: string } | null;
+  incident: { id: string; reference: string; kind: string } | null;
+  _count?: { actions: number };
+}
+
+export interface CorrectiveActionRow {
+  id: string;
+  reference: string;
+  nonConformanceId: string;
+  kind: string;
+  status: string;
+  description: string;
+  ownerId: string;
+  dueDate: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  completionNote: string | null;
+  evidenceUrls: string[];
+  verifiedAt: string | null;
+  verificationNote: string | null;
+  reopenedCount: number;
+  owner: UserRef;
+  verifiedBy: UserRef | null;
+  nonConformance?: { id: string; reference: string; title: string; status: string };
+  retreatmentVisit: { id: string; reference: string } | null;
+}
+
+export interface NonConformanceDetail extends NonConformanceRow {
+  closedBy: UserRef | null;
+  checklistItem: { id: string; promptEn: string; promptAr: string } | null;
+  actions: CorrectiveActionRow[];
+  closeBlockers: string[];
+}
+
+export interface NcrInput {
+  source: string;
+  title: string;
+  description: string;
+  severity?: string;
+  siteId?: string;
+  workOrderId?: string;
+  complaintId?: string;
+  incidentId?: string;
+  ownerId?: string;
+  dueDate?: string;
+}
+
+export const getNonConformances = (
+  page = 1,
+  filters: { status?: string; source?: string; overdue?: boolean; open?: boolean; q?: string } = {},
+  pageSize = 25,
+) =>
+  getJson<Paginated<NonConformanceRow>>(
+    `/quality/non-conformances${qs({
+      page,
+      pageSize,
+      ...filters,
+      overdue: filters.overdue ? 'true' : undefined,
+      open: filters.open ? 'true' : undefined,
+    })}`,
+  );
+export const getNonConformance = (id: string) =>
+  getJson<NonConformanceDetail>(`/quality/non-conformances/${id}`);
+export const createNonConformance = (input: NcrInput) =>
+  postJson<NonConformanceRow>('/quality/non-conformances', input);
+export const updateNonConformance = (
+  id: string,
+  input: { ownerId?: string; dueDate?: string; severity?: string; rootCause?: string; rootCauseCategory?: string },
+) => patchJson<NonConformanceRow>(`/quality/non-conformances/${id}`, input);
+export const closeNonConformance = (id: string, closureNote: string) =>
+  postJson<NonConformanceRow>(`/quality/non-conformances/${id}/close`, { closureNote });
+export const cancelNonConformance = (id: string, reason: string) =>
+  postJson<NonConformanceRow>(`/quality/non-conformances/${id}/cancel`, { reason });
+
+export const createCorrectiveAction = (
+  ncrId: string,
+  input: { kind: string; description: string; ownerId: string; dueDate: string },
+) => postJson<CorrectiveActionRow>(`/quality/non-conformances/${ncrId}/actions`, input);
+export const getCorrectiveActions = (
+  page = 1,
+  filters: { status?: string; mine?: boolean; overdue?: boolean; open?: boolean } = {},
+  pageSize = 25,
+) =>
+  getJson<Paginated<CorrectiveActionRow>>(
+    `/quality/actions${qs({
+      page,
+      pageSize,
+      status: filters.status,
+      mine: filters.mine ? 'true' : undefined,
+      overdue: filters.overdue ? 'true' : undefined,
+      open: filters.open ? 'true' : undefined,
+    })}`,
+  );
+export const updateCorrectiveAction = (
+  id: string,
+  input: { ownerId?: string; dueDate?: string; description?: string },
+) => patchJson<CorrectiveActionRow>(`/quality/actions/${id}`, input);
+export const startCorrectiveAction = (id: string) =>
+  postJson<CorrectiveActionRow>(`/quality/actions/${id}/start`, {});
+export const completeCorrectiveAction = (id: string, input: { completionNote: string; evidenceUrls?: string[] }) =>
+  postJson<CorrectiveActionRow>(`/quality/actions/${id}/complete`, input);
+export const verifyCorrectiveAction = (id: string, input: { accepted: boolean; note: string }) =>
+  postJson<CorrectiveActionRow>(`/quality/actions/${id}/verify`, input);
+export const cancelCorrectiveAction = (id: string, reason: string) =>
+  postJson<CorrectiveActionRow>(`/quality/actions/${id}/cancel`, { reason });
+
+export interface QualityKpis {
+  from: string;
+  to: string;
+  audits: {
+    planned: number;
+    completed: number;
+    overdue: number;
+    cancelled: number;
+    planAdherence: number | null;
+    coverage: number | null;
+    auditedWorkOrders: number;
+    completedWorkOrders: number;
+    averageScore: number | null;
+    passRate: number | null;
+    conditionalRate: number | null;
+    failRate: number | null;
+    criticalFailures: number;
+  };
+  ncr: {
+    raised: number;
+    raisedBySource: Record<string, number>;
+    open: number;
+    openBySeverity: Record<string, number>;
+    overdue: number;
+    averageDaysToClose: number | null;
+    byRootCauseCategory: Record<string, number>;
+  };
+  capa: {
+    open: number;
+    overdue: number;
+    completedOnTimeRate: number | null;
+    firstTimeEffectiveRate: number | null;
+    averageDaysOverdue: number | null;
+  };
+  byTechnician: { technician: UserRef; audits: number; averageScore: number | null; fails: number }[];
+  topFailingItems: {
+    itemId: string;
+    templateCode: string | null;
+    promptEn: string;
+    promptAr: string;
+    isCritical: boolean;
+    failures: number;
+  }[];
+  service: {
+    completedVisits: number;
+    complaints: number;
+    complaintsPer100Visits: number | null;
+    retreatments: number;
+    retreatmentRate: number | null;
+    incidents: number;
+    incidentsByKind: Record<string, number>;
+  };
+}
+export const getQualityKpis = (from?: string) =>
+  getJson<QualityKpis>(`/quality/kpis${qs({ from })}`);
+
+export interface QualityOwner {
+  id: string;
+  fullName: string;
+  role: { name: string };
+}
+export const getQualityOwners = () => getJson<QualityOwner[]>('/reference-data/quality-owners');
+
+export async function uploadQualityEvidence(file: File): Promise<UploadedPhoto> {
+  return uploadPhoto(file, '/uploads/quality-evidence');
 }

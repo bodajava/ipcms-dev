@@ -24,7 +24,8 @@ import { Badge } from "@/components/ui/badge";
 import { OfficialPdfButton } from "@/components/reports/official-pdf-button";
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Money, Panel } from "@/components/reports/panel";
+import { Link } from "@/i18n/navigation";
 import {
   Table,
   TableBody,
@@ -38,6 +39,8 @@ const WINDOWS = [7, 30, 90] as const;
 
 export default function ReportsPage() {
   const t = useTranslations("reports");
+  const tFinance = useTranslations("finance.statements");
+  const { user } = useAuth();
   const [days, setDays] = useState<number>(30);
 
   return (
@@ -56,6 +59,13 @@ export default function ReportsPage() {
         ))}
       </div>
 
+      {can(user, "finance.statements") ? (
+        <div className="flex justify-end">
+          <Button asChild size="sm" variant="outline">
+            <Link href="/finance/statements">{tFinance("fullStatements")}</Link>
+          </Button>
+        </div>
+      ) : null}
       <ActivityReport days={days} />
       <RevenueAndExpensesReport days={days} />
       <RevenueReport days={days} />
@@ -73,57 +83,6 @@ export default function ReportsPage() {
   );
 }
 
-function Money({ value }: { value: string }) {
-  const locale = useLocale();
-  return (
-    <span className="tabular-nums">
-      {new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Number(value))}
-    </span>
-  );
-}
-
-function Panel({
-  title,
-  isLoading,
-  error,
-  isEmpty,
-  emptyLabel,
-  action,
-  children,
-}: {
-  title: string;
-  isLoading: boolean;
-  error: unknown;
-  isEmpty?: boolean;
-  emptyLabel?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  const t = useTranslations("reports");
-  const forbidden = (error as { status?: number } | null)?.status === 403;
-
-  return (
-    <Card>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-        <CardTitle className="text-base">{title}</CardTitle>
-        {action}
-      </CardHeader>
-      <CardContent className="overflow-x-auto">
-        {isLoading ? (
-          <div className="h-24 animate-pulse rounded bg-muted" />
-        ) : forbidden ? (
-          <p className="py-6 text-sm text-muted-foreground">{t("forbidden")}</p>
-        ) : error ? (
-          <p className="py-6 text-sm text-destructive">{t("error")}</p>
-        ) : isEmpty ? (
-          <p className="py-6 text-sm text-muted-foreground">{emptyLabel ?? t("empty")}</p>
-        ) : (
-          children
-        )}
-      </CardContent>
-    </Card>
-  );
-}
 
 function RevenueReport({ days }: { days: number }) {
   const t = useTranslations("reports.revenue");
@@ -338,7 +297,12 @@ function ConsumptionReport() {
     queryFn: getInventoryAlerts,
   });
 
-  const empty = !data?.lowStock.length && !data?.expiring.length;
+  const empty = !data?.lowStock.length && !data?.expiring.length && !data?.expired?.length;
+  // Expired batches (must not be used) are listed before those about to expire.
+  const dated = [
+    ...(data?.expired ?? []).map((b) => ({ ...b, isExpired: true })),
+    ...(data?.expiring ?? []).map((b) => ({ ...b, isExpired: false })),
+  ];
 
   return (
     <Panel
@@ -347,7 +311,7 @@ function ConsumptionReport() {
       error={error}
       isEmpty={empty}
       emptyLabel={t("empty")}
-      action={data ? <OfficialPdfButton filename="stock-attention" payload={{ title: t("title"), columns: [{ key: "kind", label: t("title") }, { key: "item", label: t("lowStock") }, { key: "value", label: t("expiring") }], rows: [...data.lowStock.map((row) => ({ kind: t("lowStock"), item: locale === "ar" ? row.nameAr : row.nameEn, value: `${row.onHand} / ${row.reorderLevel}` })), ...data.expiring.map((row) => ({ kind: t("expiring"), item: locale === "ar" ? row.product.nameAr : row.product.nameEn, value: `${row.batchNo} · ${new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", { dateStyle: "medium" }).format(new Date(row.expiryDate))}` }))] }} /> : undefined}
+      action={data ? <OfficialPdfButton filename="stock-attention" payload={{ title: t("title"), columns: [{ key: "kind", label: t("title") }, { key: "item", label: t("lowStock") }, { key: "value", label: t("expiring") }], rows: [...data.lowStock.map((row) => ({ kind: t("lowStock"), item: locale === "ar" ? row.nameAr : row.nameEn, value: `${row.onHand} / ${row.reorderLevel}` })), ...dated.map((row) => ({ kind: row.isExpired ? t("expired") : t("expiring"), item: locale === "ar" ? row.product.nameAr : row.product.nameEn, value: `${row.batchNo} · ${new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", { dateStyle: "medium" }).format(new Date(row.expiryDate))}` }))] }} /> : undefined}
     >
       <div className="grid gap-6 md:grid-cols-2">
         <section>
@@ -367,7 +331,7 @@ function ConsumptionReport() {
         <section>
           <h3 className="mb-2 text-sm font-medium">{t("expiring")}</h3>
           <ul className="space-y-1.5 text-sm">
-            {data?.expiring.map((b) => (
+            {dated.map((b) => (
               <li key={b.id} className="flex justify-between gap-3">
                 <span className="truncate">
                   {locale === "ar" ? b.product.nameAr : b.product.nameEn}
@@ -375,7 +339,10 @@ function ConsumptionReport() {
                     {b.batchNo}
                   </span>
                 </span>
-                <span className="shrink-0 tabular-nums text-muted-foreground">
+                <span
+                  className={`shrink-0 tabular-nums ${b.isExpired ? "font-medium text-destructive" : "text-muted-foreground"}`}
+                >
+                  {b.isExpired ? `${t("expired")} · ` : ""}
                   {new Date(b.expiryDate).toLocaleDateString(locale, {
                     day: "numeric",
                     month: "short",
@@ -384,7 +351,7 @@ function ConsumptionReport() {
                 </span>
               </li>
             ))}
-            {!data?.expiring.length && <li className="text-muted-foreground">—</li>}
+            {!dated.length && <li className="text-muted-foreground">—</li>}
           </ul>
         </section>
       </div>
@@ -688,7 +655,7 @@ function RevenueAndExpensesReport({ days }: { days: number }) {
   const tCat = useTranslations("expenseCategory");
   const locale = useLocale();
   const { user } = useAuth();
-  const mayView = can(user?.role, "seeProfitability");
+  const mayView = can(user, "reports.profitability");
 
   const from = useMemo(() => {
     const d = new Date();

@@ -11,6 +11,8 @@ import { NewVisitDialog, ManageVisitDialog } from "@/components/forms/visit-dial
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
+import { Link } from "@/i18n/navigation";
+import { CalendarDays } from "lucide-react";
 
 export default function SchedulePage() {
   const t = useTranslations("schedule");
@@ -19,7 +21,7 @@ export default function SchedulePage() {
   const [page, setPage] = useState(1);
   const [managing, setManaging] = useState<VisitRow | null>(null);
   const { user } = useAuth();
-  const mayManage = can(user?.role, "manageVisits");
+  const mayManage = can(user, "visits.schedule");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["visits", page],
@@ -61,7 +63,7 @@ export default function SchedulePage() {
       className: "tabular-nums text-muted-foreground whitespace-nowrap",
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       cell: (row) => mayManage ? <Button size="sm" variant="outline" onClick={() => setManaging(row)}>{t("manageAction")}</Button> : "—",
     },
@@ -69,8 +71,16 @@ export default function SchedulePage() {
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
-      <div className="flex justify-end"><NewVisitDialog /></div>
-      <DataTable
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button asChild variant="outline">
+          <Link href="/calendar">
+            <CalendarDays className="size-4" />
+            {t("openCalendar")}
+          </Link>
+        </Button>
+        <NewVisitDialog />
+      </div>
+      <DataTable exportPdf={{ fetchPage: (p, n) => getVisits(p, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

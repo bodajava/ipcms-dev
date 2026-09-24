@@ -14,6 +14,7 @@
     "schedule": "الجدولة",
     "workOrders": "أوامر العمل",
     "inventory": "المخازن",
+    "stockAlerts": "تنبيهات المخزون",
     "complaints": "الشكاوى",
     "invoices": "الفواتير",
     "myDay": "يومي",
@@ -22,11 +23,18 @@
     "projects": "المشاريع",
     "assets": "المعدات والسيارات",
     "teams": "الفرق",
-    "quality": "الجودة والسلامة",
+    "quality": "التفتيش وضمان الجودة",
     "staff": "الموظفون",
+    "hr": "الموارد البشرية",
     "expenses": "المصروفات",
     "branches": "الفروع",
-    "purchases": "المشتريات"
+    "purchases": "المشتريات",
+    "permissions": "الأدوار والصلاحيات",
+    "finance": "المالية",
+    "calendar": "التقويم",
+    "leads": "العملاء المحتملون",
+    "marketing": "التسويق والإعلانات",
+    "qualityActions": "إجراءاتي التصحيحية"
   },
   "theme": {
     "light": "فاتح",
@@ -67,7 +75,8 @@
       "TECHNICIAN": "الفني",
       "WAREHOUSE": "المخزن",
       "FINANCE": "المالية",
-      "QUALITY_OFFICER": "مسؤول الجودة"
+      "QUALITY_OFFICER": "مسؤول الجودة",
+      "MARKETING": "التسويق"
     },
     "changePassword": {
       "trigger": "تغيير كلمة المرور",
@@ -84,7 +93,8 @@
         "tooShort": "استخدم {count} أحرف على الأقل.",
         "mismatch": "كلمتا المرور الجديدتان غير متطابقتين."
       }
-    }
+    },
+    "myHr": "خدماتي الوظيفية"
   },
   "setup": {
     "title": "إعداد النظام لأول مرة",
@@ -167,7 +177,11 @@
       "expiring": "قرب انتهاء الصلاحية",
       "none": "لا يوجد ما يستدعي الانتباه.",
       "onHand": "المتاح",
-      "reorderAt": "حد الطلب"
+      "reorderAt": "حد الطلب",
+      "expired": "منتهي الصلاحية — لا يُستخدم",
+      "warehouseLow": "منخفض في مخزن",
+      "negative": "رصيد سالب",
+      "viewAll": "فتح مركز التنبيهات"
     },
     "hero": {
       "owed": "المستحقات (ج.م)",
@@ -243,7 +257,17 @@
     "UNDER_MAINTENANCE": "تحت الصيانة",
     "RETIRED": "خارج الخدمة",
     "INACTIVE": "غير نشط",
-    "UNDER_INVESTIGATION": "تحت التحقيق"
+    "UNDER_INVESTIGATION": "تحت التحقيق",
+    "POSTED": "مُرحّل",
+    "VOID": "ملغى",
+    "REVERSED": "معكوس",
+    "PENDING_APPROVAL": "بانتظار الاعتماد",
+    "ORDERED": "تم الطلب",
+    "ACKNOWLEDGED": "تم الاطلاع",
+    "ACTION_PLANNED": "تم تخطيط إجراء",
+    "VERIFICATION": "بانتظار التحقق",
+    "DONE": "منجز",
+    "VERIFIED": "تم التحقق"
   },
   "severity": {
     "LOW": "منخفض",
@@ -378,7 +402,8 @@
       "area": "المساحة (م²)",
       "areas": "المناطق",
       "visits": "الزيارات",
-      "action": "إجراء"
+      "action": "إجراء",
+      "devices": "الأجهزة"
     },
     "manageAreas": "إدارة المناطق",
     "viewHistory": "عرض التاريخ",
@@ -398,7 +423,7 @@
       "update": "حفظ التعديل",
       "edit": "تعديل المنطقة",
       "remove": "حذف المنطقة",
-      "error": "تعذّر حفظ المنطقة. يجب نقل المناطق الفرعية ونتائج المعاينات قبل حذف منطقة مستخدمة.",
+      "error": "تعذر حفظ المنطقة. يجب نقل المناطق الفرعية ونتائج المعاينة والأجهزة قبل حذف منطقة مستخدمة.",
       "kinds": {
         "BUILDING": "مبنى",
         "FLOOR": "دور",
@@ -450,7 +475,9 @@
         "address": "أدخل العنوان.",
         "city": "أدخل المدينة."
       }
-    }
+    },
+    "manageDevices": "الأجهزة والخريطة",
+    "deviceReport": "تقرير الأجهزة"
   },
   "inspections": {
     "title": "المعاينات",
@@ -518,12 +545,14 @@
       "entryPoints": "الشقوق والفتحات ومصادر الدخول",
       "entryPointsHint": "كيف تدخل الآفة إلى المكان",
       "hygiene": "النظافة والتخزين والصرف",
-      "hygieneHint": "الظروف التي تسمح باستمرار المشكلة"
-      ,"previousTreatment": "المعالجة السابقة ونتيجتها",
+      "hygieneHint": "الظروف التي تسمح باستمرار المشكلة",
+      "previousTreatment": "المعالجة السابقة ونتيجتها",
       "previousTreatmentHint": "ما الذي طُبق سابقًا ومتى وهل نجح",
       "sitePhotos": "صور عامة للموقع",
       "notes": "ملاحظات إضافية",
-      "notesHint": "أي معلومات أخرى مرتبطة بالمعاينة"
+      "notesHint": "أي معلومات أخرى مرتبطة بالمعاينة",
+      "customerAck": "إقرار العميل (اختياري)",
+      "customerAckHint": "إذا كان العميل حاضراً، يمكنه التوقيع بأنه اطّلع على النتائج."
     },
     "planAction": "الخطة",
     "plan": {
@@ -554,6 +583,15 @@
       "owners": {
         "COMPANY": "على الشركة",
         "CUSTOMER": "على العميل"
+      },
+      "pdf": {
+        "kind": "الإجراء",
+        "owner": "المنفّذ",
+        "description": "الوصف",
+        "frequency": "التكرار",
+        "pest": "الآفة",
+        "agreed": "تاريخ الاعتماد",
+        "notAgreed": "لم يُعتمد بعد"
       }
     },
     "reportAction": "التقرير"
@@ -570,7 +608,9 @@
       "period": "المدة",
       "value": "القيمة (ج.م)",
       "visits": "الزيارات",
-      "action": "إجراء"
+      "action": "إجراء",
+      "signed": "التوقيع",
+      "quote": "العرض المصدر"
     },
     "visitsReportAction": "الزيارات",
     "manageAction": "إدارة",
@@ -592,6 +632,25 @@
       "confirmRenewal": "إنشاء العقد المجدد",
       "statusTitle": "حالة العقد",
       "updateStatus": "تحديث الحالة"
+    },
+    "documentAction": "المستند",
+    "signedCount": "{count, plural, =0 {غير موقّع} one {توقيع واحد} two {توقيعان} few {# توقيعات} many {# توقيعًا} other {# توقيع}}",
+    "document": {
+      "title": "العقد {reference}",
+      "description": "العقد كما يوقّعه العميل.",
+      "customer": "العميل",
+      "site": "الموقع",
+      "period": "المدة",
+      "frequency": "التكرار",
+      "visitsPerPeriod": "الزيارات في كل فترة",
+      "value": "القيمة",
+      "services": "الخدمات",
+      "scope": "نطاق العمل",
+      "terms": "الشروط",
+      "quote": "من عرض السعر",
+      "status": "الحالة",
+      "noTerms": "لا توجد شروط مسجّلة.",
+      "loadError": "تعذّر تحميل العقد."
     }
   },
   "schedule": {
@@ -643,7 +702,9 @@
         "NORMAL": "عادية",
         "HIGH": "عالية",
         "URGENT": "عاجلة"
-      }
+      },
+      "duration": "المدة",
+      "minutes": "{count, plural, =30 {30 دقيقة} =60 {ساعة} =90 {ساعة ونصف} =120 {ساعتان} =180 {3 ساعات} =240 {4 ساعات} =480 {8 ساعات} other {# دقيقة}}"
     },
     "manage": {
       "title": "الإسناد وإعادة الجدولة",
@@ -656,8 +717,10 @@
         "SCHEDULED": "مجدولة",
         "MISSED": "فات موعدها",
         "CANCELLED": "ملغاة"
-      }
-    }
+      },
+      "duration": "المدة"
+    },
+    "openCalendar": "عرض التقويم"
   },
   "workOrders": {
     "title": "أوامر العمل",
@@ -691,7 +754,11 @@
       "notesHint": "سبب الرفض أو ملاحظات الاعتماد",
       "loadError": "تعذّر تحميل تفاصيل أمر العمل.",
       "reject": "رفض",
-      "approve": "اعتماد الخدمة"
+      "approve": "اعتماد الخدمة",
+      "devices": "فحص الأجهزة",
+      "devicesChecked": "{count, plural, one {تم فحص جهاز واحد} two {تم فحص جهازين} few {تم فحص # أجهزة} many {تم فحص # جهازًا} other {تم فحص # جهاز}}، منها {active} بها نشاط",
+      "criticalFailed": "{count, plural, one {فشل بند حرج في قائمة الفحص} other {فشل # بنود حرجة في قائمة الفحص}} — لا يمكن اعتماد العمل. ارفضه أو أعد تسجيل قائمة الفحص.",
+      "raiseNcr": "تسجيل حالة عدم مطابقة للبنود الفاشلة أيضًا"
     },
     "checklistAction": "قائمة الفحص",
     "checklist": {
@@ -712,7 +779,8 @@
         "template": "اختر قائمة الفحص المطلوب تنفيذها."
       }
     },
-    "serviceReportAction": "التقرير"
+    "serviceReportAction": "التقرير",
+    "auditAction": "تدقيق"
   },
   "inventory": {
     "title": "المخازن",
@@ -744,7 +812,7 @@
       "supplier": "المورد",
       "packSize": "حجم العبوة",
       "packDescription": "وصف العبوة",
-      "reorderLevel": "حد إعادة الطلب",
+      "reorderLevel": "حد إعادة الطلب (كل المخازن)",
       "unitCost": "تكلفة الوحدة القياسية",
       "sdsUrl": "رابط مستند بيانات السلامة"
     },
@@ -847,6 +915,19 @@
         "tooMuch": "المتاح {available} فقط في هذه التشغيلة.",
         "notes": "اذكر سبب التحويل."
       }
+    },
+    "levels": {
+      "trigger": "الحدود",
+      "title": "حدود إعادة الطلب لكل مخزن",
+      "description": "{product}: تنبيه عندما يصل مخزن إلى حد إعادة الطلب. اترك الحد فارغاً أو 0 لعدم متابعة المخزن.",
+      "warehouse": "المخزن",
+      "onHand": "الرصيد",
+      "reorderLevel": "إعادة الطلب عند",
+      "targetLevel": "التعبئة حتى",
+      "companyWide": "حد إعادة الطلب للشركة: {level}",
+      "validation": {
+        "target": "لا يمكن أن يكون حد التعبئة أقل من حد إعادة الطلب."
+      }
     }
   },
   "complaints": {
@@ -930,7 +1011,7 @@
       "status": "الحالة",
       "issued": "تاريخ الإصدار",
       "due": "الاستحقاق",
-      "total": "الإجمالي (ج.م)",
+      "total": "الإجمالي",
       "outstanding": "المتبقي",
       "action": "إجراء"
     },
@@ -946,9 +1027,9 @@
       "issueNow": "إصدار فوري",
       "fields": {
         "customer": "العميل",
-      "contract": "العقد",
-      "project": "المشروع",
-      "visit": "الزيارة",
+        "contract": "العقد",
+        "project": "المشروع",
+        "visit": "الزيارة",
         "lines": "البنود",
         "quantity": "الكمية",
         "unitPrice": "سعر الوحدة",
@@ -958,9 +1039,9 @@
       },
       "placeholders": {
         "customer": "اختر عميلاً",
-      "contract": "اختياري",
-      "project": "مشروع اختياري",
-      "visit": "زيارة اختيارية لهذا البند",
+        "contract": "اختياري",
+        "project": "مشروع اختياري",
+        "visit": "زيارة اختيارية لهذا البند",
         "description": "الوصف"
       },
       "validation": {
@@ -975,7 +1056,9 @@
       "fields": {
         "amount": "المبلغ",
         "method": "طريقة الدفع",
-        "reference": "المرجع"
+        "reference": "المرجع",
+        "treasury": "استُلمت في",
+        "paidAt": "تاريخ الاستلام"
       },
       "placeholders": {
         "reference": "رقم التحويل أو الشيك"
@@ -983,6 +1066,24 @@
       "validation": {
         "amount": "أدخل مبلغًا أكبر من صفر.",
         "tooMuch": "المبلغ أكبر من المتبقي ({outstanding})."
+      }
+    },
+    "allStatuses": "كل الحالات",
+    "statuses": {
+      "DRAFT": "مسودة",
+      "ISSUED": "صادرة",
+      "PARTIALLY_PAID": "مدفوعة جزئيًا",
+      "PAID": "مدفوعة",
+      "OVERDUE": "متأخرة",
+      "CANCELLED": "ملغاة"
+    },
+    "cancelAction": "إلغاء",
+    "cancel": {
+      "title": "إلغاء {reference}",
+      "description": "لا تُلغى إلا الفاتورة التي لم يُدفع منها شيء، ويُعكس قيدها المحاسبي.",
+      "reason": "السبب",
+      "validation": {
+        "reason": "اذكر السبب في كلمات قليلة."
       }
     }
   },
@@ -1004,13 +1105,30 @@
       "starting": "جارٍ البدء…",
       "startError": "تعذّر بدء الزيارة.",
       "complete": "تسجيل العمل",
-      "directions": "الاتجاهات"
+      "directions": "الاتجاهات",
+      "pdf": {
+        "title": "ورقة المهام",
+        "time": "الوقت",
+        "reference": "الزيارة",
+        "customer": "العميل",
+        "site": "الموقع",
+        "address": "العنوان",
+        "kind": "النوع",
+        "status": "الحالة"
+      },
+      "devicesCount": "{count, plural, one {جهاز مراقبة واحد} two {جهازا مراقبة} few {# أجهزة مراقبة} many {# جهاز مراقبة} other {# جهاز مراقبة}} في هذا الموقع",
+      "checkDevices": "فحص الأجهزة ({checked}/{total})"
     },
     "signature": {
       "label": "توقيع العميل",
       "hint": "اطلب من العميل التوقيع هنا.",
       "captured": "تم التقاط التوقيع.",
-      "clear": "مسح"
+      "clear": "مسح",
+      "signerName": "اسم الموقّع",
+      "signerTitle": "الصفة (اختياري)",
+      "tooShort": "التوقيع قصير جداً — وقّع مرة أخرى.",
+      "undo": "تراجع",
+      "nameRequired": "أدخل اسم الشخص الذي وقّع."
     },
     "complete": {
       "title": "تسجيل العمل",
@@ -1052,7 +1170,9 @@
         "notEnough": "المتبقي من {product} هو {available} فقط.",
         "generic": "تعذّر الإرسال. حاول مرة أخرى."
       },
-      "photos": "الصور"
+      "photos": "الصور",
+      "devicesSummary": "الأجهزة المفحوصة: {checked} من {total}.",
+      "devicesUnchecked": "بعض الأجهزة لم تُفحص بعد — افحصها قبل الإنهاء أو اذكر السبب."
     },
     "photos": {
       "add": "إضافة صور",
@@ -1060,6 +1180,41 @@
       "count": "{count} من {max} صور",
       "failed": "فشل الرفع.",
       "tooMany": "الحد الأقصى {max} صور."
+    },
+    "devices": {
+      "title": "جولة فحص الأجهزة",
+      "progress": "تم فحص {checked} من {total}",
+      "searchCode": "ابحث عن جهاز بالكود",
+      "scan": "مسح QR",
+      "map": "الخريطة",
+      "saved": "تم الحفظ.",
+      "saveFailed": "تعذر الحفظ. تحقق من الاتصال وأعد المحاولة.",
+      "pinned": "تم تثبيت الجهاز في موقعك.",
+      "locating": "جارٍ تحديد موقعك…",
+      "scanNotFound": "هذا الكود ليس جهازًا في هذا الموقع.",
+      "markAllOk": "تسجيل {count} غير مفحوصة كسليمة وبدون نشاط",
+      "markAllConfirm": "تسجيل {count} جهازًا كمفحوصة وسليمة وبدون نشاط؟",
+      "none": "لا توجد أجهزة مراقبة في هذا الموقع.",
+      "clearReading": "مسح هذه القراءة",
+      "pinHere": "ثبّت هنا",
+      "condition": "الحالة",
+      "activityLabel": "النشاط",
+      "activity": {
+        "NONE": "لا يوجد",
+        "LOW": "منخفض",
+        "MEDIUM": "متوسط",
+        "HIGH": "مرتفع",
+        "CRITICAL": "حرج"
+      },
+      "pest": "الآفة",
+      "pestUnknown": "غير محددة",
+      "baitConsumed": "الطُعم المستهلك",
+      "catchCount": "عدد المصطاد",
+      "notes": "ملاحظات (اختياري)",
+      "save": "حفظ القراءة",
+      "saving": "جارٍ الحفظ…",
+      "scanUnavailable": "الكاميرا غير متاحة هنا. اكتب الكود بدلًا من ذلك.",
+      "closeScanner": "إغلاق الماسح"
     }
   },
   "reports": {
@@ -1079,7 +1234,10 @@
       "item": "البند",
       "details": "التفاصيل",
       "result": "النتيجة",
-      "status": "الحالة"
+      "status": "الحالة",
+      "export": "تصدير PDF",
+      "document": "PDF",
+      "collecting": "جارٍ تجميع {loaded} من {total}…"
     },
     "revenue": {
       "title": "الإيرادات والتحصيل",
@@ -1117,7 +1275,8 @@
       "title": "تنبيهات المخزون",
       "lowStock": "تحت حد إعادة الطلب",
       "expiring": "قرب انتهاء الصلاحية",
-      "empty": "أرصدة المخزون سليمة."
+      "empty": "أرصدة المخزون سليمة.",
+      "expired": "منتهي الصلاحية"
     },
     "activity": {
       "title": "الأعمال المنفذة",
@@ -1172,7 +1331,10 @@
       "photos": "الصور",
       "yes": "نعم",
       "no": "لا",
-      "reviewedBy": "راجعها {name} في {at}"
+      "reviewedBy": "راجعها {name} في {at}",
+      "devices": "أجهزة المراقبة",
+      "devicesChecked": "تم فحص {checked} من {total} جهاز",
+      "devicesActive": "{count, plural, =0 {بدون نشاط} one {جهاز واحد به نشاط} two {جهازان بهما نشاط} few {# أجهزة بها نشاط} many {# جهازًا به نشاط} other {# جهاز به نشاط}}"
     },
     "customerHistory": {
       "title": "تاريخ العميل",
@@ -1253,50 +1415,31 @@
       "reason": "السبب",
       "cost": "التكلفة المباشرة (ج.م)",
       "incompleteCost": "بعض تكاليف الخامات غير مسجّلة؛ الرقم المعروض هو الحد الأدنى."
+    },
+    "deviceActivity": {
+      "title": "تقرير نشاط أجهزة المراقبة",
+      "devices": "الأجهزة النشطة",
+      "readings": "القراءات",
+      "activityRate": "نسبة النشاط",
+      "baitReplaced": "استبدال الطُعم",
+      "exceptions": "مفقودة / تالفة / يتعذر الوصول",
+      "trend": "النشاط في كل زيارة",
+      "empty": "لا توجد قراءات أجهزة في آخر 90 يومًا.",
+      "visitLine": "{active} من {checked} بها نشاط",
+      "byArea": "حسب المنطقة",
+      "byDevice": "حسب الجهاز",
+      "code": "الكود",
+      "type": "النوع",
+      "area": "المنطقة",
+      "activeReadings": "قراءات بها نشاط",
+      "maxActivity": "أعلى نشاط",
+      "lastCondition": "آخر حالة",
+      "catchOrBait": "المصطاد / متوسط الطُعم"
     }
   },
   "quotes": {
     "title": "عروض الأسعار",
     "subtitle": "العروض المسعّرة وتحويلها إلى عقود.",
-    "columns": {
-      "reference": "المرجع",
-      "customer": "العميل",
-      "status": "الحالة",
-      "subtotal": "الإجمالي قبل الضريبة",
-      "tax": "الضريبة",
-      "total": "الإجمالي (ج.م)",
-      "action": "إجراء"
-    },
-    "form": {
-      "trigger": "عرض سعر جديد",
-      "title": "عرض سعر جديد",
-      "description": "الإجماليات تُحسب من البنود أدناه.",
-      "addLine": "إضافة بند",
-      "removeLine": "حذف البند",
-      "subtotal": "الإجمالي قبل الضريبة",
-      "tax": "الضريبة",
-      "total": "الإجمالي",
-      "fields": {
-        "customer": "العميل",
-        "lines": "بنود الخدمة",
-        "quantity": "الكمية",
-        "unitPrice": "سعر الوحدة",
-        "lineTotal": "إجمالي البند",
-        "taxRate": "نسبة الضريبة (%)",
-        "validUntil": "صالح حتى",
-        "terms": "الشروط"
-      },
-      "placeholders": {
-        "customer": "اختر عميلاً",
-        "service": "اختر خدمة",
-        "description": "الوصف (اختياري)"
-      },
-      "validation": {
-        "customer": "اختر عميلاً.",
-        "lines": "أضف بند خدمة واحدًا على الأقل.",
-        "price": "كل بند يحتاج سعر وحدة أكبر من صفر."
-      }
-    },
     "accept": {
       "title": "قبول عرض السعر",
       "description": "{reference} للعميل {customer}",
@@ -1320,9 +1463,164 @@
         "dates": "اختر تاريخ البداية والنهاية.",
         "order": "تاريخ النهاية يجب أن يكون بعد البداية."
       },
-      "done": "تم"
+      "done": "تم",
+      "value": "قيمة العقد: {value}",
+      "termsCopied": "تُنسخ شروط العرض إلى العقد."
     },
-    "acceptAction": "قبول"
+    "columns": {
+      "reference": "المرجع",
+      "customer": "العميل",
+      "status": "الحالة",
+      "subtotal": "الإجمالي قبل الضريبة",
+      "tax": "الضريبة",
+      "total": "الإجمالي",
+      "action": "إجراء",
+      "date": "تاريخ الإصدار",
+      "validUntil": "صالح حتى",
+      "contract": "العقد"
+    },
+    "form": {
+      "trigger": "عرض سعر جديد",
+      "title": "عرض سعر جديد",
+      "description": "الإجماليات تُحسب من البنود أدناه.",
+      "addLine": "إضافة بند",
+      "removeLine": "حذف البند",
+      "subtotal": "الإجمالي قبل الضريبة",
+      "tax": "الضريبة",
+      "total": "الإجمالي",
+      "fields": {
+        "customer": "العميل",
+        "lines": "بنود الخدمة",
+        "quantity": "الكمية",
+        "unitPrice": "سعر الوحدة",
+        "lineTotal": "إجمالي البند",
+        "taxRate": "نسبة الضريبة (%)",
+        "validUntil": "صالح حتى",
+        "terms": "الشروط",
+        "title": "الموضوع",
+        "site": "الموقع",
+        "inspection": "المعاينة",
+        "discountRate": "خصم %",
+        "discountAmount": "خصم إضافي",
+        "notes": "ملاحظات"
+      },
+      "placeholders": {
+        "customer": "اختر عميلاً",
+        "service": "اختر خدمة",
+        "description": "الوصف (اختياري)",
+        "site": "اختر موقعاً (اختياري)",
+        "inspection": "اختر معاينة (اختياري)",
+        "none": "بدون"
+      },
+      "validation": {
+        "customer": "اختر عميلاً.",
+        "lines": "أضف بند خدمة واحدًا على الأقل.",
+        "price": "كل بند يحتاج سعر وحدة أكبر من صفر.",
+        "discount": "الخصم الإضافي أكبر من قيمة العرض بعد خصم البنود."
+      },
+      "editTitle": "تعديل العرض {reference}",
+      "editDescription": "يمكن تعديل المسودة فقط. تُعاد حساب الإجماليات عند الحفظ.",
+      "gross": "الإجمالي قبل الخصم",
+      "discounts": "الخصومات"
+    },
+    "acceptAction": "قبول",
+    "list": {
+      "searchPlaceholder": "ابحث بالرقم أو الموضوع أو العميل…",
+      "allStatuses": "كل الحالات",
+      "expiringSoon": "تنتهي خلال 7 أيام",
+      "stats": {
+        "openValue": "قيمة العروض المفتوحة",
+        "awaiting": "بانتظار رد العميل",
+        "expiring": "تنتهي خلال 7 أيام",
+        "conversion": "نسبة الفوز (آخر 90 يوماً)",
+        "conversionNone": "—"
+      }
+    },
+    "detail": {
+      "title": "عرض سعر",
+      "subtitle": "العرض كما يستلمه العميل، وسجله، والعقد الناتج عنه.",
+      "back": "كل العروض",
+      "docTitle": "عرض سعر",
+      "issueDate": "تاريخ الإصدار",
+      "validUntil": "صالح حتى",
+      "noExpiry": "بدون تاريخ انتهاء",
+      "expiresIn": "{count, plural, =0 {ينتهي اليوم} one {ينتهي خلال يوم واحد} two {ينتهي خلال يومين} few {ينتهي خلال # أيام} many {ينتهي خلال # يوماً} other {ينتهي خلال # يوم}}",
+      "expired": "منتهي",
+      "preparedBy": "أعده",
+      "subject": "الموضوع",
+      "billTo": "مقدم إلى",
+      "taxNumber": "الرقم الضريبي",
+      "contact": "جهة الاتصال",
+      "site": "موقع الخدمة",
+      "noSite": "لم يُحدد موقع بعد",
+      "inspection": "بناءً على المعاينة",
+      "lines": {
+        "no": "م",
+        "service": "الخدمة",
+        "area": "المساحة م²",
+        "qty": "الكمية",
+        "unitPrice": "سعر الوحدة",
+        "discount": "خصم %",
+        "total": "إجمالي البند"
+      },
+      "totals": {
+        "gross": "الإجمالي قبل الخصم",
+        "lineDiscounts": "خصم البنود",
+        "extraDiscount": "خصم إضافي",
+        "subtotal": "المجموع الخاضع للضريبة",
+        "vat": "ضريبة القيمة المضافة ({rate}%)",
+        "total": "الإجمالي النهائي"
+      },
+      "terms": "الشروط والأحكام",
+      "notes": "ملاحظات",
+      "rejectedReason": "سبب الرفض",
+      "signature": {
+        "customer": "موافقة العميل",
+        "company": "عن الشركة",
+        "name": "الاسم",
+        "signature": "التوقيع",
+        "date": "التاريخ"
+      },
+      "print": "طباعة",
+      "revisedFrom": "تعديل للعرض {reference}",
+      "revisions": "التعديلات",
+      "notFound": "تعذر العثور على هذا العرض."
+    },
+    "timeline": {
+      "title": "السجل",
+      "validityEnds": "انتهاء الصلاحية",
+      "CREATED": "أُنشئ",
+      "UPDATED": "عُدّل",
+      "SENT": "أُرسل إلى العميل",
+      "ACCEPTED": "قُبل — العقد {note}",
+      "REJECTED": "رُفض",
+      "EXPIRED": "انتهت صلاحيته",
+      "REVISED": "عُدّل إلى العرض {note}",
+      "system": "النظام"
+    },
+    "conversion": {
+      "title": "العقد الناتج",
+      "none": "لا يوجد عقد بعد. قبول العرض ينشئ العقد.",
+      "closed": "لم يتحول هذا العرض إلى عقد.",
+      "visitsReport": "تقرير الزيارات",
+      "openContracts": "فتح العقود",
+      "visits": "{count, plural, =0 {لا زيارات} one {زيارة واحدة} two {زيارتان} few {# زيارات} many {# زيارة} other {# زيارة}}"
+    },
+    "actions": {
+      "send": "إرسال",
+      "reject": "رفض",
+      "edit": "تعديل",
+      "revise": "إصدار تعديل",
+      "accept": "قبول",
+      "view": "عرض",
+      "error": "لم تنجح العملية. حدّث الصفحة وحاول مرة أخرى."
+    },
+    "reject": {
+      "title": "رفض العرض",
+      "description": "سيُغلق العرض {reference} كمرفوض. يمكن إصدار تعديل له لاحقاً كعرض جديد.",
+      "reason": "السبب (اختياري)",
+      "confirm": "رفض العرض"
+    }
   },
   "paymentMethod": {
     "CASH": "نقدي",
@@ -1447,7 +1745,8 @@
       "SALES": "مبيعات",
       "WAREHOUSE": "المخازن",
       "FINANCE": "المالية",
-      "QUALITY_OFFICER": "مسؤول الجودة"
+      "QUALITY_OFFICER": "مسؤول الجودة",
+      "MARKETING": "التسويق"
     },
     "form": {
       "trigger": "فريق جديد",
@@ -1461,6 +1760,16 @@
       "member": "الشخص",
       "memberPlaceholder": "اختر الشخص",
       "noneAvailable": "كل المتاحين أعضاء في هذا الفريق بالفعل."
+    },
+    "pdf": {
+      "team": "الفريق",
+      "branch": "الفرع",
+      "members": "الأعضاء",
+      "count": "العدد",
+      "visits": "الزيارات",
+      "active": "نشط",
+      "inactive": "غير نشط",
+      "state": "الحالة"
     }
   },
   "search": {
@@ -1476,7 +1785,8 @@
       "workOrders": "أمر عمل",
       "complaints": "شكوى",
       "invoices": "فاتورة",
-      "products": "منتج"
+      "products": "منتج",
+      "leads": "عميل محتمل"
     }
   },
   "incidentKind": {
@@ -1489,9 +1799,9 @@
     "OTHER": "أخرى"
   },
   "quality": {
-    "title": "الجودة والسلامة",
-    "subtitle": "الحوادث والحوادث الوشيكة وقوائم فحص الخدمة.",
-    "checklists": "قوائم فحص الخدمة",
+    "title": "التفتيش وضمان الجودة",
+    "subtitle": "تدقيق الأعمال المنجزة وحالات عدم المطابقة والإجراءات التصحيحية والحوادث وقوائم الفحص.",
+    "checklists": "قوائم الفحص",
     "critical": "حرج",
     "templateForm": {
       "trigger": "قائمة فحص جديدة",
@@ -1507,7 +1817,10 @@
       "critical": "عدم المطابقة يمنع اعتماد الخدمة",
       "remove": "حذف البند",
       "addItem": "إضافة بند",
-      "required": "الكود والاسمان ونص البند باللغتين مطلوبة لكل بند."
+      "required": "الكود والاسمان ونص البند باللغتين مطلوبة لكل بند.",
+      "purpose": "الاستخدام",
+      "passMark": "درجة النجاح (%)",
+      "weight": "الوزن"
     },
     "closeAction": "إغلاق",
     "investigateAction": "بدء التحقيق",
@@ -1561,6 +1874,269 @@
       "correctiveActionPlaceholder": "ما الذي تغيّر حتى لا يتكرر.",
       "validation": "سجّل السبب الجذري والإجراء التصحيحي معًا.",
       "submit": "إغلاق الحادث"
+    },
+    "raiseNcr": "تسجيل عدم مطابقة",
+    "tabs": {
+      "overview": "نظرة عامة",
+      "audits": "التدقيقات",
+      "ncr": "عدم المطابقة",
+      "actions": "الإجراءات التصحيحية"
+    },
+    "overview": {
+      "myActions": "إجراءاتي المفتوحة",
+      "noMyActions": "لا يوجد شيء مسند إليك.",
+      "overdueCapa": "إجراءات تصحيحية متأخرة",
+      "noOverdue": "لا يوجد شيء متأخر.",
+      "incidents": "الحوادث وشبه الحوادث",
+      "due": "الاستحقاق {date}",
+      "viewAll": "عرض الكل",
+      "window": "آخر 90 يومًا"
+    },
+    "kpis": {
+      "coverage": "تغطية التدقيق",
+      "averageScore": "متوسط درجة التدقيق",
+      "passRate": "نسبة النجاح",
+      "openNcrs": "حالات عدم مطابقة مفتوحة",
+      "overdueCapa": "إجراءات متأخرة",
+      "complaintsPer100": "الشكاوى لكل 100 زيارة",
+      "firstTime": "فعالة من أول مرة",
+      "closeDays": "أيام إغلاق عدم المطابقة",
+      "topFailing": "أكثر بنود الفحص فشلًا",
+      "byTechnician": "نتائج التدقيق حسب الفني",
+      "technician": "الفني",
+      "audits": "التدقيقات",
+      "score": "متوسط الدرجة",
+      "fails": "مرات الرسوب",
+      "failures": "مرات الفشل",
+      "none": "لا توجد بيانات في هذه الفترة."
+    },
+    "audits": {
+      "title": "تدقيقات الجودة",
+      "subtitle": "فحص مستقل للأعمال المنجزة يُقيَّم بقوائم فحص موزونة.",
+      "mine": "الخاصة بي فقط",
+      "allStatuses": "كل الحالات",
+      "columns": {
+        "reference": "المرجع",
+        "kind": "النوع",
+        "subject": "العمل / الموقع",
+        "auditee": "الفني",
+        "auditor": "المدقق",
+        "scheduled": "الموعد",
+        "status": "الحالة",
+        "score": "الدرجة",
+        "outcome": "النتيجة",
+        "action": "إجراء"
+      },
+      "start": "بدء",
+      "perform": "تنفيذ",
+      "view": "عرض",
+      "cancel": "إلغاء",
+      "plan": {
+        "trigger": "تخطيط تدقيق",
+        "title": "تخطيط تدقيق جودة",
+        "description": "يجب ألا يكون المدقق هو الفني الذي نفذ العمل أو المشرف الذي اعتمده.",
+        "kind": "ما الذي يُدقَّق",
+        "template": "قائمة الفحص",
+        "workOrder": "العمل",
+        "site": "الموقع",
+        "auditor": "المدقق",
+        "auditorSelf": "أنا",
+        "scheduledAt": "الموعد",
+        "noTemplates": "لا توجد قائمة فحص لتدقيق الجودة بعد. أنشئ واحدة باستخدام «تدقيق الجودة».",
+        "validation": {
+          "template": "اختر قائمة الفحص.",
+          "workOrder": "اختر العمل المراد تدقيقه.",
+          "site": "اختر الموقع.",
+          "scheduledAt": "اختر الموعد."
+        }
+      },
+      "run": {
+        "title": "التدقيق {reference}",
+        "description": "أجب عن كل البنود. فشل بند حرج يعني رسوب التدقيق.",
+        "note": "ملاحظة",
+        "raiseNcr": "تسجيل عدم مطابقة",
+        "critical": "حرج",
+        "weight": "الوزن {weight}",
+        "liveScore": "الدرجة {score}% · درجة النجاح {passMark}%",
+        "noScore": "أجب عن بند واحد على الأقل بنجاح أو فشل لاحتساب الدرجة.",
+        "summary": "الملخص",
+        "customerRating": "تقييم العميل (1-5)",
+        "noRating": "لم يُسأل",
+        "photos": "الصور",
+        "submit": "إرسال التدقيق",
+        "resultTitle": "تم تسجيل التدقيق",
+        "outcome": "النتيجة",
+        "raised": "{count, plural, =0 {لم تُسجل حالات عدم مطابقة.} one {سُجلت حالة عدم مطابقة واحدة:} other {سُجلت # حالات عدم مطابقة:}}",
+        "done": "تم",
+        "validation": {
+          "unanswered": "أجب عن كل البنود قبل الإرسال."
+        }
+      },
+      "detail": {
+        "title": "التدقيق {reference}",
+        "template": "قائمة الفحص",
+        "subject": "ما تم تدقيقه",
+        "auditor": "المدقق",
+        "auditee": "الفني",
+        "scheduled": "الموعد",
+        "completed": "تاريخ الإنجاز",
+        "score": "الدرجة",
+        "passMark": "درجة النجاح",
+        "rating": "تقييم العميل",
+        "summary": "الملخص",
+        "answers": "الإجابات",
+        "ncrs": "حالات عدم المطابقة المسجلة",
+        "noNcrs": "لا يوجد.",
+        "cancelled": "ملغى: {reason}",
+        "pdfTitle": "تدقيق الجودة {reference}",
+        "item": "البند",
+        "result": "النتيجة",
+        "note": "ملاحظة",
+        "critical": "حرج",
+        "weight": "الوزن"
+      },
+      "candidates": {
+        "trigger": "اقتراح عينة",
+        "title": "عينة التدقيق المقترحة",
+        "description": "أعمال معتمدة خلال آخر 14 يومًا لم يدققها أحد، الأعلى خطورة أولًا.",
+        "empty": "تم تدقيق كل الأعمال الحديثة.",
+        "template": "قائمة الفحص",
+        "scheduledAt": "موعد التدقيق",
+        "planSelected": "{count, plural, one {تخطيط تدقيق واحد} other {تخطيط # تدقيقات}}",
+        "completed": "أُنجز {date}",
+        "reasons": {
+          "RETREATMENT": "إعادة معالجة",
+          "SEVERE_FINDINGS": "ملاحظات شديدة",
+          "OPEN_COMPLAINTS": "شكوى مفتوحة في الموقع",
+          "NEVER_AUDITED": "لم يُدقق الفني خلال 90 يومًا"
+        }
+      },
+      "cancelDialog": {
+        "title": "إلغاء التدقيق",
+        "reason": "السبب"
+      }
+    },
+    "ncr": {
+      "title": "حالات عدم المطابقة",
+      "subtitle": "كل ملاحظة تحتاج إلى سبب وإجراء، حتى تُغلق بعد التحقق.",
+      "openOnly": "المفتوحة فقط",
+      "overdueOnly": "المتأخرة فقط",
+      "allStatuses": "كل الحالات",
+      "allSources": "كل المصادر",
+      "columns": {
+        "reference": "المرجع",
+        "title": "عدم المطابقة",
+        "source": "المصدر",
+        "severity": "الخطورة",
+        "site": "الموقع",
+        "owner": "المسؤول",
+        "due": "الاستحقاق",
+        "status": "الحالة",
+        "action": "إجراء"
+      },
+      "open": "فتح",
+      "form": {
+        "trigger": "تسجيل عدم مطابقة",
+        "title": "تسجيل حالة عدم مطابقة",
+        "description": "ما الذي وُجد، ومن أين جاء.",
+        "source": "المصدر",
+        "titleField": "العنوان",
+        "descriptionField": "ما الذي وُجد",
+        "severity": "الخطورة",
+        "owner": "المسؤول",
+        "dueDate": "تاريخ الاستحقاق",
+        "complaint": "الشكوى",
+        "incident": "الحادث",
+        "workOrder": "أمر العمل",
+        "none": "بدون",
+        "validation": {
+          "title": "أدخل عنوانًا مختصرًا.",
+          "description": "صف ما الذي وُجد.",
+          "link": "اختر السجل الذي جاءت منه."
+        }
+      },
+      "detail": {
+        "title": "{reference} · {title}",
+        "source": "المصدر",
+        "severity": "الخطورة",
+        "site": "الموقع",
+        "owner": "المسؤول",
+        "due": "الاستحقاق",
+        "raisedBy": "سجلها",
+        "links": "مصدرها",
+        "description": "ما الذي وُجد",
+        "rootCause": "السبب الجذري",
+        "rootCauseCategory": "فئة السبب",
+        "saveRootCause": "حفظ",
+        "actions": "الإجراءات",
+        "noActions": "لم تُخطط إجراءات بعد.",
+        "addAction": "إضافة إجراء",
+        "close": "إغلاق عدم المطابقة",
+        "closeNote": "ملاحظة الإغلاق",
+        "cancel": "إلغاء عدم المطابقة",
+        "cancelReason": "لماذا سُجلت بالخطأ",
+        "blockers": "لا يمكن الإغلاق بعد:",
+        "closed": "أُغلقت {date} بواسطة {name}",
+        "none": "—"
+      },
+      "blockers": {
+        "ROOT_CAUSE": "سجل السبب الجذري (جملة على الأقل).",
+        "NEEDS_CORRECTIVE": "أضف إجراءً تصحيحيًا أو وقائيًا.",
+        "UNVERIFIED_ACTIONS": "يجب التحقق من كل الإجراءات أو إلغاؤها.",
+        "NONE_VERIFIED": "يجب التحقق من فعالية إجراء واحد على الأقل."
+      }
+    },
+    "capa": {
+      "title": "الإجراءات التصحيحية",
+      "subtitle": "إجراءات لتصحيح حالات عدم المطابقة ومنع تكرارها، مع المسؤولين وتواريخ الاستحقاق.",
+      "mineOnly": "الخاصة بي فقط",
+      "openOnly": "المفتوحة فقط",
+      "allStatuses": "كل الحالات",
+      "columns": {
+        "reference": "المرجع",
+        "kind": "النوع",
+        "description": "الإجراء",
+        "ncr": "عدم المطابقة",
+        "owner": "المسؤول",
+        "due": "الاستحقاق",
+        "status": "الحالة",
+        "action": "إجراء"
+      },
+      "start": "بدء",
+      "complete": "إنجاز",
+      "verify": "تحقق",
+      "cancel": "إلغاء",
+      "reopened": "أُعيد فتحه {count} مرة",
+      "form": {
+        "title": "إضافة إجراء تصحيحي",
+        "kind": "النوع",
+        "description": "ما الذي سيتم",
+        "owner": "المسؤول",
+        "dueDate": "تاريخ الاستحقاق",
+        "validation": {
+          "description": "صف الإجراء.",
+          "owner": "اختر المسؤول.",
+          "dueDate": "اختر تاريخ استحقاق من اليوم فصاعدًا."
+        }
+      },
+      "completeForm": {
+        "title": "إنجاز {reference}",
+        "note": "ما الذي تم",
+        "evidence": "الأدلة",
+        "validation": "اذكر ما الذي تم."
+      },
+      "verifyForm": {
+        "title": "التحقق من {reference}",
+        "doneNote": "ملاحظة المسؤول",
+        "accepted": "فعال — تحقق",
+        "rejected": "غير فعال — إعادة",
+        "note": "ملاحظة التحقق",
+        "validation": "سجل ما الذي تحققت منه."
+      },
+      "cancelForm": {
+        "title": "إلغاء {reference}",
+        "reason": "السبب"
+      }
     }
   },
   "credentialKind": {
@@ -1589,7 +2165,8 @@
       "SALES": "مبيعات",
       "WAREHOUSE": "المخازن",
       "FINANCE": "المالية",
-      "QUALITY_OFFICER": "مسؤول الجودة"
+      "QUALITY_OFFICER": "مسؤول الجودة",
+      "MARKETING": "التسويق"
     },
     "form": {
       "trigger": "إضافة سجل",
@@ -1651,7 +2228,21 @@
         "validation": {
           "password": "استخدم 8 أحرف على الأقل."
         }
-      }
+      },
+      "permissions": "الصلاحيات"
+    },
+    "pdf": {
+      "person": "الموظف",
+      "role": "الدور",
+      "branch": "الفرع",
+      "credential": "الشهادة",
+      "kind": "النوع",
+      "issuer": "الجهة المانحة",
+      "issuedOn": "تاريخ الإصدار",
+      "expiresOn": "تاريخ الانتهاء",
+      "state": "الحالة",
+      "valid": "سارية",
+      "none": "لا توجد شهادات مسجّلة"
     }
   },
   "branches": {
@@ -1708,11 +2299,14 @@
       "APPROVED": "معتمد",
       "REJECTED": "مرفوض",
       "PARTIALLY_RECEIVED": "مستلم جزئيًا",
-      "RECEIVED": "تم الاستلام"
+      "RECEIVED": "تم الاستلام",
+      "CANCELLED": "ملغى"
     },
     "actions": {
       "submit": "إرسال للاعتماد",
-      "approve": "اعتماد"
+      "approve": "اعتماد",
+      "cancel": "إلغاء",
+      "bill": "فاتورة"
     },
     "suppliers": {
       "trigger": "الموردون",
@@ -1797,6 +2391,88 @@
       "expiryDate": "تاريخ الصلاحية",
       "notes": "ملاحظات الاستلام",
       "confirm": "تسجيل الاستلام"
+    },
+    "requisitionsLink": "طلبات الشراء",
+    "cancel": {
+      "title": "إلغاء {reference}",
+      "description": "يمكن إلغاء أمر الشراء ما دام لم يُستلم عليه شيء.",
+      "reason": "السبب",
+      "validation": {
+        "reason": "اذكر السبب في كلمات قليلة."
+      }
+    },
+    "requisitionStatuses": {
+      "DRAFT": "مسودة",
+      "PENDING_APPROVAL": "بانتظار الاعتماد",
+      "APPROVED": "معتمد",
+      "REJECTED": "مرفوض",
+      "ORDERED": "تم الطلب",
+      "CANCELLED": "ملغى"
+    },
+    "requisitions": {
+      "title": "طلبات الشراء",
+      "subtitle": "طلبات داخلية للشراء تُعتمد قبل أن تصبح أوامر شراء.",
+      "backToOrders": "أوامر الشراء",
+      "mine": "طلباتي فقط",
+      "allStatuses": "كل الحالات",
+      "columns": {
+        "reference": "الطلب",
+        "requestedBy": "مقدم الطلب",
+        "neededBy": "مطلوب قبل",
+        "items": "الأصناف",
+        "status": "الحالة",
+        "action": "إجراء"
+      },
+      "items": "{count, plural, one {صنف واحد} two {صنفان} few {# أصناف} many {# صنفًا} other {# صنف}}",
+      "orderedAs": "طُلب بأمر {reference}",
+      "actions": {
+        "submit": "تقديم",
+        "approve": "اعتماد",
+        "reject": "رفض",
+        "cancel": "إلغاء",
+        "convert": "إنشاء أمر شراء"
+      },
+      "form": {
+        "trigger": "طلب شراء جديد",
+        "title": "طلب شراء جديد",
+        "description": "اذكر المطلوب وسببه. يعتمده المدير قبل أن تطلبه المشتريات.",
+        "warehouse": "التسليم إلى",
+        "warehouseNone": "يُحدد لاحقًا",
+        "neededBy": "مطلوب قبل",
+        "justification": "سبب الطلب",
+        "justificationHint": "مصائد الصمغ ستنفد قبل زيارات الفنادق الشهر القادم",
+        "lines": "الأصناف",
+        "product": "الصنف",
+        "quantity": "الكمية",
+        "estimatedCost": "التكلفة التقديرية للوحدة",
+        "addLine": "إضافة صنف",
+        "removeLine": "حذف الصنف {number}",
+        "validation": {
+          "justification": "اذكر سبب الطلب.",
+          "lines": "كل صنف يحتاج منتجًا وكمية أكبر من صفر."
+        }
+      },
+      "reject": {
+        "title": "رفض {reference}",
+        "reason": "السبب",
+        "validation": {
+          "reason": "اذكر السبب في كلمات قليلة."
+        }
+      },
+      "convert": {
+        "title": "طلب {reference}",
+        "description": "يُنشئ أمر شراء مسودة بهذه البنود، ثم يمر بالاعتماد المعتاد لأوامر الشراء.",
+        "supplier": "المورد",
+        "warehouse": "مخزن الاستلام",
+        "taxRate": "نسبة الضريبة (%)",
+        "requested": "المطلوب",
+        "quantity": "كمية الأمر",
+        "unitCost": "تكلفة الوحدة",
+        "validation": {
+          "supplier": "اختر المورد والمخزن.",
+          "lines": "كل بند يحتاج كمية لا تتجاوز المطلوب وتكلفة وحدة."
+        }
+      }
     }
   },
   "expenseCategory": {
@@ -1808,7 +2484,8 @@
     "RENT": "إيجار",
     "UTILITIES": "مرافق",
     "LICENCES": "تراخيص",
-    "OTHER": "أخرى"
+    "OTHER": "أخرى",
+    "MARKETING": "تسويق وإعلان"
   },
   "expenses": {
     "title": "المصروفات",
@@ -1820,7 +2497,9 @@
       "description": "البيان",
       "against": "على",
       "recordedBy": "سجّلها",
-      "amount": "المبلغ (ج.م)"
+      "amount": "المبلغ (ج.م)",
+      "status": "الحالة",
+      "action": "إجراء"
     },
     "form": {
       "trigger": "تسجيل مصروف",
@@ -1841,12 +2520,1954 @@
         "RENT": "إيجار",
         "UTILITIES": "مرافق",
         "LICENCES": "تراخيص",
-        "OTHER": "أخرى"
+        "OTHER": "أخرى",
+        "MARKETING": "تسويق وإعلان"
       },
       "validation": {
         "amount": "أدخل مبلغًا أكبر من صفر.",
         "description": "اذكر المصروف على إيه."
+      },
+      "payee": "المدفوع له",
+      "payeeHint": "محطة الوقود، الورشة…",
+      "receipt": "صورة الإيصال",
+      "receiptUploading": "جارٍ الرفع…",
+      "receiptAttached": "تم إرفاق الإيصال",
+      "receiptError": "تعذّر رفع الصورة.",
+      "paidFrom": "صُرفت بالفعل من",
+      "paidFromNone": "لم تُصرف بعد — أرسلها للاعتماد",
+      "branch": "الفرع",
+      "branchNone": "بدون فرع",
+      "materialsNote": "الخامات تُشترى بفاتورة مورد، لا تُسجَّل هنا.",
+      "campaign": "الحملة",
+      "campaignNone": "غير مرتبط بحملة",
+      "campaignTitle": "تسجيل إنفاق — {name}"
+    },
+    "statuses": {
+      "PENDING_APPROVAL": "بانتظار الاعتماد",
+      "APPROVED": "معتمد",
+      "REJECTED": "مرفوض",
+      "PAID": "مصروف"
+    },
+    "allStatuses": "كل الحالات",
+    "mine": "مطالباتي فقط",
+    "receipt": "الإيصال",
+    "rejectedBecause": "مرفوض: {reason}",
+    "actions": {
+      "approve": "اعتماد",
+      "reject": "رفض",
+      "pay": "صرف"
+    },
+    "reject": {
+      "title": "رفض هذه المطالبة",
+      "description": "{description} — يمكن لمقدمها تعديلها وإعادة تقديمها.",
+      "reason": "السبب",
+      "validation": {
+        "reason": "اذكر السبب في كلمات قليلة."
+      }
+    },
+    "pay": {
+      "title": "صرف هذه المطالبة",
+      "description": "{description} · {amount}",
+      "treasury": "صُرفت من",
+      "paidAt": "تاريخ الصرف",
+      "validation": {
+        "treasury": "اختر الخزينة أو الحساب البنكي."
       }
     }
+  },
+  "permissions": {
+    "title": "الأدوار والصلاحيات",
+    "subtitle": "من يستطيع فعل ماذا. الإدارة العليا تملك جميع الصلاحيات دائماً.",
+    "forbidden": "إدارة الصلاحيات متاحة للإدارة العليا فقط.",
+    "propagation": "تسري التغييرات خلال دقيقة. من سجّل دخوله بالفعل يرى الأزرار الجديدة بعد إعادة تحميل الصفحة.",
+    "tabs": {
+      "matrix": "مصفوفة الأدوار",
+      "users": "استثناءات المستخدمين"
+    },
+    "loading": "جارٍ التحميل…",
+    "error": "تعذّر تحميل الصلاحيات.",
+    "permission": "الصلاحية",
+    "role": "الدور",
+    "locked": "الإدارة العليا تملك جميع الصلاحيات",
+    "adminOnly": "للإدارة العليا فقط",
+    "modified": "معدّل عن الافتراضي",
+    "selectModule": "كل صلاحيات {module} لـ {role}",
+    "granted": "ممنوحة {count} من {total}",
+    "unsaved": "{count, plural, zero {لا تغييرات} one {تغيير واحد غير محفوظ} two {تغييران غير محفوظين} few {# تغييرات غير محفوظة} many {# تغييرًا غير محفوظ} other {# تغيير غير محفوظ}}",
+    "save": "حفظ التغييرات",
+    "saving": "جارٍ الحفظ…",
+    "discard": "تجاهل",
+    "saved": "تم حفظ الصلاحيات.",
+    "saveError": "تعذّر حفظ الصلاحيات. لم يُفقد شيء؛ حاول مرة أخرى.",
+    "reset": "استعادة الافتراضي",
+    "resetTitle": "استعادة الصلاحيات الافتراضية لـ {role}؟",
+    "resetConfirm": "تعود صلاحيات هذا الدور إلى المجموعة القياسية، وتُلغى أي تعديلات أُجريت عليه. تبقى الاستثناءات الشخصية كما هي.",
+    "resetAction": "استعادة",
+    "modules": {
+      "dashboard": "لوحة التحكم",
+      "customers": "العملاء",
+      "sites": "المواقع",
+      "inspections": "المعاينات",
+      "planning": "خطط المكافحة",
+      "quotes": "عروض الأسعار",
+      "contracts": "العقود",
+      "visits": "الزيارات والجدولة",
+      "workOrders": "أوامر العمل",
+      "uploads": "رفع الصور",
+      "projects": "المشاريع",
+      "assets": "المعدات والسيارات",
+      "teams": "الفرق",
+      "branches": "الفروع",
+      "inventory": "المخازن",
+      "stockAlerts": "تنبيهات المخزون",
+      "procurement": "المشتريات",
+      "complaints": "الشكاوى",
+      "quality": "التفتيش والجودة والسلامة",
+      "invoices": "الفواتير",
+      "expenses": "المصروفات",
+      "signatures": "التوقيعات",
+      "staff": "الموظفون",
+      "hr": "الموارد البشرية والإجازات",
+      "payroll": "الرواتب",
+      "users": "حسابات المستخدمين",
+      "permissions": "الصلاحيات",
+      "reports": "التقارير",
+      "search": "البحث",
+      "finance": "المالية والحسابات",
+      "devices": "أجهزة المراقبة",
+      "calendar": "التقويم",
+      "marketing": "التسويق والإعلانات",
+      "leads": "العملاء المحتملون"
+    },
+    "actions": {
+      "dashboard": {
+        "view": "عرض لوحة التحكم",
+        "revenue": "عرض أرقام الإيرادات",
+        "technicianPerformance": "عرض أداء الفنيين"
+      },
+      "customers": {
+        "read": "عرض",
+        "write": "إضافة وتعديل",
+        "delete": "إيقاف"
+      },
+      "sites": {
+        "read": "عرض",
+        "write": "إضافة وتعديل"
+      },
+      "inspections": {
+        "read": "عرض",
+        "write": "حجز وتعديل",
+        "complete": "تسجيل نتائج المعاينة"
+      },
+      "planning": {
+        "readPlan": "عرض الخطط",
+        "writePlan": "إعداد الخطط",
+        "agreePlan": "اعتماد الخطة مع العميل",
+        "createRetreatment": "حجز إعادة المعالجة"
+      },
+      "quotes": {
+        "read": "عرض",
+        "write": "إنشاء وإرسال"
+      },
+      "contracts": {
+        "read": "عرض",
+        "write": "تجديد وتغيير الحالة",
+        "generateSchedule": "توليد جدول الزيارات"
+      },
+      "visits": {
+        "list": "عرض الجدول",
+        "view": "فتح زيارة",
+        "schedule": "جدولة وإسناد"
+      },
+      "workOrders": {
+        "list": "عرض القائمة",
+        "view": "فتح أمر عمل",
+        "execute": "بدء وإنهاء الأعمال",
+        "actForOthers": "التصرف في عمل فني آخر",
+        "review": "مراجعة واعتماد"
+      },
+      "uploads": {
+        "photos": "رفع الصور"
+      },
+      "projects": {
+        "read": "عرض",
+        "write": "إضافة وتعديل"
+      },
+      "assets": {
+        "read": "عرض",
+        "write": "إضافة وتسليم وصيانة"
+      },
+      "teams": {
+        "read": "عرض",
+        "write": "إدارة الفرق"
+      },
+      "branches": {
+        "read": "عرض",
+        "write": "إضافة وتعديل"
+      },
+      "inventory": {
+        "read": "عرض المخزون",
+        "write": "استلام وتسوية وتحويل"
+      },
+      "stockAlerts": {
+        "read": "عرض التنبيهات",
+        "acknowledge": "الاطلاع وإعادة الفحص",
+        "configure": "ضبط سياسة التنبيهات",
+        "notify": "استلام إشعارات التنبيهات"
+      },
+      "procurement": {
+        "read": "عرض",
+        "write": "الموردون وأوامر الشراء",
+        "approve": "اعتماد أوامر الشراء",
+        "request": "تقديم طلبات الشراء",
+        "approveRequisition": "اعتماد طلبات الشراء"
+      },
+      "complaints": {
+        "read": "عرض",
+        "write": "تسجيل وإسناد",
+        "resolve": "حل وإغلاق"
+      },
+      "quality": {
+        "read": "عرض",
+        "reportIncident": "الإبلاغ عن الحوادث",
+        "manageIncidents": "التحقيق في الحوادث وإغلاقها",
+        "manageChecklists": "إدارة نماذج قوائم الفحص",
+        "submitChecklist": "تعبئة قوائم فحص الأعمال",
+        "audit": "تنفيذ تدقيقات الجودة",
+        "manageAudits": "تخطيط التدقيقات للآخرين واختيار العينة والإلغاء",
+        "raiseNcr": "عرض سجل عدم المطابقة وتسجيل حالات جديدة",
+        "manageNcr": "إدارة حالات عدم المطابقة وتخطيط الإجراءات التصحيحية والتحقق منها",
+        "ownActions": "تنفيذ الإجراءات التصحيحية المسندة إليّ",
+        "kpis": "عرض مؤشرات الجودة"
+      },
+      "invoices": {
+        "read": "عرض",
+        "write": "إنشاء وإصدار",
+        "recordPayment": "تسجيل التحصيلات",
+        "cancel": "إلغاء الفواتير وعكس التحصيلات"
+      },
+      "expenses": {
+        "read": "عرض مصروفات الجميع",
+        "submit": "تقديم مطالبات المصروفات",
+        "approve": "اعتماد المصروفات",
+        "pay": "صرف المصروفات"
+      },
+      "signatures": {
+        "signContract": "توقيع العقود",
+        "signInspection": "توقيع تقارير المعاينة",
+        "signWorkOrder": "توقيع تقارير الزيارة",
+        "void": "إلغاء التوقيعات"
+      },
+      "staff": {
+        "read": "عرض",
+        "recordAttendance": "تسجيل الحضور",
+        "manageCredentials": "إدارة التراخيص والشهادات"
+      },
+      "hr": {
+        "view": "عرض ملفات الموظفين والإجازات",
+        "manage": "إدارة ملفات الموظفين والأقسام وإعدادات الإجازات",
+        "decideLeave": "اعتماد إجازات أي موظف"
+      },
+      "payroll": {
+        "manage": "إدارة الرواتب والمسيرات",
+        "approve": "اعتماد مسير الرواتب الشهري",
+        "pay": "صرف الرواتب وترحيلها"
+      },
+      "users": {
+        "read": "عرض الحسابات",
+        "manage": "إنشاء الحسابات وتعديلها"
+      },
+      "permissions": {
+        "manage": "إدارة الأدوار والصلاحيات"
+      },
+      "reports": {
+        "pdf": "تنزيل التقارير الرسمية PDF",
+        "materialConsumption": "استهلاك المواد",
+        "siteHistory": "سجل الموقع",
+        "complaints": "تقرير الشكاوى",
+        "inspection": "تقرير المعاينة",
+        "service": "تقرير الخدمة",
+        "customerHistory": "سجل العميل",
+        "contractVisits": "زيارات العقد",
+        "activity": "تقرير النشاط",
+        "stockPosition": "موقف المخزون",
+        "retreatments": "إعادة المعالجة",
+        "profitability": "التكاليف والربحية",
+        "revenueAndExpenses": "الإيرادات والمصروفات",
+        "deviceActivity": "تقرير نشاط الأجهزة"
+      },
+      "search": {
+        "use": "استخدام البحث الشامل"
+      },
+      "finance": {
+        "view": "عرض الدفاتر والخزينة",
+        "manageLedger": "دليل الحسابات والقيود اليدوية",
+        "manageTreasury": "الخزائن والبنوك والتحويلات",
+        "receivables": "أعمار الديون وكشوف حساب العملاء",
+        "payables": "عرض فواتير الموردين ومدفوعاتهم",
+        "manageBills": "إدخال وترحيل فواتير الموردين",
+        "paySuppliers": "سداد الموردين",
+        "statements": "القوائم المالية",
+        "closeBooks": "إقفال الفترات وإعدادات المالية"
+      },
+      "devices": {
+        "read": "عرض الأجهزة والخريطة",
+        "manage": "تركيب الأجهزة وتعديلها وطباعة ملصقاتها",
+        "place": "تثبيت الأجهزة على الخريطة",
+        "recordReadings": "تسجيل فحص الأجهزة"
+      },
+      "calendar": {
+        "view": "فتح التقويم",
+        "manageEvents": "إدارة أحداث الآخرين والعطلات"
+      },
+      "marketing": {
+        "view": "عرض الحملات والمؤشرات وأداء الفريق",
+        "manageCampaigns": "إدارة الحملات والإعلانات",
+        "setTargets": "تحديد المستهدفات الشهرية للمسوقين"
+      },
+      "leads": {
+        "read": "عرض العملاء المحتملين",
+        "write": "إضافة العملاء المحتملين ومتابعة المسند منهم لي أو غير المسند",
+        "manageAll": "متابعة وإسناد أي عميل محتمل",
+        "delete": "حذف العملاء المحتملين"
+      }
+    },
+    "overrides": {
+      "title": "استثناءات {name}",
+      "description": "فوق صلاحيات دوره. يمكن للاستثناء أن يمنح ما لا يملكه الدور أو يسحب ما يملكه، ويمكن أن ينتهي في تاريخ محدد.",
+      "selectUser": "اختر شخصاً",
+      "noUsers": "لا توجد حسابات يمكن منحها استثناءات.",
+      "search": "تصفية الصلاحيات",
+      "onlyExceptions": "الاستثناءات فقط",
+      "inherit": "حسب الدور",
+      "allow": "سماح",
+      "deny": "منع",
+      "fromRole": "الدور: نعم",
+      "notFromRole": "الدور: لا",
+      "reason": "السبب",
+      "reasonPlaceholder": "مثال: تغطية أثناء إجازة المالية",
+      "expiresAt": "حتى",
+      "noExpiry": "بلا تاريخ انتهاء",
+      "effective": "الصلاحيات الفعلية: {count}",
+      "active": "{count, plural, =0 {لا استثناءات} one {استثناء واحد} two {استثناءان} few {# استثناءات} many {# استثناءً} other {# استثناء}}",
+      "none": "لا توجد صلاحيات مطابقة.",
+      "save": "حفظ الاستثناءات",
+      "saved": "تم حفظ الاستثناءات.",
+      "error": "تعذّر الحفظ. تأكد أن تواريخ الانتهاء في المستقبل.",
+      "locked": "الإدارة العليا تملك جميع الصلاحيات؛ لا تنطبق عليها الاستثناءات."
+    },
+    "pdf": {
+      "title": "صلاحيات الأدوار",
+      "permission": "الصلاحية",
+      "module": "الوحدة"
+    }
+  },
+  "finance": {
+    "title": "المالية",
+    "subtitle": "الخزينة والذمم المدينة والدائنة ودفتر الأستاذ العام.",
+    "tabs": {
+      "overview": "نظرة عامة",
+      "treasury": "الخزائن والبنوك",
+      "receivables": "العملاء",
+      "payables": "الموردون",
+      "journals": "القيود",
+      "accounts": "دليل الحسابات",
+      "statements": "القوائم المالية"
+    },
+    "common": {
+      "asOf": "حتى تاريخ",
+      "from": "من",
+      "to": "إلى",
+      "amount": "المبلغ",
+      "date": "التاريخ",
+      "memo": "البيان",
+      "reference": "المرجع",
+      "total": "الإجمالي",
+      "debit": "مدين",
+      "credit": "دائن",
+      "balance": "الرصيد",
+      "opening": "الرصيد الافتتاحي",
+      "closing": "الرصيد الختامي",
+      "noAccess": "دورك لا يتيح هذا الجزء من المالية.",
+      "empty": "لا شيء في هذه الفترة.",
+      "account": "الحساب",
+      "close": "إغلاق"
+    },
+    "overview": {
+      "cashPosition": "النقدية المتاحة",
+      "cashHint": "كل الخزائن والحسابات البنكية",
+      "receivables": "مستحقات العملاء",
+      "receivablesOverdue": "{amount} متأخرة",
+      "payables": "مستحقات الموردين",
+      "payablesDue": "{amount} تستحق خلال 7 أيام",
+      "claims": "مصروفات بانتظار الاعتماد",
+      "claimsHint": "{count, plural, =0 {لا شيء} one {مطالبة واحدة} two {مطالبتان} few {# مطالبات} many {# مطالبة} other {# مطالبة}}",
+      "netProfit": "صافي الربح",
+      "netProfitHint": "منذ بداية الشهر",
+      "treasuryTitle": "أرصدة الخزائن والبنوك",
+      "periodicNote": "استلام البضاعة لا يُرحَّل إلى الدفاتر: تُثبت المشتريات بفاتورة المورد، وتقرير موقف المخزون هو تقييم المخزون.",
+      "settings": {
+        "title": "إقفال الفترة والإعدادات",
+        "booksClosedThrough": "الدفاتر مقفلة حتى",
+        "booksOpen": "لا توجد فترة مقفلة",
+        "approvalLimit": "حد اعتماد المصروفات",
+        "noLimit": "بلا حد",
+        "save": "حفظ الإعدادات",
+        "saved": "تم الحفظ",
+        "backfill": "ترحيل المستندات السابقة",
+        "backfillHint": "يقيّد الفواتير والتحصيلات والمصروفات المسجلة قبل وجود الدفاتر. آمن لإعادة التشغيل.",
+        "backfillDone": "تم ترحيل {invoices} فاتورة و{payments} تحصيل و{expenses} مصروف، وتخطي {skipped} في فترات مقفلة."
+      }
+    },
+    "accountType": {
+      "ASSET": "أصول",
+      "LIABILITY": "التزامات",
+      "EQUITY": "حقوق ملكية",
+      "INCOME": "إيرادات",
+      "EXPENSE": "مصروفات"
+    },
+    "accounts": {
+      "columns": {
+        "code": "الكود",
+        "name": "الحساب",
+        "type": "النوع",
+        "balance": "الرصيد",
+        "action": "إجراء"
+      },
+      "system": "نظامي",
+      "header": "رئيسي",
+      "inactive": "موقوف",
+      "actions": {
+        "edit": "تعديل",
+        "ledger": "دفتر الأستاذ"
+      },
+      "form": {
+        "trigger": "حساب جديد",
+        "title": "حساب جديد في الدليل",
+        "editTitle": "تعديل {code}",
+        "code": "الكود",
+        "nameAr": "الاسم بالعربية",
+        "nameEn": "الاسم بالإنجليزية",
+        "type": "النوع",
+        "parent": "الحساب الرئيسي",
+        "parentNone": "مستوى أول",
+        "isPostable": "يقبل الترحيل (ليس حسابًا رئيسيًا)",
+        "isActive": "نشط",
+        "systemNote": "الحساب النظامي تستخدمه قواعد الترحيل: يمكن تغيير اسمه أو كوده، لا نوعه ولا إيقافه.",
+        "validation": {
+          "code": "أدخل كودًا من حروف أو أرقام أو نقاط أو شرطات.",
+          "name": "أدخل الاسمين."
+        }
+      },
+      "ledger": {
+        "title": "دفتر الأستاذ · {code} {name}"
+      }
+    },
+    "treasury": {
+      "columns": {
+        "code": "الكود",
+        "name": "الحساب",
+        "kind": "النوع",
+        "bank": "البنك",
+        "balance": "الرصيد",
+        "action": "إجراء"
+      },
+      "kind": {
+        "CASH": "خزينة نقدية",
+        "BANK": "حساب بنكي"
+      },
+      "inactive": "مغلق",
+      "actions": {
+        "statement": "كشف حساب",
+        "edit": "تعديل"
+      },
+      "form": {
+        "trigger": "خزينة أو حساب بنكي جديد",
+        "title": "خزينة أو حساب بنكي جديد",
+        "editTitle": "تعديل {code}",
+        "code": "الكود",
+        "name": "الاسم",
+        "kind": "النوع",
+        "bankName": "البنك",
+        "accountNumber": "رقم الحساب",
+        "iban": "IBAN",
+        "openingBalance": "الرصيد الافتتاحي",
+        "openingDate": "تاريخ الافتتاح",
+        "isActive": "نشط",
+        "validation": {
+          "code": "أدخل كودًا قصيرًا من حروف وأرقام.",
+          "name": "أدخل الاسم."
+        },
+        "branch": "الفرع"
+      },
+      "transfer": {
+        "trigger": "تحويل",
+        "title": "تحويل بين الحسابات",
+        "from": "من",
+        "to": "إلى",
+        "amount": "المبلغ",
+        "date": "التاريخ",
+        "memo": "البيان",
+        "validation": {
+          "accounts": "اختر حسابين مختلفين.",
+          "amount": "أدخل مبلغًا أكبر من صفر."
+        }
+      },
+      "statement": {
+        "title": "كشف حساب · {name}",
+        "inflow": "مقبوضات",
+        "outflow": "مدفوعات"
+      }
+    },
+    "journalSource": {
+      "MANUAL": "يدوي",
+      "OPENING_BALANCE": "رصيد افتتاحي",
+      "INVOICE": "فاتورة",
+      "CUSTOMER_PAYMENT": "تحصيل من عميل",
+      "SUPPLIER_BILL": "فاتورة مورد",
+      "SUPPLIER_PAYMENT": "سداد لمورد",
+      "EXPENSE": "استحقاق مصروف",
+      "EXPENSE_PAYMENT": "صرف مصروف",
+      "TREASURY_TRANSFER": "تحويل",
+      "REVERSAL": "قيد عكسي"
+    },
+    "journals": {
+      "searchPlaceholder": "ابحث بالمرجع أو البيان…",
+      "allSources": "كل المصادر",
+      "columns": {
+        "reference": "القيد",
+        "date": "التاريخ",
+        "source": "المصدر",
+        "memo": "البيان",
+        "total": "المبلغ",
+        "status": "الحالة"
+      },
+      "detail": {
+        "title": "قيد يومية {reference}",
+        "reversalOf": "يعكس {reference}",
+        "reversedBy": "عُكس بالقيد {reference}",
+        "postedBy": "رحّله {name}",
+        "reverse": "عكس القيد",
+        "party": "الطرف"
+      },
+      "manual": {
+        "trigger": "قيد يدوي",
+        "title": "قيد يومية يدوي",
+        "description": "حسابات العملاء والموردين الإجمالية لا تتحرك إلا بالفواتير.",
+        "date": "التاريخ",
+        "memo": "البيان",
+        "account": "الحساب",
+        "accountPlaceholder": "اختر الحساب",
+        "debit": "مدين",
+        "credit": "دائن",
+        "addLine": "إضافة سطر",
+        "removeLine": "حذف السطر {number}",
+        "difference": "فرق غير متوازن {amount}",
+        "balanced": "متوازن",
+        "validation": {
+          "memo": "اكتب بيان القيد.",
+          "lines": "كل سطر يحتاج حسابًا ومبلغًا مدينًا أو دائنًا.",
+          "balance": "يجب أن يتساوى المدين والدائن."
+        }
+      },
+      "reverse": {
+        "title": "عكس {reference}",
+        "description": "يُرحّل قيدًا معاكسًا، ويبقى القيدان في الدفاتر.",
+        "reason": "السبب",
+        "date": "تاريخ القيد العكسي",
+        "validation": {
+          "reason": "اذكر السبب في كلمات قليلة."
+        }
+      }
+    },
+    "aging": {
+      "notDue": "غير مستحق",
+      "d1_30": "1–30 يومًا",
+      "d31_60": "31–60",
+      "d61_90": "61–90",
+      "d90plus": "أكثر من 90",
+      "total": "الإجمالي",
+      "totals": "الإجمالي"
+    },
+    "receivables": {
+      "title": "أعمار ديون العملاء",
+      "party": "العميل",
+      "statementAction": "كشف حساب",
+      "invoicesLink": "الفواتير"
+    },
+    "statement": {
+      "title": "كشف حساب عميل · {name}",
+      "invoice": "فاتورة",
+      "payment": "تحصيل",
+      "description": "التفاصيل"
+    },
+    "billStatus": {
+      "DRAFT": "مسودة",
+      "POSTED": "مُرحّلة",
+      "PARTIALLY_PAID": "مسددة جزئيًا",
+      "PAID": "مسددة",
+      "VOID": "ملغاة"
+    },
+    "payables": {
+      "tabs": {
+        "bills": "فواتير الموردين",
+        "payments": "المدفوعات",
+        "aging": "أعمار الديون"
+      },
+      "party": "المورد",
+      "bills": {
+        "searchPlaceholder": "ابحث برقم الفاتورة أو المورد…",
+        "allStatuses": "كل الحالات",
+        "columns": {
+          "reference": "الفاتورة",
+          "supplier": "المورد",
+          "invoiceNo": "فاتورة المورد",
+          "billDate": "التاريخ",
+          "dueDate": "الاستحقاق",
+          "total": "الإجمالي",
+          "outstanding": "المتبقي",
+          "status": "الحالة",
+          "action": "إجراء"
+        },
+        "actions": {
+          "post": "ترحيل",
+          "void": "إلغاء"
+        },
+        "warnings": "تم الترحيل. راجع: {warnings}",
+        "form": {
+          "trigger": "فاتورة جديدة",
+          "title": "فاتورة مورد جديدة",
+          "description": "تُحفظ كمسودة، والترحيل يطابقها مع المطلوب والمستلم.",
+          "supplier": "المورد",
+          "supplierPlaceholder": "اختر المورد",
+          "invoiceNo": "رقم فاتورة المورد",
+          "billDate": "تاريخ الفاتورة",
+          "dueDate": "تاريخ الاستحقاق",
+          "dueHint": "اتركه فارغًا لتطبيق شروط سداد المورد",
+          "order": "أمر الشراء",
+          "orderNone": "بدون أمر (خدمات، إصلاحات…)",
+          "taxRate": "نسبة الضريبة (%)",
+          "notes": "ملاحظات",
+          "lines": "البنود",
+          "account": "يُحمَّل على",
+          "accountPlaceholder": "اختر الحساب",
+          "quantity": "الكمية",
+          "unitCost": "تكلفة الوحدة",
+          "billable": "{quantity} مستلمة ولم تُفوتر",
+          "addLine": "إضافة بند",
+          "removeLine": "حذف البند {number}",
+          "attachment": "صورة الفاتورة",
+          "total": "إجمالي الفاتورة",
+          "validation": {
+            "supplier": "اختر المورد وأدخل رقم فاتورته.",
+            "lines": "كل بند يحتاج بيانًا وكمية وتكلفة وحسابًا."
+          },
+          "lineDescription": "البيان"
+        },
+        "void": {
+          "title": "إلغاء {reference}",
+          "description": "تُلغى الفاتورة غير المسددة، ويُعكس قيدها وتُحرر كميات أمر الشراء.",
+          "reason": "السبب",
+          "validation": {
+            "reason": "اذكر السبب في كلمات قليلة."
+          }
+        }
+      },
+      "payments": {
+        "searchPlaceholder": "ابحث بالمرجع أو رقم الشيك أو المورد…",
+        "columns": {
+          "reference": "الدفعة",
+          "supplier": "المورد",
+          "paidAt": "تاريخ السداد",
+          "method": "الطريقة",
+          "account": "من حساب",
+          "amount": "المبلغ",
+          "bills": "الفواتير",
+          "status": "الحالة"
+        },
+        "voided": "ملغاة",
+        "actions": {
+          "void": "إلغاء"
+        },
+        "form": {
+          "trigger": "سداد لمورد",
+          "title": "سداد لمورد",
+          "description": "وزّع الدفعة على الفواتير المفتوحة، الأقدم استحقاقًا أولًا.",
+          "supplier": "المورد",
+          "supplierPlaceholder": "اختر المورد",
+          "treasury": "السداد من",
+          "treasuryPlaceholder": "اختر الخزينة أو البنك",
+          "method": "الطريقة",
+          "paidAt": "تاريخ السداد",
+          "externalReference": "رقم الشيك أو التحويل",
+          "amount": "المبلغ المسدد",
+          "bills": "التوزيع",
+          "outstanding": "متبقٍ {amount}",
+          "none": "لا توجد فواتير مفتوحة لهذا المورد.",
+          "validation": {
+            "supplier": "اختر المورد والحساب الذي تُسدد منه.",
+            "amount": "وزّع مبلغًا أكبر من صفر في حدود المتبقي على كل فاتورة."
+          }
+        },
+        "void": {
+          "title": "إلغاء {reference}",
+          "description": "لشيك مرتد أو تحويل خاطئ. تُعاد فتح الفواتير التي سددها.",
+          "reason": "السبب",
+          "validation": {
+            "reason": "اذكر السبب في كلمات قليلة."
+          }
+        }
+      }
+    },
+    "statements": {
+      "pnl": "قائمة الدخل",
+      "balanceSheet": "الميزانية العمومية",
+      "trialBalance": "ميزان المراجعة",
+      "cashFlow": "ملخص التدفقات النقدية",
+      "income": "الإيرادات",
+      "expenses": "المصروفات",
+      "netProfit": "صافي الربح",
+      "assets": "الأصول",
+      "liabilities": "الالتزامات",
+      "equity": "حقوق الملكية",
+      "currentEarnings": "أرباح الفترة (غير مقفلة)",
+      "liabilitiesAndEquity": "الالتزامات وحقوق الملكية",
+      "balanced": "متوازنة",
+      "unbalanced": "غير متوازنة — راجع دليل الحسابات",
+      "account": "الحساب",
+      "debit": "مدين",
+      "credit": "دائن",
+      "closingDebit": "رصيد مدين",
+      "closingCredit": "رصيد دائن",
+      "collections": "المحصل من العملاء",
+      "supplierPayments": "المسدد للموردين",
+      "expensePayments": "المصروفات المدفوعة",
+      "operating": "صافي التدفق التشغيلي",
+      "other": "حركات أخرى",
+      "transfers": "تحويلات بين الحسابات",
+      "netChange": "صافي التغير في النقدية",
+      "opening": "النقدية أول الفترة",
+      "closing": "النقدية آخر الفترة",
+      "fullStatements": "القوائم المالية الكاملة"
+    }
+  },
+  "employmentStatus": {
+    "PROBATION": "تحت الاختبار",
+    "ACTIVE": "على رأس العمل",
+    "SUSPENDED": "موقوف",
+    "TERMINATED": "انتهت خدمته"
+  },
+  "employmentType": {
+    "FULL_TIME": "دوام كامل",
+    "PART_TIME": "دوام جزئي",
+    "CONTRACT": "عقد محدد المدة",
+    "TEMPORARY": "مؤقت"
+  },
+  "leaveStatus": {
+    "PENDING": "قيد الانتظار",
+    "APPROVED": "معتمدة",
+    "REJECTED": "مرفوضة",
+    "CANCELLED": "ملغاة"
+  },
+  "hr": {
+    "title": "الموارد البشرية",
+    "subtitle": "ملفات الموظفين والأقسام والإجازات والرواتب.",
+    "searchPlaceholder": "ابحث بالاسم أو الرقم أو الوظيفة…",
+    "allDepartments": "كل الأقسام",
+    "allStatuses": "كل الحالات",
+    "empty": "لا توجد ملفات موظفين بعد. افتح ملفًا لكل من تعيّنه.",
+    "openFile": "فتح الملف",
+    "tabs": {
+      "employees": "الموظفون",
+      "departments": "الأقسام",
+      "leave": "الإجازات",
+      "payroll": "الرواتب"
+    },
+    "columns": {
+      "employeeNo": "الرقم",
+      "name": "الاسم",
+      "department": "القسم",
+      "status": "الحالة",
+      "hireDate": "تاريخ التعيين",
+      "basicSalary": "الراتب الأساسي",
+      "action": "إجراء"
+    },
+    "form": {
+      "none": "بدون",
+      "pickPerson": "اختر شخصًا",
+      "newTrigger": "ملف موظف جديد",
+      "newTitle": "ملف موظف جديد",
+      "newDescription": "افتح ملف موظف لحساب موجود. أنشئ الحساب أولًا من شاشة الموظفين إن لم يكن له حساب.",
+      "person": "الشخص",
+      "allProfiled": "كل من لديه حساب له ملف بالفعل.",
+      "jobTitle": "المسمى الوظيفي",
+      "hireDate": "تاريخ التعيين",
+      "department": "القسم",
+      "manager": "المدير المباشر",
+      "employmentType": "نوع التعاقد",
+      "employeeNo": "الرقم الوظيفي",
+      "employeeNoHint": "تلقائي إذا تُرك فارغًا",
+      "nationalId": "الرقم القومي",
+      "phone": "الهاتف",
+      "editTitle": "تعديل ملف {name}",
+      "status": "الحالة",
+      "probationEndsOn": "نهاية فترة الاختبار",
+      "birthDate": "تاريخ الميلاد",
+      "gender": "النوع",
+      "genders": {
+        "MALE": "ذكر",
+        "FEMALE": "أنثى"
+      },
+      "emergencyName": "جهة اتصال للطوارئ",
+      "emergencyPhone": "هاتف الطوارئ",
+      "address": "العنوان",
+      "notes": "ملاحظات",
+      "validation": {
+        "person": "اختر الشخص صاحب الملف.",
+        "jobTitle": "أدخل المسمى الوظيفي.",
+        "nationalId": "الرقم القومي 14 رقمًا."
+      }
+    },
+    "compensation": {
+      "title": "راتب {name}",
+      "description": "الراتب الذي تُحسب منه الرواتب، وطريقة صرفه.",
+      "basicSalary": "الراتب الأساسي الشهري",
+      "paymentMethod": "طريقة الصرف",
+      "bankName": "البنك",
+      "bankAccount": "رقم الحساب",
+      "insuranceNo": "الرقم التأميني",
+      "hourlyRate": "تكلفة ساعة العمل",
+      "suggested": "تكلفة الساعة المقترحة لحساب تكلفة الأعمال: {rate} (26 يومًا × 8 ساعات).",
+      "validation": {
+        "salary": "أدخل الراتب الأساسي (صفر أو أكثر)."
+      }
+    },
+    "terminate": {
+      "title": "إنهاء خدمة {name}",
+      "description": "تُلغى الإجازات المعلقة والإجازات المعتمدة بعد آخر يوم عمل، ويُصرف الشهر الأخير عن الأيام الفعلية.",
+      "lastDay": "آخر يوم عمل",
+      "reason": "السبب",
+      "deactivate": "إيقاف حساب الدخول أيضًا",
+      "validation": {
+        "reason": "اذكر السبب."
+      }
+    },
+    "components": {
+      "trigger": "إضافة بند راتب",
+      "title": "بدل أو استقطاع شهري ثابت",
+      "kind": "النوع",
+      "kinds": {
+        "ALLOWANCE": "بدل",
+        "DEDUCTION": "استقطاع"
+      },
+      "amount": "المبلغ الشهري",
+      "label": "الوصف",
+      "labelHint": "بدل انتقال، قسط سلفة…",
+      "startsOn": "من",
+      "endsOn": "حتى",
+      "validation": {
+        "label": "صف البند.",
+        "amount": "أدخل مبلغًا أكبر من صفر.",
+        "dates": "تاريخ النهاية قبل البداية."
+      }
+    },
+    "departments": {
+      "subtitle": "الأقسام ورؤساؤها. رئيس القسم يعتمد إجازات قسمه.",
+      "inactive": "غير نشط",
+      "edit": "تعديل",
+      "empty": "لا توجد أقسام بعد.",
+      "columns": {
+        "code": "الرمز",
+        "name": "الاسم",
+        "manager": "رئيس القسم",
+        "employees": "الموظفون"
+      },
+      "form": {
+        "trigger": "إضافة قسم",
+        "title": "قسم جديد",
+        "editTitle": "تعديل القسم {code}",
+        "code": "الرمز",
+        "nameAr": "الاسم (عربي)",
+        "nameEn": "الاسم (إنجليزي)",
+        "manager": "رئيس القسم",
+        "active": "نشط",
+        "validation": {
+          "code": "الرمز من 2 إلى 20 حرفًا أو رقمًا أو شرطة.",
+          "name": "أدخل الاسمين."
+        }
+      }
+    },
+    "file": {
+      "title": "ملف الموظف",
+      "loading": "جارٍ تحميل الملف…",
+      "error": "تعذر تحميل الملف.",
+      "actions": {
+        "edit": "تعديل البيانات",
+        "compensation": "الراتب والبنك",
+        "terminate": "إنهاء الخدمة",
+        "remove": "إزالة"
+      },
+      "details": "البيانات",
+      "terminatedOn": "تاريخ ترك العمل",
+      "email": "البريد الإلكتروني",
+      "emergency": "جهة اتصال الطوارئ",
+      "basicSalary": "الراتب الأساسي",
+      "payment": "طريقة الصرف",
+      "bankAccount": "الحساب البنكي",
+      "hourlyRate": "تكلفة الساعة",
+      "balances": "إجازات هذا العام",
+      "noBalances": "لا توجد أرصدة إجازات لهذا العام بعد.",
+      "balanceDetail": "من {entitled} · المستخدم {used} · المعلق {pending}",
+      "requests": "آخر الإجازات",
+      "noRequests": "لا توجد طلبات إجازة.",
+      "documents": "المستندات والشهادات",
+      "noDocuments": "لا توجد مستندات مسجلة. أضفها من شاشة الموظفين.",
+      "noExpiry": "بلا انتهاء",
+      "expired": "منتهية",
+      "expiringSoon": "تنتهي قريبًا",
+      "payComponents": "بنود الراتب الثابتة",
+      "noComponents": "لا توجد بدلات أو استقطاعات.",
+      "ended": "منتهٍ",
+      "payslips": "قسائم الراتب",
+      "noPayslips": "لا توجد قسائم راتب بعد."
+    }
+  },
+  "leave": {
+    "subtitle": "طلبات الإجازة وقراراتها والأرصدة وأنواع الإجازات والعطلات الرسمية.",
+    "requestsTitle": "طلبات الإجازة",
+    "searchPlaceholder": "ابحث بالاسم أو المرجع…",
+    "allStatuses": "كل الحالات",
+    "empty": "لا توجد طلبات إجازة.",
+    "cancel": "إلغاء",
+    "confirmCancel": "إلغاء الإجازة {reference}؟ تعود الأيام المعتمدة إلى الرصيد.",
+    "columns": {
+      "reference": "المرجع",
+      "employee": "الموظف",
+      "type": "النوع",
+      "dates": "التواريخ",
+      "days": "الأيام",
+      "status": "الحالة",
+      "action": "إجراء"
+    },
+    "form": {
+      "trigger": "طلب إجازة",
+      "onBehalfTrigger": "تسجيل إجازة لموظف",
+      "title": "طلب إجازة",
+      "onBehalfTitle": "تسجيل إجازة نيابة عن موظف",
+      "description": "تُحسب أيام العمل تلقائيًا دون أيام الراحة والعطلات الرسمية.",
+      "person": "الموظف",
+      "type": "نوع الإجازة",
+      "pickType": "اختر النوع",
+      "startDate": "من",
+      "endDate": "إلى (شاملًا)",
+      "halfDay": "نصف يوم",
+      "reason": "السبب (اختياري)",
+      "validation": {
+        "person": "اختر الموظف.",
+        "type": "اختر نوع الإجازة.",
+        "dates": "تنتهي الإجازة قبل أن تبدأ.",
+        "year": "قدّم طلبًا لكل سنة ميلادية."
+      }
+    },
+    "errors": {
+      "balance": "لا يكفي الرصيد المتبقي، مع احتساب الطلبات المعلقة.",
+      "overlap": "هذه التواريخ تتداخل مع إجازة أخرى معلقة أو معتمدة.",
+      "year": "لا يمكن أن تمتد الإجازة إلى العام الجديد. قدّم طلبًا لكل سنة.",
+      "noWorkingDays": "كل هذه الأيام أيام راحة أو عطلات رسمية.",
+      "noFile": "لا يوجد ملف موظف حالي لهذا الشخص."
+    },
+    "decide": {
+      "approveTitle": "اعتماد {reference} لـ {name}",
+      "rejectTitle": "رفض {reference} لـ {name}",
+      "noteOptional": "ملاحظة (اختياري)",
+      "reason": "السبب",
+      "validation": {
+        "note": "اذكر سبب الرفض."
+      }
+    },
+    "inbox": {
+      "title": "{count, plural, one {طلب إجازة واحد بانتظار قرارك} two {طلبا إجازة بانتظار قرارك} few {# طلبات إجازة بانتظار قرارك} many {# طلب إجازة بانتظار قرارك} other {# طلب إجازة بانتظار قرارك}}",
+      "days": "{days} يوم",
+      "approve": "اعتماد",
+      "reject": "رفض"
+    },
+    "adjust": {
+      "title": "تعديل رصيد {type} لـ {name}",
+      "description": "أيام تُضاف إلى استحقاق هذا العام (أو تُخصم بقيمة سالبة). يُحفظ السبب.",
+      "days": "التعديل (أيام)",
+      "note": "السبب",
+      "validation": {
+        "days": "أدخل عدد الأيام.",
+        "note": "اذكر سبب التعديل."
+      }
+    },
+    "balances": {
+      "title": "الأرصدة",
+      "year": "السنة",
+      "generate": "إنشاء أرصدة {year}",
+      "generated": "{count, plural, =0 {كل الأرصدة موجودة بالفعل.} one {تم إنشاء رصيد واحد.} other {تم إنشاء # رصيد.}}",
+      "empty": "لا توجد أرصدة لهذه السنة بعد. أنشئها، أو تُنشأ مع أول طلب.",
+      "adjust": "تعديل",
+      "columns": {
+        "employee": "الموظف",
+        "type": "النوع",
+        "entitled": "المستحق",
+        "used": "المستخدم",
+        "pending": "المعلق",
+        "remaining": "المتبقي",
+        "action": "إجراء"
+      }
+    },
+    "types": {
+      "title": "أنواع الإجازات",
+      "unpaid": "بدون أجر",
+      "noBalance": "بلا رصيد",
+      "inactive": "غير نشط",
+      "perYear": "{days} يوم سنويًا",
+      "edit": "تعديل",
+      "form": {
+        "trigger": "نوع إجازة جديد",
+        "title": "نوع إجازة جديد",
+        "editTitle": "تعديل نوع الإجازة {code}",
+        "code": "الرمز",
+        "nameAr": "الاسم (عربي)",
+        "nameEn": "الاسم (إنجليزي)",
+        "annualDays": "الأيام في السنة",
+        "carryOver": "أقصى أيام تُرحّل",
+        "isPaid": "مدفوعة الأجر",
+        "deductsBalance": "تُخصم من رصيد سنوي",
+        "requiresDocument": "تحتاج مستندًا داعمًا",
+        "sick": "تُسجل مرضية في الحضور",
+        "active": "نشط",
+        "validation": {
+          "code": "الرمز من 2 إلى 20 حرفًا أو رقمًا أو شرطة سفلية.",
+          "name": "أدخل الاسمين.",
+          "days": "لا يمكن أن تكون الأيام سالبة."
+        }
+      }
+    },
+    "holidays": {
+      "title": "العطلات الرسمية {year}",
+      "empty": "لم تُسجل عطلات رسمية لهذا العام.",
+      "remove": "حذف العطلة",
+      "form": {
+        "trigger": "إضافة عطلة",
+        "title": "عطلة رسمية جديدة",
+        "date": "التاريخ",
+        "nameAr": "الاسم (عربي)",
+        "nameEn": "الاسم (إنجليزي)",
+        "validation": {
+          "name": "أدخل الاسمين."
+        }
+      }
+    },
+    "policy": {
+      "title": "أسبوع العمل والغياب",
+      "restDays": "أيام الراحة الأسبوعية",
+      "dockAbsence": "خصم يوم عن الغياب بدون إذن",
+      "weekdays": {
+        "0": "الأحد",
+        "1": "الاثنين",
+        "2": "الثلاثاء",
+        "3": "الأربعاء",
+        "4": "الخميس",
+        "5": "الجمعة",
+        "6": "السبت"
+      }
+    }
+  },
+  "payroll": {
+    "subtitle": "مسير الرواتب الشهري: احتساب واعتماد وصرف وترحيل إلى الدفاتر.",
+    "empty": "لا توجد مسيرات رواتب بعد.",
+    "statuses": {
+      "DRAFT": "مسودة",
+      "APPROVED": "معتمد",
+      "PAID": "مصروف"
+    },
+    "columns": {
+      "reference": "المرجع",
+      "month": "الشهر",
+      "status": "الحالة",
+      "headcount": "الموظفون",
+      "gross": "الإجمالي",
+      "deductions": "الاستقطاعات",
+      "net": "الصافي"
+    },
+    "actions": {
+      "open": "فتح",
+      "recalculate": "إعادة الاحتساب",
+      "approve": "اعتماد",
+      "reopen": "إعادة فتح",
+      "markPaid": "تسجيل الصرف",
+      "registerPdf": "مسير الرواتب PDF",
+      "delete": "حذف المسودة",
+      "confirmDelete": "حذف مسودة المسير؟ ستُحذف قسائمها.",
+      "addLine": "إضافة بند",
+      "removeLine": "حذف البند"
+    },
+    "detail": {
+      "title": "مسير رواتب {month}",
+      "loading": "جارٍ تحميل المسير…",
+      "warnings": "راجع قبل الاعتماد",
+      "paid": "صُرف في {date} ورُحّل إلى الدفاتر.",
+      "unpaidDays": "{days} يوم بدون أجر",
+      "empty": "لا يوجد أحد على هذا المسير. راجع تواريخ التعيين والرواتب ثم أعد الاحتساب."
+    },
+    "warnings": {
+      "NO_SALARY": "لم يُحدد راتب أساسي لـ {name}.",
+      "NEGATIVE_NET": "صافي راتب {name} أقل من صفر.",
+      "SUSPENDED": "{name} موقوف وليس على هذا المسير."
+    },
+    "sources": {
+      "BASIC": "الراتب الأساسي",
+      "COMPONENT": "بند ثابت",
+      "UNPAID_LEAVE": "إجازة بدون أجر",
+      "ABSENCE": "غياب بدون إذن",
+      "MANUAL": "بند لمرة واحدة"
+    },
+    "new": {
+      "trigger": "مسير شهر جديد",
+      "title": "بدء مسير رواتب شهر",
+      "description": "تُحسب قسيمة كل موظف حالي من ملفه وبنوده وإجازاته بدون أجر وغيابه.",
+      "month": "الشهر",
+      "exists": "لهذا الشهر مسير رواتب بالفعل.",
+      "validation": {
+        "month": "اختر الشهر."
+      }
+    },
+    "line": {
+      "title": "بند لمرة واحدة لـ {name}",
+      "kind": "النوع",
+      "kinds": {
+        "EARNING": "استحقاق",
+        "DEDUCTION": "استقطاع"
+      },
+      "amount": "المبلغ",
+      "label": "الوصف",
+      "labelHint": "ساعات إضافية، مكافأة، استرداد سلفة…",
+      "validation": {
+        "label": "صف البند.",
+        "amount": "أدخل مبلغًا أكبر من صفر."
+      }
+    },
+    "pay": {
+      "title": "تسجيل صرف الرواتب",
+      "description": "يُرحّل الشهر إلى الدفاتر: الرواتب مقابل الحساب المصروف منه، والاستقطاعات المحتجزة كالتزام.",
+      "account": "صُرف من",
+      "pickAccount": "اختر حساب بنك أو خزينة",
+      "paidOn": "تاريخ الصرف",
+      "closed": "الدفاتر مقفلة لهذا التاريخ. اختر تاريخًا لاحقًا.",
+      "validation": {
+        "account": "اختر الحساب الذي صُرف منه."
+      }
+    }
+  },
+  "myHr": {
+    "title": "خدماتي الوظيفية",
+    "back": "العودة إلى العمل",
+    "loading": "جارٍ التحميل…",
+    "error": "تعذر تحميل ملفك.",
+    "noFile": "ليس لديك ملف موظف بعد. تفتحه الموارد البشرية عند التحاقك.",
+    "employeeNo": "الرقم الوظيفي",
+    "department": "القسم",
+    "manager": "المدير المباشر",
+    "hireDate": "تاريخ التعيين",
+    "basicSalary": "الراتب الأساسي",
+    "bankAccount": "حساب الراتب",
+    "balances": "إجازاتي",
+    "noBalances": "لا توجد أرصدة إجازات هذا العام بعد.",
+    "pending": "{days} يوم معلق",
+    "daysLeft": "يوم متبقٍ",
+    "requests": "طلباتي",
+    "noRequests": "لم تطلب أي إجازة.",
+    "days": "{days} يوم",
+    "cancel": "إلغاء",
+    "payslips": "قسائم راتبي",
+    "noPayslips": "لا توجد قسائم راتب بعد."
+  },
+  "signatures": {
+    "title": "التوقيعات",
+    "parties": {
+      "CUSTOMER": "العميل",
+      "COMPANY": "ممثل الشركة",
+      "INSPECTOR": "المعاين",
+      "TECHNICIAN": "الفني"
+    },
+    "signerName": "اسم الموقّع",
+    "signerTitle": "الصفة",
+    "signedAt": "وُقّع في {at}",
+    "capturedBy": "سُجّل بواسطة {name}",
+    "awaiting": "بانتظار التوقيع",
+    "method": {
+      "PEN": "قلم",
+      "TOUCH": "إصبع",
+      "MOUSE": "فأرة"
+    },
+    "consent": {
+      "CONTRACT": "أقرّ بأنني اطّلعت على بنود العقد أعلاه وأوافق عليها.",
+      "INSPECTION": "أقرّ بأنني اطّلعت على نتائج المعاينة والتوصيات أعلاه.",
+      "WORK_ORDER": "أؤكد أن الخدمة الموضّحة أعلاه قد نُفّذت."
+    },
+    "consentLabel": "الإقرار",
+    "staffSigner": "التوقيع باسم {name}",
+    "sign": "توقيع",
+    "signAs": "توقيع {party}",
+    "submit": "حفظ التوقيع",
+    "void": "إبطال",
+    "voidTitle": "إبطال هذا التوقيع",
+    "voidReason": "السبب",
+    "voidHint": "يُحتفظ بالتوقيع كدليل ويُعلَّم بأنه مُبطل.",
+    "voided": "مُبطل",
+    "contentChanged": "تغيّر المستند بعد التوقيع",
+    "legal": "توقيع إلكتروني بسيط: تُحفظ صورة التوقيع مع اسم الموقّع ووقت التوقيع والجهاز المستخدم.",
+    "errors": {
+      "signerName": "أدخل اسم الموقّع.",
+      "consent": "يجب أن يؤشّر الموقّع على الإقرار.",
+      "empty": "ارسم التوقيع أولاً.",
+      "conflict": "وقّع هذا الطرف من قبل. ألغِ ذلك التوقيع أولاً.",
+      "failed": "تعذّر حفظ التوقيع."
+    }
+  },
+  "notifications": {
+    "bell": "الإشعارات",
+    "title": "الإشعارات",
+    "unread": "{count, plural, =0 {لا جديد} one {# غير مقروء} two {# غير مقروءين} few {# غير مقروءة} many {# غير مقروء} other {# غير مقروء}}",
+    "empty": "لا توجد إشعارات جديدة.",
+    "markAllRead": "تعليم الكل كمقروء",
+    "viewAll": "فتح مركز التنبيهات",
+    "emailDigest": "أرسل لي ملخص المخزون يومياً بالبريد",
+    "justNow": "الآن",
+    "stock": {
+      "LOW_STOCK": "{product} قارب على النفاد: متبقٍ {quantity} {unit} (حد الطلب {threshold})",
+      "WAREHOUSE_LOW_STOCK": "{product} منخفض في {warehouse}: {quantity} {unit} (حد الطلب {threshold})",
+      "EXPIRING": "التشغيلة {batch} من {product} في {warehouse} تنتهي في {date}",
+      "EXPIRED": "التشغيلة {batch} من {product} في {warehouse} انتهت في {date} — لا تُستخدم",
+      "NEGATIVE_STOCK": "التشغيلة {batch} من {product} في {warehouse} رصيدها سالب ({quantity} {unit})",
+      "LEDGER_DRIFT": "التشغيلة {batch} من {product} في {warehouse}: الرصيد {quantity} يختلف عن السجل ({threshold})"
+    }
+  },
+  "stockAlerts": {
+    "title": "تنبيهات المخزون",
+    "subtitle": "المخزون المنخفض والصلاحية ومشكلات الأرصدة في كل المخازن.",
+    "recheck": "إعادة الفحص الآن",
+    "rechecked": "{created} جديد، {resolved} تم حله",
+    "acknowledge": "اطلعت",
+    "acknowledgeTitle": "الاطلاع على التنبيه",
+    "acknowledgeDescription": "{product}. يبقى في القائمة حتى تزول الحالة، ويعود إذا ساءت.",
+    "acknowledgeNote": "ملاحظة (اختياري)",
+    "acknowledgedBy": "اطلع عليه {name}",
+    "pdfTitle": "تنبيهات المخزون",
+    "empty": "لا توجد تنبيهات مطابقة.",
+    "summary": {
+      "open": "مفتوح",
+      "acknowledged": "تم الاطلاع"
+    },
+    "filters": {
+      "status": "الحالة",
+      "kind": "النوع",
+      "warehouse": "المخزن",
+      "allStatuses": "كل الحالات",
+      "allKinds": "كل الأنواع",
+      "allWarehouses": "كل المخازن"
+    },
+    "status": {
+      "OPEN": "مفتوح",
+      "ACKNOWLEDGED": "تم الاطلاع",
+      "RESOLVED": "تم الحل"
+    },
+    "kind": {
+      "LOW_STOCK": "مخزون منخفض",
+      "WAREHOUSE_LOW_STOCK": "منخفض في مخزن",
+      "EXPIRING": "قارب على الانتهاء",
+      "EXPIRED": "منتهي الصلاحية",
+      "NEGATIVE_STOCK": "رصيد سالب",
+      "LEDGER_DRIFT": "اختلاف عن السجل"
+    },
+    "columns": {
+      "severity": "الخطورة",
+      "kind": "التنبيه",
+      "product": "الصنف",
+      "warehouse": "المخزن",
+      "batch": "التشغيلة",
+      "quantity": "الكمية",
+      "threshold": "الحد",
+      "expiry": "الصلاحية",
+      "since": "منذ",
+      "status": "الحالة",
+      "action": "إجراء"
+    },
+    "settings": {
+      "title": "سياسة التنبيهات",
+      "description": "متى تبدأ التشغيلة بالتنبيه قبل انتهاء صلاحيتها، ومتى يُرسل ملخص البريد اليومي.",
+      "expiryWarningDays": "التنبيه قبل انتهاء الصلاحية بعدد أيام",
+      "digestHour": "ساعة الملخص اليومي",
+      "digestOff": "متوقف",
+      "save": "حفظ السياسة",
+      "saved": "تم الحفظ.",
+      "hint": "يُرسل الملخص فقط لمن يفعّله من قائمة المستخدم، وعند تهيئة البريد."
+    }
+  },
+  "devices": {
+    "title": "أجهزة المراقبة",
+    "summary": "{active} نشط · {placed} على الخريطة",
+    "activityNone": "لا يوجد نشاط",
+    "neverRead": "لم يُقرأ بعد",
+    "empty": "لا توجد أجهزة بعد.",
+    "types": {
+      "RODENT_BAIT_STATION": "محطة طعوم قوارض",
+      "RODENT_TRAP": "مصيدة قوارض",
+      "INSECT_LIGHT_TRAP": "مصيدة ضوئية للحشرات",
+      "GLUE_BOARD": "لوح لاصق",
+      "PHEROMONE_TRAP": "مصيدة فرمونية",
+      "OTHER": "أخرى"
+    },
+    "placements": {
+      "INTERNAL": "داخلي",
+      "EXTERNAL": "خارجي",
+      "PERIMETER": "السور الخارجي"
+    },
+    "conditions": {
+      "OK": "سليمة",
+      "DAMAGED": "تالفة",
+      "MISSING": "مفقودة",
+      "INACCESSIBLE": "يتعذر الوصول"
+    },
+    "statuses": {
+      "RETIRED": "مُستبعد"
+    },
+    "tabs": {
+      "map": "الخريطة",
+      "list": "القائمة"
+    },
+    "actions": {
+      "add": "إضافة جهاز",
+      "bulk": "إضافة مجموعة",
+      "labels": "طباعة ملصقات QR",
+      "setSiteLocation": "تحديد موقع المنشأة على الخريطة",
+      "siteAtMyLocation": "المنشأة في موقعي الحالي",
+      "edit": "تعديل",
+      "retire": "استبعاد",
+      "reactivate": "إعادة تفعيل",
+      "delete": "حذف",
+      "confirmDelete": "حذف الجهاز {code}؟ لا يمكن التراجع عن ذلك.",
+      "history": "سجل القراءات",
+      "placeOnMap": "وضع على الخريطة",
+      "useMyLocation": "استخدم موقعي",
+      "clearLocation": "إزالة من الخريطة",
+      "cancel": "إلغاء"
+    },
+    "filters": {
+      "allTypes": "كل الأنواع",
+      "showRetired": "إظهار المستبعد"
+    },
+    "form": {
+      "titleNew": "إضافة جهاز",
+      "titleEdit": "تعديل الجهاز {code}",
+      "code": "الكود",
+      "type": "النوع",
+      "placement": "الموضع",
+      "area": "المنطقة",
+      "noArea": "بدون منطقة",
+      "locationNote": "المكان بالتحديد",
+      "notes": "ملاحظات",
+      "validation": {
+        "code": "استخدم من 1 إلى 32 حرفًا أو رقمًا أو نقطة أو شرطة."
+      }
+    },
+    "bulk": {
+      "title": "إضافة مجموعة أجهزة مرقّمة",
+      "description": "ينشئ أجهزة بأكواد متتالية من النوع والمنطقة نفسيهما.",
+      "prefix": "البادئة",
+      "start": "الرقم الأول",
+      "count": "العدد",
+      "pad": "عدد الخانات",
+      "preview": "{count, plural, one {جهاز واحد:} two {جهازان:} few {# أجهزة:} many {# جهازًا:} other {# جهاز:}}",
+      "validation": "تحقق من البادئة (حتى 16 حرفًا) وعدد بين 1 و200."
+    },
+    "map": {
+      "legend": {
+        "clear": "بدون نشاط",
+        "low": "منخفض / متوسط",
+        "high": "مرتفع / حرج",
+        "stale": "لم يُقرأ منذ 35 يومًا",
+        "fault": "تالف / مفقود"
+      },
+      "unplaced": "غير موضوعة على الخريطة ({count})",
+      "placing": "انقر على الخريطة حيث يوجد {code}.",
+      "placingSite": "انقر على الخريطة عند مدخل المنشأة.",
+      "placed": "تم حفظ الموقع.",
+      "siteLocationSaved": "تم حفظ موقع المنشأة.",
+      "locating": "جارٍ تحديد موقعك…",
+      "locationError": "موقعك غير متاح. اسمح بالوصول إلى الموقع (يتطلب HTTPS) وأعد المحاولة.",
+      "accuracyWarning": "دقة GPS {m} متر فقط، وقد يكون الموضع غير دقيق. هل تريد الحفظ؟",
+      "accuracy": "الدقة ±{m} متر",
+      "noLocation": "لم يُحدد موقع هذه المنشأة على الخريطة بعد. حدده على الخريطة أو من موقعك لعرض الأجهزة حوله.",
+      "selectHint": "اختر جهازًا من الخريطة أو من القائمة.",
+      "onMap": "على الخريطة"
+    },
+    "history": {
+      "title": "سجل القراءات",
+      "empty": "لا توجد قراءات بعد."
+    },
+    "round": {
+      "catchShort": "{count} مصطاد",
+      "baitShort": "استُهلك {pct}% من الطُعم",
+      "baitReplaced": "تم استبدال الطُعم",
+      "deviceReplaced": "تم استبدال اللوح / الطُعم الجاذب / المحطة"
+    },
+    "errors": {
+      "conflict": "هذا الكود مستخدم بالفعل في هذا الموقع.",
+      "failed": "لم تنجح العملية. حاول مرة أخرى.",
+      "load": "تعذر تحميل الأجهزة.",
+      "hasReadings": "لهذا الجهاز قراءات فلا يمكن حذفه. استبعده بدلًا من ذلك."
+    }
+  },
+  "calendar": {
+    "title": "التقويم",
+    "subtitle": "الزيارات والمعاينات والتجديدات والإجازات وانتهاء التراخيص والأحداث في مكان واحد",
+    "today": "اليوم",
+    "previous": "السابق",
+    "next": "التالي",
+    "views": {
+      "label": "العرض",
+      "month": "شهر",
+      "week": "أسبوع",
+      "day": "يوم"
+    },
+    "sources": {
+      "VISIT": "زيارة",
+      "WORK_ORDER": "أمر عمل",
+      "INSPECTION": "معاينة",
+      "CONTRACT_RENEWAL": "تجديد عقد",
+      "LEAVE": "إجازة",
+      "CREDENTIAL_EXPIRY": "انتهاء ترخيص",
+      "EVENT": "حدث",
+      "TASK": "مهمة"
+    },
+    "sourceFilters": {
+      "VISIT": "الزيارات وأوامر العمل",
+      "INSPECTION": "المعاينات",
+      "CONTRACT_RENEWAL": "تجديدات العقود",
+      "LEAVE": "الإجازات",
+      "CREDENTIAL_EXPIRY": "انتهاء التراخيص",
+      "EVENT": "الأحداث والمهام"
+    },
+    "filters": {
+      "branch": "الفرع",
+      "allBranches": "كل الفروع",
+      "team": "الفريق",
+      "allTeams": "كل الفرق",
+      "technician": "الفني",
+      "allTechnicians": "الجميع",
+      "sources": "إظهار",
+      "includeCancelled": "إظهار الملغى"
+    },
+    "allDay": "طوال اليوم",
+    "more": "+{count} أخرى",
+    "empty": "لا شيء في هذه الفترة.",
+    "emptyDay": "لا شيء في هذا اليوم.",
+    "loading": "جارٍ تحميل التقويم…",
+    "error": "تعذر تحميل التقويم.",
+    "truncated": "في هذه الفترة عناصر أكثر مما يمكن عرضه دفعة واحدة. ضيّقها بالفلاتر.",
+    "create": {
+      "title": "جديد",
+      "visit": "زيارة",
+      "inspection": "معاينة",
+      "event": "حدث",
+      "task": "مهمة"
+    },
+    "event": {
+      "newTitle": "حدث جديد",
+      "editTitle": "تعديل الحدث",
+      "title": "العنوان",
+      "kind": "النوع",
+      "allDay": "طوال اليوم",
+      "startsAt": "يبدأ",
+      "endsAt": "ينتهي",
+      "assignee": "لمن",
+      "me": "أنا",
+      "nobody": "لا أحد بعينه",
+      "team": "الفريق",
+      "noTeam": "بدون فريق",
+      "branch": "الفرع",
+      "allBranches": "كل الفروع",
+      "location": "المكان",
+      "description": "التفاصيل",
+      "delete": "حذف",
+      "confirmDelete": "حذف هذا الحدث؟",
+      "edit": "تعديل",
+      "markDone": "تم الإنجاز",
+      "reopen": "إعادة فتح",
+      "kinds": {
+        "MEETING": "اجتماع",
+        "TRAINING": "تدريب",
+        "TASK": "مهمة",
+        "REMINDER": "تذكير",
+        "HOLIDAY": "عطلة",
+        "OTHER": "أخرى"
+      },
+      "validation": {
+        "title": "اكتب عنوانًا من حرفين على الأقل.",
+        "start": "حدد وقت البداية والنهاية.",
+        "order": "لا يمكن أن ينتهي قبل أن يبدأ.",
+        "failed": "تعذر حفظ الحدث."
+      }
+    },
+    "reschedule": {
+      "saved": "تم تغيير الموعد.",
+      "failed": "تعذر النقل. ربما بدأ العمل بالفعل.",
+      "pastWarning": "الموعد الجديد في الماضي.",
+      "onLeaveWarning": "{name} في إجازة في ذلك اليوم.",
+      "confirm": "هل تريد النقل على أي حال؟",
+      "notMovable": "بدأ العمل، فلم يعد نقله من التقويم ممكنًا."
+    },
+    "details": {
+      "when": "الموعد",
+      "reference": "المرجع",
+      "status": "الحالة",
+      "kind": "النوع",
+      "leaveType": "نوع الإجازة",
+      "person": "الشخص",
+      "team": "الفريق",
+      "site": "الموقع",
+      "location": "المكان",
+      "renewal": "التجديد",
+      "organiser": "المنظِّم",
+      "manage": "إدارة الزيارة",
+      "open": "فتح"
+    },
+    "renewal": {
+      "daysLeft": "{count, plural, =0 {ينتهي اليوم} one {ينتهي بعد يوم} two {ينتهي بعد يومين} few {ينتهي بعد # أيام} many {ينتهي بعد # يومًا} other {ينتهي بعد # يوم}}",
+      "ended": "انتهى منذ {count, plural, one {يوم} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}"
+    },
+    "taskStatus": {
+      "OPEN": "مفتوحة",
+      "DONE": "منجزة"
+    }
+  },
+  "leadStatus": {
+    "NEW": "جديد",
+    "CONTACTED": "تم التواصل",
+    "QUALIFIED": "مؤهل",
+    "QUOTED": "تم تقديم عرض",
+    "WON": "تم الفوز",
+    "LOST": "مفقود"
+  },
+  "leadSource": {
+    "CAMPAIGN": "حملة",
+    "REFERRAL": "ترشيح",
+    "WEBSITE": "الموقع الإلكتروني",
+    "SOCIAL_MEDIA": "وسائل التواصل",
+    "PHONE_CALL": "مكالمة هاتفية",
+    "WALK_IN": "زيارة مباشرة",
+    "FIELD_VISIT": "زيارة ميدانية",
+    "EXISTING_CUSTOMER": "عميل حالي",
+    "OTHER": "أخرى"
+  },
+  "leadLostReason": {
+    "PRICE": "السعر",
+    "COMPETITOR": "اختار منافسًا",
+    "NO_RESPONSE": "لا يوجد رد",
+    "NOT_INTERESTED": "غير مهتم",
+    "OUT_OF_SERVICE_AREA": "خارج نطاق الخدمة",
+    "DUPLICATE": "مكرر",
+    "OTHER": "أخرى"
+  },
+  "marketingChannel": {
+    "FACEBOOK": "فيسبوك",
+    "INSTAGRAM": "إنستجرام",
+    "TIKTOK": "تيك توك",
+    "GOOGLE_ADS": "إعلانات جوجل",
+    "WHATSAPP": "واتساب",
+    "SMS": "رسائل نصية",
+    "EMAIL": "البريد الإلكتروني",
+    "WEBSITE": "الموقع الإلكتروني",
+    "PRINT": "مطبوعات (منشورات، كتيبات)",
+    "OUTDOOR": "إعلانات خارجية (لوحات، سيارات)",
+    "RADIO_TV": "راديو وتلفزيون",
+    "EXHIBITION": "معرض",
+    "FIELD": "تسويق ميداني",
+    "REFERRAL_PROGRAM": "برنامج الترشيحات",
+    "OTHER": "أخرى"
+  },
+  "campaignStatus": {
+    "PLANNED": "مخططة",
+    "ACTIVE": "نشطة",
+    "PAUSED": "متوقفة مؤقتًا",
+    "COMPLETED": "مكتملة",
+    "CANCELLED": "ملغاة"
+  },
+  "adStatus": {
+    "DRAFT": "مسودة",
+    "ACTIVE": "نشط",
+    "PAUSED": "متوقف مؤقتًا",
+    "ENDED": "منتهٍ"
+  },
+  "marketingActivityKind": {
+    "CALL": "مكالمة",
+    "WHATSAPP": "واتساب",
+    "EMAIL": "بريد إلكتروني",
+    "MEETING": "اجتماع",
+    "SITE_VISIT": "زيارة موقع",
+    "FIELD_CANVASS": "جولة ميدانية",
+    "EVENT": "فعالية / معرض",
+    "FOLLOW_UP": "متابعة",
+    "NOTE": "ملاحظة",
+    "STATUS_CHANGE": "تغيير الحالة"
+  },
+  "leads": {
+    "title": "العملاء المحتملون",
+    "subtitle": "المسار من أول تواصل حتى توقيع العقد.",
+    "searchPlaceholder": "ابحث بالاسم أو الشركة أو الهاتف أو الرقم المرجعي",
+    "mineOnly": "الخاصة بي فقط",
+    "all": "الكل",
+    "unassigned": "غير مسند",
+    "open": "فتح",
+    "followUps": {
+      "title": "متابعات مستحقة",
+      "overdue": "{count, plural, =0 {لا توجد متابعات متأخرة} one {متابعة متأخرة واحدة} other {# متابعات متأخرة}}",
+      "today": "{count, plural, =0 {لا شيء مستحق اليوم} one {متابعة واحدة اليوم} other {# متابعات اليوم}}",
+      "showOverdue": "عرض المتأخرة",
+      "showToday": "عرض متابعات اليوم",
+      "clear": "عرض الكل"
+    },
+    "columns": {
+      "reference": "المرجع",
+      "contact": "جهة الاتصال",
+      "phone": "الهاتف",
+      "source": "المصدر",
+      "assignedTo": "المسؤول",
+      "status": "الحالة",
+      "followUp": "المتابعة التالية",
+      "created": "تاريخ الإضافة",
+      "action": "إجراء"
+    },
+    "form": {
+      "trigger": "عميل محتمل جديد",
+      "title": "عميل محتمل جديد",
+      "description": "من تواصل، وكيف نصل إليه، ومن أين جاء.",
+      "contactName": "اسم جهة الاتصال",
+      "companyName": "الشركة / المنشأة",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "city": "المدينة",
+      "address": "العنوان",
+      "customerType": "نوع العميل",
+      "facilityType": "نوع المنشأة",
+      "interest": "ما الذي يسأل عنه",
+      "interestHint": "الآفات، الخدمة، مساحة المنشأة…",
+      "estimatedValue": "القيمة التقديرية",
+      "source": "المصدر",
+      "campaign": "الحملة",
+      "ad": "الإعلان",
+      "none": "بدون",
+      "assignedTo": "إسناد إلى",
+      "assignSelf": "أنا",
+      "nextFollowUp": "المتابعة التالية",
+      "referredBy": "رشحه",
+      "validation": {
+        "contactName": "أدخل اسم جهة الاتصال.",
+        "phone": "أدخل رقم الهاتف.",
+        "campaign": "اختر الحملة التي جاء منها العميل المحتمل."
+      }
+    },
+    "duplicates": {
+      "title": "رقم الهاتف هذا معروف مسبقًا",
+      "lead": "عميل محتمل {reference} · {name}",
+      "customer": "عميل {code} · {name}",
+      "hint": "تحقق قبل إنشاء سجل ثانٍ للشخص نفسه."
+    },
+    "status": {
+      "trigger": "تغيير الحالة",
+      "title": "تغيير الحالة",
+      "target": "نقل إلى",
+      "lostReason": "لماذا فُقد؟",
+      "note": "ملاحظة",
+      "noTargets": "لا يوجد انتقال يدوي من هذه الحالة.",
+      "wonHint": "يُحتسب الفوز عند قبول عرض السعر؛ لا تحدده يدويًا إلا إذا تم الاتفاق على العقد خارج النظام.",
+      "validation": {
+        "target": "اختر الحالة الجديدة.",
+        "lostReason": "اختر سبب فقد العميل المحتمل."
+      }
+    },
+    "assign": {
+      "trigger": "إسناد",
+      "claim": "استلام",
+      "title": "إسناد العميل المحتمل",
+      "assignee": "إسناد إلى",
+      "validation": "اختر من سيتابع هذا العميل المحتمل."
+    },
+    "activity": {
+      "trigger": "تسجيل نشاط",
+      "title": "تسجيل نشاط ميداني",
+      "leadTitle": "تسجيل نشاط — {reference}",
+      "kind": "نوع النشاط",
+      "occurredAt": "الوقت",
+      "duration": "المدة (بالدقائق)",
+      "location": "الموقع",
+      "useLocation": "استخدم موقعي",
+      "locating": "جارٍ تحديد الموقع…",
+      "located": "تم تسجيل الموقع ({accuracy} م)",
+      "locationError": "تعذر تحديد موقعك.",
+      "outcome": "النتيجة",
+      "notes": "ملاحظات",
+      "nextFollowUp": "المتابعة التالية",
+      "campaign": "الحملة",
+      "none": "بدون",
+      "validation": {
+        "kind": "اختر نوع النشاط."
+      }
+    },
+    "convert": {
+      "trigger": "تحويل إلى عميل",
+      "title": "تحويل إلى عميل",
+      "description": "تصبح جهة اتصال العميل المحتمل جهة الاتصال الرئيسية للعميل.",
+      "modeNew": "عميل جديد",
+      "modeExisting": "عميل حالي",
+      "customerName": "اسم العميل",
+      "customerType": "نوع العميل",
+      "taxNumber": "الرقم الضريبي",
+      "addSite": "إنشاء أول موقع أيضًا",
+      "siteName": "اسم الموقع",
+      "siteAddress": "العنوان",
+      "siteCity": "المدينة",
+      "facilityType": "نوع المنشأة",
+      "branch": "الفرع",
+      "none": "بدون",
+      "existing": "عميل بنفس رقم الهاتف",
+      "existingNone": "لا يوجد عميل بنفس رقم الهاتف.",
+      "validation": {
+        "name": "أدخل اسم العميل.",
+        "site": "أدخل اسم الموقع وعنوانه ومدينته.",
+        "existing": "اختر العميل."
+      }
+    },
+    "file": {
+      "title": "العميل المحتمل {reference}",
+      "contact": "جهة الاتصال",
+      "company": "الشركة",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "city": "المدينة",
+      "source": "المصدر",
+      "campaign": "الحملة",
+      "ad": "الإعلان",
+      "assignedTo": "المسؤول",
+      "estimatedValue": "القيمة التقديرية",
+      "followUp": "المتابعة التالية",
+      "interest": "مهتم بـ",
+      "customer": "العميل",
+      "lostReason": "سبب الفقد",
+      "referredBy": "رشحه",
+      "timeline": "السجل الزمني",
+      "noActivity": "لم يُسجل أي نشاط بعد.",
+      "quotes": "عروض الأسعار",
+      "noQuotes": "لا توجد عروض أسعار بعد.",
+      "createQuote": "إنشاء عرض سعر",
+      "quoteHint": "حوّل العميل المحتمل إلى عميل لتقديم عرض سعر.",
+      "delete": "حذف العميل المحتمل",
+      "deleteConfirm": "حذف هذا العميل المحتمل؟ لا يمكن التراجع عن ذلك.",
+      "by": "بواسطة {name}"
+    },
+    "activityLog": {
+      "title": "سجل الأنشطة",
+      "subtitle": "المكالمات والزيارات والعمل الميداني لفريق التسويق خلال آخر 30 يومًا.",
+      "everyone": "الجميع",
+      "columns": {
+        "when": "الوقت",
+        "who": "بواسطة",
+        "kind": "النشاط",
+        "lead": "العميل المحتمل / الحملة",
+        "outcome": "النتيجة"
+      }
+    }
+  },
+  "marketing": {
+    "title": "التسويق والإعلانات",
+    "subtitle": "الحملات والإنفاق ومسار العملاء المحتملين ومستهدفات الفريق.",
+    "window": {
+      "label": "الفترة",
+      "d30": "30 يومًا",
+      "d90": "90 يومًا",
+      "d365": "12 شهرًا"
+    },
+    "kpis": {
+      "leads": "العملاء المحتملون",
+      "conversion": "معدل التحويل",
+      "spend": "الإنفاق",
+      "cpl": "تكلفة العميل المحتمل",
+      "cpa": "تكلفة الاكتساب",
+      "booked": "قيمة العقود",
+      "invoiced": "الإيراد المفوتر",
+      "roi": "العائد على الاستثمار",
+      "avgDaysToWin": "متوسط أيام الفوز",
+      "unattributed": "إنفاق غير مرتبط بحملة: {amount}",
+      "hint": "تُحتسب العملاء المحتملون المضافون والإنفاق المعتمد خلال الفترة. يتدفق الإيراد من العميل المحتمل إلى عرض السعر ثم العقد ثم الفاتورة، لذا يرتفع العائد لفترة حديثة مع صدور الفواتير."
+    },
+    "funnel": {
+      "title": "مسار التحويل",
+      "created": "أُضيف",
+      "contacted": "تم التواصل",
+      "qualified": "مؤهل",
+      "quoted": "تم تقديم عرض",
+      "won": "تم الفوز",
+      "lost": "مفقود"
+    },
+    "byChannel": {
+      "title": "حسب القناة",
+      "channel": "القناة",
+      "spend": "الإنفاق",
+      "leads": "العملاء المحتملون",
+      "won": "تم الفوز",
+      "cpl": "تكلفة العميل"
+    },
+    "bySource": {
+      "title": "حسب المصدر",
+      "source": "المصدر",
+      "leads": "العملاء المحتملون",
+      "won": "تم الفوز"
+    },
+    "campaigns": {
+      "title": "الحملات",
+      "searchPlaceholder": "ابحث في الحملات",
+      "allStatuses": "كل الحالات",
+      "columns": {
+        "reference": "المرجع",
+        "name": "الحملة",
+        "channel": "القناة",
+        "status": "الحالة",
+        "dates": "المدة",
+        "budget": "الميزانية",
+        "spend": "الإنفاق",
+        "leads": "العملاء المحتملون",
+        "won": "تم الفوز",
+        "cpl": "تكلفة العميل",
+        "action": "إجراء"
+      },
+      "open": "فتح"
+    },
+    "campaignForm": {
+      "trigger": "حملة جديدة",
+      "editTrigger": "تعديل",
+      "title": "حملة جديدة",
+      "editTitle": "تعديل الحملة {reference}",
+      "description": "يُسجل الإنفاق الفعلي كمصروفات تسويق على الحملة.",
+      "name": "الاسم",
+      "channel": "القناة الرئيسية",
+      "status": "الحالة",
+      "objective": "الهدف",
+      "audience": "الجمهور المستهدف",
+      "startDate": "تبدأ",
+      "endDate": "تنتهي",
+      "budget": "الميزانية",
+      "branch": "الفرع",
+      "owner": "المسؤول",
+      "none": "بدون",
+      "validation": {
+        "name": "أدخل اسم الحملة.",
+        "dates": "لا يمكن أن تنتهي الحملة قبل أن تبدأ."
+      }
+    },
+    "campaign": {
+      "title": "{reference} · {name}",
+      "budgetUsed": "تم إنفاق {pct}% من الميزانية",
+      "noBudget": "لم تُحدد ميزانية",
+      "spend": "الإنفاق",
+      "budget": "الميزانية",
+      "ads": "الإعلانات",
+      "noAds": "لا توجد إعلانات بعد.",
+      "spendList": "الإنفاق",
+      "noSpend": "لم يُسجل إنفاق.",
+      "recordSpend": "تسجيل إنفاق",
+      "leads": "أحدث العملاء المحتملين",
+      "noLeads": "لا يوجد عملاء محتملون بعد.",
+      "ctr": "نسبة النقر",
+      "impressions": "مرات الظهور",
+      "clicks": "النقرات",
+      "adLeads": "العملاء المحتملون",
+      "owner": "المسؤول",
+      "objective": "الهدف",
+      "audience": "الجمهور",
+      "delete": "حذف"
+    },
+    "adForm": {
+      "trigger": "إضافة إعلان",
+      "editTrigger": "تعديل",
+      "title": "إضافة إعلان",
+      "editTitle": "تعديل الإعلان",
+      "name": "الاسم",
+      "channel": "القناة",
+      "sameAsCampaign": "نفس قناة الحملة",
+      "placement": "مكان الظهور / الاستهداف",
+      "url": "الرابط",
+      "trackingCode": "كود التتبع أو الخصم",
+      "status": "الحالة",
+      "impressions": "مرات الظهور",
+      "clicks": "النقرات",
+      "validation": {
+        "name": "أدخل اسم الإعلان.",
+        "clicks": "لا يمكن أن تتجاوز النقرات مرات الظهور."
+      }
+    },
+    "team": {
+      "title": "فريق التسويق",
+      "subtitle": "المستهدف مقابل الفعلي خلال الشهر.",
+      "month": "الشهر",
+      "columns": {
+        "marketer": "المسوق",
+        "leads": "العملاء المحتملون",
+        "won": "تم الفوز",
+        "visits": "الزيارات",
+        "activities": "الأنشطة",
+        "conversion": "التحويل",
+        "booked": "قيمة العقود",
+        "action": "إجراء"
+      },
+      "noTarget": "بدون مستهدف",
+      "ofTarget": "{actual} / {target}",
+      "setTarget": "تحديد المستهدف"
+    },
+    "targetForm": {
+      "title": "المستهدف الشهري — {name}",
+      "description": "لشهر {month}.",
+      "leads": "العملاء المحتملون",
+      "won": "تم الفوز",
+      "visits": "الزيارات",
+      "revenue": "قيمة العقود"
+    }
+  },
+  "auditKind": {
+    "WORK_ORDER": "عمل منجز",
+    "SITE": "جولة في الموقع",
+    "PROCESS": "إجراء داخلي"
+  },
+  "auditOutcome": {
+    "PASS": "ناجح",
+    "CONDITIONAL": "ناجح بشروط",
+    "FAIL": "راسب"
+  },
+  "ncrSource": {
+    "AUDIT": "تدقيق الجودة",
+    "WORK_ORDER_REVIEW": "مراجعة العمل",
+    "COMPLAINT": "شكوى",
+    "INCIDENT": "حادث",
+    "INTERNAL": "داخلي"
+  },
+  "capaKind": {
+    "CORRECTION": "تصحيح فوري",
+    "CORRECTIVE": "إجراء تصحيحي",
+    "PREVENTIVE": "إجراء وقائي"
+  },
+  "rootCauseCategory": {
+    "PEOPLE": "الأفراد",
+    "METHOD": "طريقة العمل",
+    "MATERIAL": "المواد",
+    "EQUIPMENT": "المعدات",
+    "ENVIRONMENT": "البيئة",
+    "MEASUREMENT": "القياس"
+  },
+  "checklistPurpose": {
+    "SERVICE": "مراجعة العمل",
+    "QA_AUDIT": "تدقيق الجودة"
   }
 }

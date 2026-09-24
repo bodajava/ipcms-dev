@@ -2,13 +2,12 @@ import { Controller, Get, Injectable, Module, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import {
   ComplaintStatus,
   ContractStatus,
   InspectionStatus,
   InvoiceStatus,
-  RoleName,
   VisitStatus,
   WorkOrderStatus,
 } from '../../generated/prisma/enums';
@@ -216,49 +215,32 @@ export class DashboardService {
   }
 }
 
-const MANAGEMENT = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SUPERVISOR,
-  RoleName.QUALITY_OFFICER,
-  RoleName.FINANCE,
-  RoleName.SALES,
-];
-
 @ApiTags('dashboard')
 @ApiBearerAuth()
 @Controller('dashboard')
 export class DashboardController {
   constructor(private readonly service: DashboardService) {}
 
-  @Roles(...MANAGEMENT)
+  @RequirePermission('dashboard.view')
   @Get('summary')
   @ApiOperation({ summary: 'The daily management board (manual §18)' })
   summary() {
     return this.service.summary();
   }
 
-  @Roles(...MANAGEMENT)
+  @RequirePermission('dashboard.view')
   @Get('recent-visits')
   recentVisits(@Query('limit') limit?: string) {
     return this.service.recentVisits(limit ? Number(limit) : undefined);
   }
 
-  @Roles(
-    RoleName.SENIOR_MANAGEMENT,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.FINANCE,
-  )
+  @RequirePermission('dashboard.revenue')
   @Get('revenue')
   revenue(@Query('days') days?: string) {
     return this.service.revenue(days ? Number(days) : undefined);
   }
 
-  @Roles(
-    RoleName.SENIOR_MANAGEMENT,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SUPERVISOR,
-  )
+  @RequirePermission('dashboard.technicianPerformance')
   @Get('technician-performance')
   technicianPerformance(@Query('days') days?: string) {
     return this.service.technicianPerformance(days ? Number(days) : undefined);

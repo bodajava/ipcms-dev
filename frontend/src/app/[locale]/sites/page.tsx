@@ -11,6 +11,10 @@ import { NewSiteDialog } from "@/components/forms/new-site-dialog";
 import { SiteAreasDialog } from "@/components/forms/site-areas-dialog";
 import { SiteHistoryDialog } from "@/components/reports/site-history-dialog";
 import { Button } from "@/components/ui/button";
+import { SiteDevicesDialog } from "@/components/devices/site-devices-dialog";
+import { DeviceActivityDialog } from "@/components/reports/device-activity-dialog";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 
 export default function SitesPage() {
   const t = useTranslations("sites");
@@ -19,6 +23,11 @@ export default function SitesPage() {
   const [q, setQ] = useState("");
   const [managing, setManaging] = useState<SiteRow | null>(null);
   const [history, setHistory] = useState<SiteRow | null>(null);
+  const [devices, setDevices] = useState<SiteRow | null>(null);
+  const [deviceReport, setDeviceReport] = useState<SiteRow | null>(null);
+  const { user } = useAuth();
+  const maySeeDevices = can(user, "devices.read");
+  const maySeeDeviceReport = can(user, "reports.deviceActivity");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["sites", page, q],
@@ -51,8 +60,9 @@ export default function SitesPage() {
     },
     { header: t("columns.areas"), cell: (r) => r._count.areas, align: "end" },
     { header: t("columns.visits"), cell: (r) => r._count.visits, align: "end" },
+    { header: t("columns.devices"), cell: (r) => r._count.devices ?? 0, align: "end" },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       cell: (row) => (
         <div className="flex flex-wrap justify-end gap-2">
@@ -62,6 +72,16 @@ export default function SitesPage() {
           <Button size="sm" variant="outline" onClick={() => setManaging(row)}>
             {t("manageAreas")}
           </Button>
+          {maySeeDevices ? (
+            <Button size="sm" variant="outline" onClick={() => setDevices(row)}>
+              {t("manageDevices")}
+            </Button>
+          ) : null}
+          {maySeeDeviceReport && (row._count.devices ?? 0) > 0 ? (
+            <Button size="sm" variant="outline" onClick={() => setDeviceReport(row)}>
+              {t("deviceReport")}
+            </Button>
+          ) : null}
         </div>
       ),
     },
@@ -81,7 +101,7 @@ export default function SitesPage() {
         />
         <NewSiteDialog />
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getSites(p, q, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}
@@ -93,6 +113,8 @@ export default function SitesPage() {
       />
       {managing ? <SiteAreasDialog site={managing} onClose={() => setManaging(null)} /> : null}
       {history ? <SiteHistoryDialog site={history} onClose={() => setHistory(null)} /> : null}
+      {devices ? <SiteDevicesDialog site={devices} onClose={() => setDevices(null)} /> : null}
+      {deviceReport ? <DeviceActivityDialog site={deviceReport} onClose={() => setDeviceReport(null)} /> : null}
     </DashboardShell>
   );
 }

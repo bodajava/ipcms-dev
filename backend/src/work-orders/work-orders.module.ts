@@ -4,9 +4,12 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Headers,
   Injectable,
+  Ip,
   Module,
   NotFoundException,
+  Optional,
   Param,
   Post,
   Query,
@@ -26,22 +29,38 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Length,
+  Matches,
+  MaxLength,
   Min,
   IsEnum,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
+import { PermissionsService } from '../permissions/permissions.service';
+import { StockAlertsService } from '../stock-alerts/stock-alerts.service';
 import { StorageService } from '../storage/storage.service';
 import { asStringArray } from '../common/json-array';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import {
-  RoleName,
+  SIGNATURE_MAX_DATA_URL,
+  SignaturesModule,
+  SignaturesService,
+  type Evidence,
+} from '../signatures/signatures.module';
+import {
+  ChecklistResult,
+  NonConformanceSource,
   SeverityLevel,
+  SignatureMethod,
+  SignatureParty,
+  SignatureSubject,
   StockMovementKind,
   VisitStatus,
   WorkOrderStatus,
@@ -75,11 +94,28 @@ export class CompleteWorkOrderDto {
   @ApiPropertyOptional() @IsString() @IsOptional() treatmentNotes?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() postServiceAdvice?: string;
   @ApiPropertyOptional({
-    description: 'Data-URL or stored path of the captured signature',
+    description: 'The customer signature as a PNG data URL (§9)',
   })
   @IsString()
+  @MaxLength(SIGNATURE_MAX_DATA_URL)
+  @Matches(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/)
   @IsOptional()
   customerSignature?: string;
+  /** Who signed for the customer: required whenever a signature is sent. */
+  @ApiPropertyOptional()
+  @ValidateIf((o: CompleteWorkOrderDto) => Boolean(o.customerSignature))
+  @IsString()
+  @Length(2, 120)
+  customerSignerName?: string;
+  @ApiPropertyOptional()
+  @IsString()
+  @MaxLength(120)
+  @IsOptional()
+  customerSignerTitle?: string;
+  @ApiPropertyOptional({ enum: SignatureMethod })
+  @IsEnum(SignatureMethod)
+  @IsOptional()
+  signatureMethod?: SignatureMethod;
   @ApiPropertyOptional({ type: [String] })
   @IsArray()
   @IsOptional()
@@ -99,6 +135,9 @@ export class ReviewWorkOrderDto {
   // every approval silently becomes a rejection.
   @ApiProperty() @IsBoolean() approved: boolean;
   @ApiPropertyOptional() @IsString() @IsOptional() reviewNotes?: string;
+  // Rejecting over failed critical checklist items: also open a
+  // non-conformance for them in the QA register.
+  @ApiPropertyOptional() @IsBoolean() @IsOptional() raiseNcr?: boolean;
 }
 
 @Injectable()
@@ -107,7 +146,22 @@ export class WorkOrdersService {
     private readonly prisma: PrismaService,
     private readonly reference: ReferenceService,
     private readonly storage: StorageService,
+    private readonly permissions: PermissionsService,
+    private readonly signatures: SignaturesService,
+    @Optional() private readonly stockAlerts?: StockAlertsService,
   ) {}
+
+  /** findOne plus the signatures, for the detail screen (images inline). */
+  async detail(id: string) {
+    const wo = await this.findOne(id);
+    return {
+      ...wo,
+      signatures: await this.signatures.forSubject(
+        SignatureSubject.WORK_ORDER,
+        id,
+      ),
+    };
+  }
 
   async findAll(dto: PaginationDto, status?: WorkOrderStatus) {
     const where = status ? { status } : {};
@@ -148,6 +202,21 @@ export class WorkOrdersService {
         materials: { include: { batch: { include: { product: true } } } },
         observations: { include: { pestType: true } },
         reviewedBy: { select: { id: true, fullName: true } },
+        deviceReadings: {
+          include: {
+            device: {
+              select: {
+                id: true,
+                code: true,
+                type: true,
+                placement: true,
+                area: { select: { name: true } },
+              },
+            },
+            pestType: true,
+          },
+          orderBy: { device: { code: 'asc' } },
+        },
       },
     });
     if (!wo) throw new NotFoundException('Work order not found');
@@ -161,7 +230,8 @@ export class WorkOrdersService {
   }
 
   // Starting a visit creates its work order (one per visit) and flips the
-  // visit to IN_PROGRESS. Only the assigned technician may start it.
+  // visit to IN_PROGRESS. Only the assigned technician may start it, or
+  // someone holding workOrders.actForOthers (a supervisor covering the job).
   async start(visitId: string, user: JwtPayload) {
     const visit = await this.prisma.visit.findUnique({
       where: { id: visitId },
@@ -171,12 +241,10 @@ export class WorkOrdersService {
     if (visit.workOrder) return this.findOne(visit.workOrder.id);
 
     const isAssigned = visit.technicianId === user.sub;
-    const isManager: string[] = [
-      RoleName.SENIOR_MANAGEMENT,
-      RoleName.OPERATIONS_MANAGER,
-      RoleName.SUPERVISOR,
-    ];
-    if (!isAssigned && !isManager.includes(user.role)) {
+    if (
+      !isAssigned &&
+      !(await this.permissions.has(user, 'workOrders.actForOthers'))
+    ) {
       throw new ForbiddenException(
         'This visit is assigned to another technician',
       );
@@ -204,7 +272,12 @@ export class WorkOrdersService {
   // Completing records what was applied and draws the material out of stock
   // in the same transaction — the manual (§21) wants consumption tied to the
   // actual job, and stock that drifts from the ledger is worse than useless.
-  async complete(id: string, dto: CompleteWorkOrderDto, user: JwtPayload) {
+  async complete(
+    id: string,
+    dto: CompleteWorkOrderDto,
+    user: JwtPayload,
+    evidence: Evidence = {},
+  ) {
     const wo = await this.findOne(id);
     if (
       wo.status === WorkOrderStatus.CLOSED ||
@@ -213,12 +286,7 @@ export class WorkOrdersService {
       throw new BadRequestException('This work order is already closed');
     }
     if (wo.visit.technicianId && wo.visit.technicianId !== user.sub) {
-      const managers: string[] = [
-        RoleName.SENIOR_MANAGEMENT,
-        RoleName.OPERATIONS_MANAGER,
-        RoleName.SUPERVISOR,
-      ];
-      if (!managers.includes(user.role)) {
+      if (!(await this.permissions.has(user, 'workOrders.actForOthers'))) {
         throw new ForbiddenException(
           'This work order belongs to another technician',
         );
@@ -231,18 +299,88 @@ export class WorkOrdersService {
       where: { id: { in: dto.materials.map((m) => m.batchId) } },
       include: { product: true },
     });
+    // Completing again (after a rejection, or to correct a submission)
+    // first puts back what the previous completion drew, so that stock is
+    // available again here and is never consumed twice.
+    const restored = new Map<string, Prisma.Decimal>();
+    for (const m of wo.materials) {
+      restored.set(
+        m.batchId,
+        (restored.get(m.batchId) ?? new Prisma.Decimal(0)).add(m.quantity),
+      );
+    }
+    const requested = new Map<string, Prisma.Decimal>();
     for (const material of dto.materials) {
       const batch = batches.find((b) => b.id === material.batchId);
       if (!batch)
         throw new NotFoundException(`Batch ${material.batchId} not found`);
-      if (batch.quantity.lessThan(material.quantity)) {
+      const total = (
+        requested.get(material.batchId) ?? new Prisma.Decimal(0)
+      ).add(material.quantity);
+      requested.set(material.batchId, total);
+      const available = batch.quantity.add(restored.get(material.batchId) ?? 0);
+      if (available.lessThan(total)) {
         throw new BadRequestException(
-          `Not enough ${batch.product.nameEn} in batch ${batch.batchNo}: ${batch.quantity.toString()} available, ${material.quantity} requested`,
+          `Not enough ${batch.product.nameEn} in batch ${batch.batchNo}: ${available.toString()} available, ${total.toString()} requested`,
         );
       }
     }
 
+    // The signature image goes to storage before the transaction (storage is
+    // not transactional); its row is written inside it, so a signature never
+    // exists for a visit that did not complete, and is removed if it fails.
+    const image = dto.customerSignature
+      ? await this.signatures.storeImage(dto.customerSignature)
+      : null;
+
+    try {
+      const completed = await this.completeInTx(
+        id,
+        wo,
+        dto,
+        batches,
+        user,
+        evidence,
+        image,
+      );
+      this.stockAlerts?.refreshAfterCommit([
+        ...batches.map((b) => b.productId),
+        ...wo.materials.map((m) => m.batch.productId),
+      ]);
+      return completed;
+    } catch (err) {
+      if (image) await this.storage.remove(image.key);
+      throw err;
+    }
+  }
+
+  private completeInTx(
+    id: string,
+    wo: Awaited<ReturnType<WorkOrdersService['findOne']>>,
+    dto: CompleteWorkOrderDto,
+    batches: Prisma.ProductBatchGetPayload<{ include: { product: true } }>[],
+    user: JwtPayload,
+    evidence: Evidence,
+    image: Awaited<ReturnType<SignaturesService['storeImage']>> | null,
+  ) {
     return this.prisma.$transaction(async (tx) => {
+      for (const previous of wo.materials) {
+        await tx.productBatch.update({
+          where: { id: previous.batchId },
+          data: { quantity: { increment: previous.quantity } },
+        });
+        await tx.stockMovement.create({
+          data: {
+            batchId: previous.batchId,
+            warehouseId: previous.batch.warehouseId,
+            kind: StockMovementKind.RETURN,
+            quantity: previous.quantity,
+            reference: wo.reference,
+            notes: 'Re-completed: the previous consumption is put back',
+            performedById: user.sub,
+          },
+        });
+      }
       await tx.workOrderMaterial.deleteMany({ where: { workOrderId: id } });
       await tx.visitObservation.deleteMany({ where: { workOrderId: id } });
 
@@ -264,10 +402,16 @@ export class WorkOrdersService {
             dosageNote: material.dosageNote,
           },
         });
-        await tx.productBatch.update({
-          where: { id: material.batchId },
+        // Conditional, so a concurrent issue cannot push the batch negative.
+        const taken = await tx.productBatch.updateMany({
+          where: { id: material.batchId, quantity: { gte: quantity } },
           data: { quantity: { decrement: quantity } },
         });
+        if (taken.count === 0) {
+          throw new BadRequestException(
+            `Not enough ${batch.product.nameEn} left in batch ${batch.batchNo}`,
+          );
+        }
         await tx.stockMovement.create({
           data: {
             batchId: material.batchId,
@@ -285,12 +429,31 @@ export class WorkOrdersService {
         data: { status: VisitStatus.COMPLETED },
       });
 
+      if (image) {
+        // Completing again replaces the customer's signature: the old one is
+        // voided ('Re-completed'), not deleted.
+        await this.signatures.recordInTx(
+          tx,
+          {
+            subject: SignatureSubject.WORK_ORDER,
+            subjectId: id,
+            party: SignatureParty.CUSTOMER,
+            image,
+            signerName: dto.customerSignerName ?? '',
+            signerTitle: dto.customerSignerTitle,
+            method: dto.signatureMethod ?? null,
+            replace: true,
+          },
+          user,
+          evidence,
+        );
+      }
+
       return tx.workOrder.update({
         where: { id },
         data: {
           treatmentNotes: dto.treatmentNotes,
           postServiceAdvice: dto.postServiceAdvice,
-          customerSignature: dto.customerSignature,
           photoUrls: dto.photoUrls ?? [],
           completedAt: new Date(),
           status: WorkOrderStatus.AWAITING_REVIEW,
@@ -311,7 +474,22 @@ export class WorkOrdersService {
         `Only a work order awaiting review can be reviewed (this one is ${wo.status})`,
       );
     }
-    return this.prisma.workOrder.update({
+    // §15: a failed critical checklist item is what stops a job being signed
+    // off. The checklist said so; now the approval does too.
+    const failedCritical = await this.prisma.workOrderChecklistAnswer.findMany({
+      where: {
+        workOrderId: id,
+        result: ChecklistResult.FAIL,
+        item: { is: { isCritical: true } },
+      },
+      include: { item: { select: { promptEn: true, promptAr: true } } },
+    });
+    if (dto.approved && failedCritical.length > 0) {
+      throw new BadRequestException(
+        `${failedCritical.length} critical checklist item(s) failed — reject the job or re-record the checklist`,
+      );
+    }
+    const updated = await this.prisma.workOrder.update({
       where: { id },
       data: {
         status: dto.approved
@@ -322,6 +500,34 @@ export class WorkOrdersService {
         reviewNotes: dto.reviewNotes,
       },
     });
+    if (!dto.approved && dto.raiseNcr && failedCritical.length > 0) {
+      await this.reference.withReference('nonConformance', (reference) =>
+        this.prisma.nonConformance.create({
+          data: {
+            reference,
+            source: NonConformanceSource.WORK_ORDER_REVIEW,
+            severity: SeverityLevel.HIGH,
+            title: `${wo.reference}: ${failedCritical[0].item.promptEn}`.slice(
+              0,
+              191,
+            ),
+            description: [
+              ...failedCritical.map(
+                (a) =>
+                  `${a.item.promptEn} / ${a.item.promptAr}${a.note ? ` — ${a.note}` : ''}`,
+              ),
+              dto.reviewNotes,
+            ]
+              .filter(Boolean)
+              .join('\n'),
+            workOrderId: id,
+            siteId: wo.visit.siteId,
+            raisedById: user.sub,
+          },
+        }),
+      );
+    }
+    return updated;
   }
 }
 
@@ -331,12 +537,7 @@ export class WorkOrdersService {
 export class WorkOrdersController {
   constructor(private readonly service: WorkOrdersService) {}
 
-  @Roles(
-    RoleName.SENIOR_MANAGEMENT,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SUPERVISOR,
-    RoleName.QUALITY_OFFICER,
-  )
+  @RequirePermission('workOrders.list')
   @Get()
   findAll(
     @Query() dto: PaginationDto,
@@ -345,30 +546,21 @@ export class WorkOrdersController {
     return this.service.findAll(dto, status);
   }
 
+  @RequirePermission('workOrders.view')
   @Get(':id')
   @ApiOperation({ summary: 'Work order with materials used and review state' })
   findOne(@Param('id') id: string) {
-    return this.service.findOne(id);
+    return this.service.detail(id);
   }
 
-  @Roles(
-    RoleName.TECHNICIAN,
-    RoleName.SUPERVISOR,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SENIOR_MANAGEMENT,
-  )
+  @RequirePermission('workOrders.execute')
   @Post('start/:visitId')
   @ApiOperation({ summary: 'Start the visit — creates its work order' })
   start(@Param('visitId') visitId: string, @CurrentUser() user: JwtPayload) {
     return this.service.start(visitId, user);
   }
 
-  @Roles(
-    RoleName.TECHNICIAN,
-    RoleName.SUPERVISOR,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SENIOR_MANAGEMENT,
-  )
+  @RequirePermission('workOrders.execute')
   @Post(':id/complete')
   @ApiOperation({
     summary: 'Record treatment, materials and signature; draws stock down',
@@ -377,16 +569,13 @@ export class WorkOrdersController {
     @Param('id') id: string,
     @Body() dto: CompleteWorkOrderDto,
     @CurrentUser() user: JwtPayload,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent?: string,
   ) {
-    return this.service.complete(id, dto, user);
+    return this.service.complete(id, dto, user, { ip, userAgent });
   }
 
-  @Roles(
-    RoleName.SUPERVISOR,
-    RoleName.QUALITY_OFFICER,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SENIOR_MANAGEMENT,
-  )
+  @RequirePermission('workOrders.review')
   @Post(':id/review')
   @ApiOperation({ summary: 'Approve or reject the completed work' })
   review(
@@ -399,6 +588,7 @@ export class WorkOrdersController {
 }
 
 @Module({
+  imports: [SignaturesModule],
   controllers: [WorkOrdersController],
   providers: [WorkOrdersService],
 })

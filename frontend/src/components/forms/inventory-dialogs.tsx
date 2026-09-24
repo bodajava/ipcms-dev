@@ -81,7 +81,7 @@ export function ReceiveStockDialog() {
     },
   });
 
-  if (!can(user?.role, "manageStock")) return null;
+  if (!can(user, "inventory.write")) return null;
 
   return (
     <FormDialog
@@ -243,7 +243,7 @@ export function AdjustStockDialog() {
     },
   });
 
-  if (!can(user?.role, "manageStock")) return null;
+  if (!can(user, "inventory.write")) return null;
 
   return (
     <FormDialog

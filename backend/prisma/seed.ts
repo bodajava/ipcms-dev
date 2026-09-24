@@ -2,9 +2,10 @@ import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient, RoleName } from '../generated/prisma/client';
+import { ensureChartOfAccounts } from '../src/finance/chart-of-accounts';
 
-// Dev-only seed: the 8 roles from the operating manual, plus one admin
-// account per role so every RBAC path can be exercised. Not for production —
+// Dev-only seed: the 9 roles (the manual's 8 plus marketing), plus one
+// account per role so every permission path can be exercised. Not for production —
 // swap the seeded passwords before this ever touches a real deployment.
 const prisma = new PrismaClient({
   adapter: new PrismaMariaDb(process.env.DATABASE_URL ?? ''),
@@ -21,6 +22,7 @@ const roleSeeds: Array<{ name: RoleName; email: string; fullName: string }> = [
   { name: 'WAREHOUSE', email: 'warehouse@ipcms.dev', fullName: 'Warehouse (seed)' },
   { name: 'FINANCE', email: 'finance@ipcms.dev', fullName: 'Finance (seed)' },
   { name: 'QUALITY_OFFICER', email: 'quality@ipcms.dev', fullName: 'Quality Officer (seed)' },
+  { name: 'MARKETING', email: 'marketing@ipcms.dev', fullName: 'Marketing (seed)' },
 ];
 
 // Seeding a real deployment would create eight accounts on a password that is
@@ -64,6 +66,10 @@ async function main() {
       },
     });
   }
+
+  // The default chart of accounts and main cash box, so invoices and
+  // payments can post from the first request.
+  await ensureChartOfAccounts(prisma);
 
   console.log(`Seeded ${roleSeeds.length} roles and users. Dev password for all: "${SEED_PASSWORD}"`);
 }

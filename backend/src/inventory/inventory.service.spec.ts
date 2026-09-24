@@ -33,9 +33,12 @@ function stubPrisma(batchQuantity = '100') {
   const prisma = {
     productBatch: {
       findUnique: () => Promise.resolve(batch),
-      update: (args: { data: { quantity: { increment: Prisma.Decimal } } }) => {
+      // The conditional write the oversell guard relies on.
+      updateMany: (args: {
+        data: { quantity: { increment: Prisma.Decimal } };
+      }) => {
         updates.push(args);
-        return Promise.resolve({ ...batch });
+        return Promise.resolve({ count: 1 });
       },
     },
     stockMovement: {
@@ -126,6 +129,44 @@ describe('InventoryService — oversell guard', () => {
     // lessThan, not lessThanOrEqualTo — otherwise the last unit of every
     // batch could never be issued.
     expect(updates[0].data.quantity.increment.toString()).toBe('-10');
+  });
+
+  it('refuses an issue that a concurrent one already drained, writing no movement', async () => {
+    // The pre-check saw 10, but by the time the write ran another issue had
+    // taken the stock: the conditional update matches no row.
+    const { prisma, movements } = stubPrisma('10');
+    (
+      prisma as unknown as {
+        productBatch: { updateMany: () => Promise<{ count: number }> };
+      }
+    ).productBatch.updateMany = () => Promise.resolve({ count: 0 });
+    await expect(
+      new InventoryService(prisma).adjust(
+        adjust(StockMovementKind.ISSUE, 10),
+        user,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(movements).toHaveLength(0);
+  });
+
+  it('asks for the balance to still cover an outbound movement when it writes', async () => {
+    const calls: { where: Record<string, unknown> }[] = [];
+    const { prisma } = stubPrisma('10');
+    (
+      prisma as unknown as {
+        productBatch: {
+          updateMany: (a: { where: Record<string, unknown> }) => unknown;
+        };
+      }
+    ).productBatch.updateMany = (a) => {
+      calls.push(a);
+      return Promise.resolve({ count: 1 });
+    };
+    await new InventoryService(prisma).adjust(
+      adjust(StockMovementKind.ISSUE, 4),
+      user,
+    );
+    expect(String((calls[0].where.quantity as { gte: unknown }).gte)).toBe('4');
   });
 
   it('does not apply the guard to inbound movements', async () => {
@@ -290,9 +331,9 @@ describe('InventoryService — warehouse transfer', () => {
             quantity: new Prisma.Decimal(sourceQty),
             product: { nameEn: 'Deltamethrin 2.5% EC' },
           }),
-        update: (args: { data: unknown }) => {
+        updateMany: (args: { data: unknown }) => {
           updates.push(args);
-          return Promise.resolve({});
+          return Promise.resolve({ count: 1 });
         },
         upsert: (args: { create: unknown; update: unknown }) => {
           upserts.push(args);

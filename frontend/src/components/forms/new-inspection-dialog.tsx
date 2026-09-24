@@ -20,12 +20,31 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-export function NewInspectionDialog() {
+/**
+ * Book an inspection. The calendar opens it directly (onClose given) with the
+ * clicked day and time filled in.
+ */
+export function NewInspectionDialog({
+  defaultScheduledAt,
+  onClose,
+}: {
+  /** A datetime-local value (local wall time). */
+  defaultScheduledAt?: string;
+  /** When set, the dialog is open, has no trigger, and calls this on close. */
+  onClose?: () => void;
+} = {}) {
   const t = useTranslations("inspections.form");
   const tForms = useTranslations("forms");
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const controlled = Boolean(onClose);
+  const [openState, setOpenState] = useState(false);
+  const open = controlled || openState;
+  const setOpen = (value: boolean) => {
+    if (controlled) {
+      if (!value) onClose?.();
+    } else setOpenState(value);
+  };
 
   const schema = z.object({
     customerId: z.string().min(1, t("validation.customer")),
@@ -43,7 +62,7 @@ export function NewInspectionDialog() {
     resolver: zodResolver(schema),
     // Selects start as "" not undefined, so a missing choice fails min(1)
     // with our message rather than Zod's raw type error.
-    defaultValues: { customerId: "", siteId: "", scheduledAt: "", inspectorId: "" },
+    defaultValues: { customerId: "", siteId: "", scheduledAt: defaultScheduledAt ?? "", inspectorId: "" },
   });
 
   const customerId = useWatch({ control, name: "customerId" });
@@ -86,12 +105,13 @@ export function NewInspectionDialog() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["inspections"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["calendar"] });
       reset();
       setOpen(false);
     },
   });
 
-  if (!can(user?.role, "createInspection")) return null;
+  if (!can(user, "inspections.write")) return null;
 
   return (
     <FormDialog
@@ -103,7 +123,7 @@ export function NewInspectionDialog() {
         reset();
         mutation.reset();
       }}
-      triggerLabel={t("trigger")}
+      triggerLabel={controlled ? "" : t("trigger")}
       title={t("title")}
       description={t("description")}
       isPending={mutation.isPending}

@@ -4,25 +4,33 @@ import { assertBackendReachable, injectTestUserSession } from "./helpers";
 
 const ROUTES = [
   "",
+  "leads",
+  "marketing",
   "customers",
   "sites",
   "inspections",
   "quotes",
   "contracts",
+  "calendar",
   "schedule",
   "work-orders",
   "projects",
   "inventory",
+  "stock-alerts",
   "assets",
   "teams",
   "staff",
+  "hr",
   "complaints",
   "quality",
+  "quality/actions",
+  "finance",
   "invoices",
   "expenses",
   "branches",
   "purchases",
   "reports",
+  "permissions",
 ] as const;
 
 function routeName(route: string) {

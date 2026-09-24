@@ -23,7 +23,7 @@ export default function InspectionsPage() {
   const [recording, setRecording] = useState<InspectionRow | null>(null);
   const [planning, setPlanning] = useState<InspectionRow | null>(null);
   const { user } = useAuth();
-  const mayRecord = can(user?.role, "completeInspection");
+  const mayRecord = can(user, "inspections.complete");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["inspections", page],
@@ -47,7 +47,7 @@ export default function InspectionsPage() {
     },
     { header: t("columns.findings"), cell: (r) => r._count.findings, align: "end" },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       // Findings close the inspection, so the action disappears once it is
       // completed or cancelled — there is nothing left to record.
@@ -83,7 +83,7 @@ export default function InspectionsPage() {
       className: "tabular-nums text-muted-foreground whitespace-nowrap",
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       // Only once the inspection has been carried out: there is no report of
       // a visit that has not happened, and offering one that opens on
@@ -102,7 +102,7 @@ export default function InspectionsPage() {
       <div className="flex justify-end">
         <NewInspectionDialog />
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getInspections(p, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

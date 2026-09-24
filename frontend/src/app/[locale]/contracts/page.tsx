@@ -4,6 +4,7 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getContracts, type ContractRow } from "@/lib/api";
+import { Link } from "@/i18n/navigation";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { Button } from "@/components/ui/button";
 import { ContractVisitsDialog } from "@/components/reports/contract-visits-dialog";
@@ -13,6 +14,7 @@ import { ContractActionsDialog } from "@/components/forms/contract-actions-dialo
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
 import { ScopedProfitabilityDialog } from "@/components/reports/scoped-profitability-dialog";
+import { ContractDocumentDialog } from "@/components/reports/contract-document-dialog";
 
 export default function ContractsPage() {
   const t = useTranslations("contracts");
@@ -22,9 +24,10 @@ export default function ContractsPage() {
   const [auditing, setAuditing] = useState<ContractRow | null>(null);
   const [managing, setManaging] = useState<ContractRow | null>(null);
   const [profitability, setProfitability] = useState<ContractRow | null>(null);
+  const [docOf, setDocOf] = useState<ContractRow | null>(null);
   const { user } = useAuth();
-  const mayManage = can(user?.role, "manageContracts");
-  const maySeeProfitability = can(user?.role, "seeProfitability");
+  const mayManage = can(user, "contracts.write");
+  const maySeeProfitability = can(user, "reports.profitability");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["contracts", page],
@@ -59,10 +62,40 @@ export default function ContractsPage() {
     },
     { header: t("columns.visits"), cell: (r) => r._count.visits, align: "end" },
     {
-      header: t("columns.action"),
+      header: t("columns.quote"),
+      cell: (r) =>
+        r.quote ? (
+          <Link href={`/quotes/view?id=${r.quote.id}`} className="font-mono text-xs hover:underline">
+            <bdi>{r.quote.reference}</bdi>
+          </Link>
+        ) : (
+          "—"
+        ),
+      exportValue: (r) => r.quote?.reference ?? "",
+    },
+    {
+      header: t("columns.signed"),
+      cell: (r) => {
+        const n = r._count.signatures ?? 0;
+        return (
+          <span
+            className={
+              n >= 2
+                ? "rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-200"
+                : "text-xs text-muted-foreground"
+            }
+          >
+            {t("signedCount", { count: n })}
+          </span>
+        );
+      },
+    },
+    {
+      header: t("columns.action"), noExport: true,
       align: "end",
       cell: (r) => (
         <div className="flex flex-wrap justify-end gap-2">
+          <Button size="sm" variant="outline" onClick={() => setDocOf(r)}>{t("documentAction")}</Button>
           <Button size="sm" variant="outline" onClick={() => setAuditing(r)}>{t("visitsReportAction")}</Button>
           {maySeeProfitability ? <Button size="sm" variant="outline" onClick={() => setProfitability(r)}>{t("profitabilityAction")}</Button> : null}
           {mayManage ? <Button size="sm" onClick={() => setManaging(r)}>{t("manageAction")}</Button> : null}
@@ -73,7 +106,7 @@ export default function ContractsPage() {
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getContracts(p, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}
@@ -89,6 +122,7 @@ export default function ContractsPage() {
           onClose={() => setAuditing(null)}
         />
       )}
+      {docOf ? <ContractDocumentDialog contract={docOf} onClose={() => setDocOf(null)} /> : null}
       {managing ? <ContractActionsDialog contract={managing} onClose={() => setManaging(null)} /> : null}
       {profitability ? <ScopedProfitabilityDialog scope="contract" subject={{ id: profitability.id, reference: profitability.reference, name: profitability.customer.name }} onClose={() => setProfitability(null)} /> : null}
     </DashboardShell>

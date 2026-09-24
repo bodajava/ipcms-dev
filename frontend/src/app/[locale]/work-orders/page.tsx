@@ -13,6 +13,7 @@ import { can } from "@/lib/permissions";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { WorkOrderReviewDialog } from "@/components/forms/work-order-review-dialog";
+import { AuditPlanDialog } from "@/components/quality/audit-dialogs";
 
 export default function WorkOrdersPage() {
   const t = useTranslations("workOrders");
@@ -22,7 +23,9 @@ export default function WorkOrdersPage() {
   const [checking, setChecking] = useState<WorkOrderRow | null>(null);
   const [reviewing, setReviewing] = useState<WorkOrderRow | null>(null);
   const { user } = useAuth();
-  const mayReview = can(user?.role, "reviewWork");
+  const mayReview = can(user, "workOrders.review");
+  const mayAudit = can(user, "quality.audit");
+  const [auditing, setAuditing] = useState<WorkOrderRow | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["work-orders", page],
@@ -71,7 +74,7 @@ export default function WorkOrdersPage() {
         ) : <span className="text-muted-foreground">—</span>,
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       // The checklist is a review step, so it is offered on work that has
       // actually been carried out — there is nothing to review otherwise.
@@ -85,22 +88,30 @@ export default function WorkOrdersPage() {
         ),
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       // A service report describes work that was done, so it waits for the
       // job to be finished.
       cell: (r) =>
         r.status === "APPROVED" || r.status === "CLOSED" ? (
-          <Button size="sm" variant="outline" onClick={() => setReporting(r)}>
-            {t("serviceReportAction")}
-          </Button>
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="outline" onClick={() => setReporting(r)}>
+              {t("serviceReportAction")}
+            </Button>
+            {/* An independent QA audit of signed-off work (قسم ضمان الجودة). */}
+            {mayAudit ? (
+              <Button size="sm" variant="ghost" onClick={() => setAuditing(r)}>
+                {t("auditAction")}
+              </Button>
+            ) : null}
+          </div>
         ) : null,
     },
   ];
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getWorkOrders(p, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}
@@ -116,6 +127,9 @@ export default function WorkOrdersPage() {
           onClose={() => setChecking(null)}
         />
       )}
+      {auditing ? (
+        <AuditPlanDialog workOrder={auditing} onClose={() => setAuditing(null)} />
+      ) : null}
       {reviewing ? (
         <WorkOrderReviewDialog workOrder={reviewing} onClose={() => setReviewing(null)} />
       ) : null}

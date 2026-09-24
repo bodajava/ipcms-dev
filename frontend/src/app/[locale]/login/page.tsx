@@ -8,7 +8,7 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useSetupStatus } from "@/components/setup/use-setup-status";
 import { useRouter } from "@/i18n/navigation";
-import { landingPathFor } from "@/lib/permissions";
+import { landingPathFor } from "@/lib/navigation";
 
 export default function LoginPage() {
   const { user, isLoading } = useAuth();
@@ -16,10 +16,10 @@ export default function LoginPage() {
   const router = useRouter();
 
   // Already signed in (or a session was just restored) — don't sit on the
-  // login screen. Where they go depends on the role: a technician's home is
-  // the field view, not the management dashboard.
+  // login screen. Where they go depends on their permissions: a technician's
+  // home is the field view, not the management dashboard.
   useEffect(() => {
-    if (!isLoading && user) router.replace(landingPathFor(user.role));
+    if (!isLoading && user) router.replace(landingPathFor(user));
   }, [isLoading, user, router]);
 
   // A fresh install has no admin account to log in as yet — send the visitor
@@ -49,7 +49,7 @@ export default function LoginPage() {
 
       <div className="relative z-10 flex flex-1 items-center justify-center p-6 lg:justify-start lg:ps-[8vw]">
         <div className="w-full max-w-sm rise-in">
-          <LoginForm onSuccess={(role) => router.replace(landingPathFor(role))} />
+          <LoginForm onSuccess={(signedIn) => router.replace(landingPathFor(signedIn))} />
         </div>
       </div>
     </div>

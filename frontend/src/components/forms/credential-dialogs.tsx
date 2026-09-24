@@ -71,7 +71,7 @@ export function NewCredentialDialog() {
     onError: () => setError(tForms("error")),
   });
 
-  if (!can(user?.role, "manageStaff")) return null;
+  if (!can(user, "staff.manageCredentials")) return null;
 
   return (
     <FormDialog

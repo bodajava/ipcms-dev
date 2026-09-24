@@ -11,9 +11,13 @@ import { RateLimitGuard } from './rate-limit/rate-limit.guard';
 import { HealthModule } from './health/health.module';
 import { SetupModule } from './setup/setup.module';
 import { RealtimeModule } from './realtime/realtime.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { StockAlertsModule } from './stock-alerts/stock-alerts.module';
+import { PermissionsModule } from './permissions/permissions.module';
 import { AuthModule } from './auth/auth.module';
 import { AuditModule } from './audit/audit.module';
 import { AuditInterceptor } from './audit/audit.interceptor';
+import { SignaturesModule } from './signatures/signatures.module';
 import { CommonModule } from './common/common.module';
 import { StorageModule } from './storage/storage.module';
 import { MailModule } from './mail/mail.module';
@@ -24,15 +28,20 @@ import { AssetsModule } from './assets/assets.module';
 import { ExpensesModule } from './expenses/expenses.module';
 import { PlanningModule } from './planning/planning.module';
 import { StaffModule } from './staff/staff.module';
+import { HrModule } from './hr/hr.module';
 import { QualityModule } from './quality/quality.module';
+import { QualityAssuranceModule } from './quality-assurance/quality-assurance.module';
 import { ReportsModule } from './reports/reports.module';
 import { SearchModule } from './search/search.module';
 import { TeamsModule } from './teams/teams.module';
 import { SitesModule } from './sites/sites.module';
+import { MonitoringDevicesModule } from './monitoring-devices/monitoring-devices.module';
 import { InspectionsModule } from './inspections/inspections.module';
 import { QuotesModule } from './quotes/quotes.module';
+import { MarketingModule } from './marketing/marketing.module';
 import { ContractsModule } from './contracts/contracts.module';
 import { VisitsModule } from './visits/visits.module';
+import { CalendarModule } from './calendar/calendar.module';
 import { WorkOrdersModule } from './work-orders/work-orders.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { ComplaintsModule } from './complaints/complaints.module';
@@ -40,6 +49,8 @@ import { InvoicesModule } from './invoices/invoices.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { BranchesModule } from './branches/branches.module';
 import { ProcurementModule } from './procurement/procurement.module';
+import { LedgerModule } from './finance/ledger.service';
+import { FinanceModule } from './finance/finance.module';
 
 @Module({
   imports: [
@@ -70,8 +81,11 @@ import { ProcurementModule } from './procurement/procurement.module';
     HealthModule,
     SetupModule,
     RealtimeModule,
+    NotificationsModule,
+    PermissionsModule,
     AuthModule,
     AuditModule,
+    LedgerModule,
     // Business modules, in the order the manual's operating cycle runs.
     ReferenceDataModule,
     BranchesModule,
@@ -82,19 +96,27 @@ import { ProcurementModule } from './procurement/procurement.module';
     SearchModule,
     ReportsModule,
     QualityModule,
+    QualityAssuranceModule,
     StaffModule,
+    HrModule,
     PlanningModule,
     ExpensesModule,
     SitesModule,
+    MonitoringDevicesModule,
     InspectionsModule,
     QuotesModule,
+    MarketingModule,
     ContractsModule,
     VisitsModule,
+    CalendarModule,
     WorkOrdersModule,
+    SignaturesModule,
     InventoryModule,
+    StockAlertsModule,
     ProcurementModule,
     ComplaintsModule,
     InvoicesModule,
+    FinanceModule,
     DashboardModule,
   ],
   providers: [

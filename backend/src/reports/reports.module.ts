@@ -4,6 +4,7 @@ import {
   Get,
   Injectable,
   Module,
+  Optional,
   Param,
   Post,
   Query,
@@ -11,12 +12,25 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { RoleName } from '../../generated/prisma/enums';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import { Prisma } from '../../generated/prisma/client';
 import type { Response } from 'express';
-import { OfficialReportPdfDto, ReportPdfService } from './report-pdf.service';
+import { OfficialReportPdfDto } from '../pdf/pdf.dto';
+import { PdfModule } from '../pdf/pdf.module';
+import { PdfRendererService } from '../pdf/pdf-renderer.service';
+import { CompanyProfileService } from '../pdf/company-profile.service';
+import { pdfResponse } from '../pdf/pdf-response';
+import { RateLimit } from '../rate-limit/rate-limit.decorator';
+import { AuditBody } from '../audit/audit-body.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { asStringArray } from '../common/json-array';
+import {
+  SignaturesModule,
+  SignaturesService,
+} from '../signatures/signatures.module';
+import { StorageService } from '../storage/storage.service';
+import { SignatureParty, SignatureSubject } from '../../generated/prisma/enums';
 
 /**
  * The reports the manual names in §17 that the dashboard did not already
@@ -47,7 +61,19 @@ function range(from?: string, to?: string) {
 
 @Injectable()
 export class ReportsService {
-  constructor(private readonly prisma: PrismaService) {}
+  // Signatures and storage are optional so the specs can build the service
+  // from a Prisma stub alone; in the app both are always injected.
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly signatures?: SignaturesService,
+    @Optional() private readonly storage?: StorageService,
+  ) {}
+
+  private signaturesOn(subject: SignatureSubject, id: string) {
+    return this.signatures
+      ? this.signatures.forSubject(subject, id)
+      : Promise.resolve([]);
+  }
 
   /**
    * §17 تقرير استهلاك المبيدات والخامات — what was actually used, by product.
@@ -297,7 +323,9 @@ export class ReportsService {
     });
     if (!inspection) return null;
 
+    const photoKeys = asStringArray(inspection.photoUrls);
     return {
+      id: inspection.id,
       reference: inspection.reference,
       status: inspection.status,
       scheduledAt: inspection.scheduledAt,
@@ -312,7 +340,10 @@ export class ReportsService {
       entryPoints: inspection.entryPoints,
       hygieneAndStorage: inspection.hygieneAndStorage,
       contributingFactors: inspection.contributingFactors,
-      photoUrls: inspection.photoUrls,
+      // Keys are stored; what leaves the API is a viewable (on S3, signed) URL.
+      photoUrls: this.storage
+        ? await this.storage.resolveUrls(photoKeys)
+        : photoKeys,
       recommendations: inspection.recommendations,
       previousTreatment: inspection.previousTreatment,
       notes: inspection.notes,
@@ -324,6 +355,10 @@ export class ReportsService {
         locationNote: f.locationNote,
         evidence: f.evidence,
       })),
+      signatures: await this.signaturesOn(
+        SignatureSubject.INSPECTION,
+        inspection.id,
+      ),
     };
   }
 
@@ -359,11 +394,33 @@ export class ReportsService {
           include: { item: true, template: true },
           orderBy: { item: { order: 'asc' } },
         },
+        deviceReadings: {
+          include: {
+            device: {
+              select: {
+                code: true,
+                type: true,
+                area: { select: { name: true } },
+              },
+            },
+            pestType: { select: { nameEn: true, nameAr: true } },
+          },
+          orderBy: { device: { code: 'asc' } },
+        },
       },
     });
     if (!workOrder) return null;
+    const activeAtSite = await this.prisma.monitoringDevice.count({
+      where: { siteId: workOrder.visit.site.id, isActive: true },
+    });
+    const readings = workOrder.deviceReadings;
 
+    const signatures = await this.signaturesOn(
+      SignatureSubject.WORK_ORDER,
+      workOrder.id,
+    );
     return {
+      id: workOrder.id,
       reference: workOrder.reference,
       status: workOrder.status,
       startedAt: workOrder.startedAt,
@@ -379,7 +436,12 @@ export class ReportsService {
       treatmentNotes: workOrder.treatmentNotes,
       postServiceAdvice: workOrder.postServiceAdvice,
       photoCount: asStringArray(workOrder.photoUrls).length,
-      signed: Boolean(workOrder.customerSignature),
+      // The legacy column still counts for work orders signed before
+      // signatures became their own records.
+      signed:
+        signatures.some((sig) => sig.party === SignatureParty.CUSTOMER) ||
+        Boolean(workOrder.customerSignature),
+      signatures,
       observations: workOrder.observations.map((observation) => ({
         pestEn: observation.pestType.nameEn,
         pestAr: observation.pestType.nameAr,
@@ -399,6 +461,32 @@ export class ReportsService {
         reviewedBy: workOrder.reviewedBy,
         reviewedAt: workOrder.reviewedAt,
         notes: workOrder.reviewNotes,
+      },
+      // §12: the device round. Exceptions are what the customer and the
+      // auditor read first: activity, or a device not in working order.
+      devices: {
+        activeAtSite,
+        checked: readings.length,
+        withActivity: readings.filter((r) => r.activity).length,
+        missing: readings.filter((r) => r.condition === 'MISSING').length,
+        damaged: readings.filter((r) => r.condition === 'DAMAGED').length,
+        inaccessible: readings.filter((r) => r.condition === 'INACCESSIBLE')
+          .length,
+        baitReplaced: readings.filter((r) => r.baitReplaced).length,
+        exceptions: readings
+          .filter((r) => r.activity || r.condition !== 'OK')
+          .map((r) => ({
+            code: r.device.code,
+            type: r.device.type,
+            area: r.device.area?.name ?? null,
+            condition: r.condition,
+            activity: r.activity,
+            pestEn: r.pestType?.nameEn ?? null,
+            pestAr: r.pestType?.nameAr ?? null,
+            catchCount: r.catchCount,
+            baitConsumedPct: r.baitConsumedPct,
+            notes: r.notes,
+          })),
       },
       checklist: workOrder.checklistAnswers.map((a) => ({
         prompt: a.item.promptEn,
@@ -478,6 +566,69 @@ export class ReportsService {
         subject: c.subject,
         createdAt: c.createdAt,
       })),
+    };
+  }
+
+  /**
+   * The contract as a document (§5 العقد): parties, period, services, scope
+   * and terms in full, and the signatures on it. The customer's primary
+   * contact is offered as the default customer signer.
+   */
+  async contractDocument(contractId: string) {
+    const contract = await this.prisma.contract.findUnique({
+      where: { id: contractId },
+      include: {
+        customer: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            taxNumber: true,
+            contacts: {
+              select: { name: true, role: true, isPrimary: true },
+              orderBy: { isPrimary: 'desc' },
+              take: 1,
+            },
+          },
+        },
+        site: { select: { id: true, name: true, city: true, address: true } },
+        services: {
+          include: {
+            serviceType: { select: { code: true, nameEn: true, nameAr: true } },
+          },
+        },
+        quote: { select: { id: true, reference: true } },
+      },
+    });
+    if (!contract) return null;
+    const contact = contract.customer.contacts[0] ?? null;
+    return {
+      id: contract.id,
+      reference: contract.reference,
+      status: contract.status,
+      frequency: contract.frequency,
+      startDate: contract.startDate,
+      endDate: contract.endDate,
+      visitsPerPeriod: contract.visitsPerPeriod,
+      value: contract.value.toString(),
+      scope: contract.scope,
+      terms: contract.terms,
+      customer: {
+        id: contract.customer.id,
+        code: contract.customer.code,
+        name: contract.customer.name,
+        taxNumber: contract.customer.taxNumber,
+      },
+      defaultSigner: contact
+        ? { name: contact.name, title: contact.role }
+        : null,
+      site: contract.site,
+      services: contract.services.map((s) => s.serviceType),
+      quote: contract.quote,
+      signatures: await this.signaturesOn(
+        SignatureSubject.CONTRACT,
+        contract.id,
+      ),
     };
   }
 
@@ -649,10 +800,17 @@ export class ReportsService {
   }
 }
 
-const MANAGEMENT = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-] as const;
+/** What the audit log keeps of a PDF export: its shape, not its rows. */
+export function summarizePdfBody(body: unknown) {
+  const b = (body ?? {}) as Partial<OfficialReportPdfDto>;
+  return {
+    title: b.title,
+    locale: b.locale,
+    columns: Array.isArray(b.columns) ? b.columns.map((c) => c?.key) : [],
+    rowCount: Array.isArray(b.rows) ? b.rows.length : 0,
+    signaturesOf: b.signaturesOf,
+  };
+}
 
 @ApiTags('reports')
 @ApiBearerAuth()
@@ -660,55 +818,56 @@ const MANAGEMENT = [
 export class ReportsController {
   constructor(
     private readonly service: ReportsService,
-    private readonly pdf: ReportPdfService,
+    private readonly pdf: PdfRendererService,
+    private readonly company: CompanyProfileService,
+    private readonly signatures: SignaturesService,
   ) {}
 
-  @Roles(
-    ...MANAGEMENT,
-    RoleName.SALES,
-    RoleName.WAREHOUSE,
-    RoleName.FINANCE,
-    RoleName.QUALITY_OFFICER,
-    RoleName.SUPERVISOR,
-    RoleName.TECHNICIAN,
-  )
+  // Renders only what the caller already fetched through the permission-
+  // guarded list and report endpoints, so any signed-in role may use it. The
+  // footer names who generated it, and the audit log keeps a summary rather
+  // than a second copy of up to 2000 rows.
+  @RequirePermission('reports.pdf')
+  @RateLimit(30, 60)
+  @AuditBody(summarizePdfBody)
   @Post('pdf')
   @ApiOperation({ summary: 'Generate an official bilingual PDF report' })
   async officialPdf(
     @Body() dto: OfficialReportPdfDto,
+    @CurrentUser() user: JwtPayload,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const pdf = await this.pdf.create(dto);
-    const filename =
-      dto.title
-        .normalize('NFKD')
-        .replace(/[^\p{L}\p{N}]+/gu, '-')
-        .replace(/^-|-$/g, '')
-        .slice(0, 80) || 'report';
-    response.setHeader('Content-Type', 'application/pdf');
-    response.setHeader('Content-Length', pdf.length);
-    response.setHeader(
-      'Content-Disposition',
-      `attachment; filename="${filename}.pdf"; filename*=UTF-8''${encodeURIComponent(filename)}.pdf`,
-    );
-    return pdf;
+    // Signatures are read here, after the reader's permission check on the
+    // record, never taken from the client as images.
+    const signatures = dto.signaturesOf
+      ? await this.signatures.forPdf(
+          dto.signaturesOf.subject,
+          dto.signaturesOf.subjectId,
+          user,
+        )
+      : [];
+    const pdf = await this.pdf.render(dto, {
+      generatedBy: await this.company.userName(user?.sub),
+      signatures,
+    });
+    return pdfResponse(response, pdf, dto.title);
   }
 
-  @Roles(...MANAGEMENT, RoleName.WAREHOUSE, RoleName.SUPERVISOR)
+  @RequirePermission('reports.materialConsumption')
   @Get('material-consumption')
   @ApiOperation({ summary: 'Pesticide and material usage by product (§17)' })
   materialConsumption(@Query('from') from?: string, @Query('to') to?: string) {
     return this.service.materialConsumption(from, to);
   }
 
-  @Roles(...MANAGEMENT, RoleName.SUPERVISOR, RoleName.SALES)
+  @RequirePermission('reports.siteHistory')
   @Get('site-history/:siteId')
   @ApiOperation({ summary: 'Everything recorded at one site (§17)' })
   siteHistory(@Param('siteId') siteId: string) {
     return this.service.siteHistory(siteId);
   }
 
-  @Roles(...MANAGEMENT, RoleName.QUALITY_OFFICER, RoleName.SUPERVISOR)
+  @RequirePermission('reports.complaints')
   @Get('complaints')
   @ApiOperation({ summary: 'Complaint resolution and root causes (§17)' })
   complaints(@Query('from') from?: string, @Query('to') to?: string) {
@@ -717,52 +876,51 @@ export class ReportsController {
 
   // The inspection is what justifies the plan to the customer, so sales can
   // read it as well as the field roles.
-  @Roles(
-    ...MANAGEMENT,
-    RoleName.SUPERVISOR,
-    RoleName.SALES,
-    RoleName.TECHNICIAN,
-  )
+  @RequirePermission('reports.inspection')
   @Get('inspection/:id')
   @ApiOperation({ summary: 'The inspection as a document (§17)' })
   inspectionReport(@Param('id') id: string) {
     return this.service.inspectionReport(id);
   }
 
-  @Roles(
-    ...MANAGEMENT,
-    RoleName.SUPERVISOR,
-    RoleName.QUALITY_OFFICER,
-    RoleName.TECHNICIAN,
-  )
+  @RequirePermission('reports.service')
   @Get('service/:workOrderId')
   @ApiOperation({ summary: 'What was done on one visit (§17)' })
   serviceReport(@Param('workOrderId') workOrderId: string) {
     return this.service.serviceReport(workOrderId);
   }
 
-  @Roles(...MANAGEMENT, RoleName.SALES, RoleName.FINANCE, RoleName.SUPERVISOR)
+  @RequirePermission('reports.customerHistory')
   @Get('customer-history/:customerId')
   @ApiOperation({ summary: 'Everything under one customer (§17)' })
   customerHistory(@Param('customerId') customerId: string) {
     return this.service.customerHistory(customerId);
   }
 
-  @Roles(...MANAGEMENT, RoleName.SALES, RoleName.SUPERVISOR)
+  @RequirePermission('contracts.read')
+  @Get('contract/:contractId')
+  @ApiOperation({
+    summary: 'The contract as a document, with its signatures (§5)',
+  })
+  contractDocument(@Param('contractId') contractId: string) {
+    return this.service.contractDocument(contractId);
+  }
+
+  @RequirePermission('reports.contractVisits')
   @Get('contract-visits/:contractId')
   @ApiOperation({ summary: 'Was the contract actually served (§17)' })
   contractVisits(@Param('contractId') contractId: string) {
     return this.service.contractVisits(contractId);
   }
 
-  @Roles(...MANAGEMENT, RoleName.SUPERVISOR, RoleName.FINANCE)
+  @RequirePermission('reports.activity')
   @Get('activity')
   @ApiOperation({ summary: 'Daily and monthly activity (§17)' })
   activity(@Query('from') from?: string, @Query('to') to?: string) {
     return this.service.activity(from, to);
   }
 
-  @Roles(...MANAGEMENT, RoleName.WAREHOUSE, RoleName.SUPERVISOR)
+  @RequirePermission('reports.stockPosition')
   @Get('stock-position')
   @ApiOperation({ summary: 'Full stock position by product (§17)' })
   stockPosition() {
@@ -771,7 +929,8 @@ export class ReportsController {
 }
 
 @Module({
+  imports: [PdfModule, SignaturesModule],
   controllers: [ReportsController],
-  providers: [ReportsService, ReportPdfService],
+  providers: [ReportsService],
 })
 export class ReportsModule {}

@@ -20,8 +20,8 @@ export default function ProjectsPage() {
   const [managing, setManaging] = useState<ProjectRow | null>(null);
   const [profitability, setProfitability] = useState<ProjectRow | null>(null);
   const { user } = useAuth();
-  const mayManage = can(user?.role, "manageProjects");
-  const maySeeProfitability = can(user?.role, "seeProfitability");
+  const mayManage = can(user, "projects.write");
+  const maySeeProfitability = can(user, "reports.profitability");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["projects", page],
@@ -65,7 +65,7 @@ export default function ProjectsPage() {
       className: "tabular-nums text-muted-foreground whitespace-nowrap",
     },
     ...(mayManage || maySeeProfitability ? [{
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end" as const,
       cell: (row: ProjectRow) => <div className="flex flex-wrap justify-end gap-2">{maySeeProfitability ? <Button size="sm" variant="outline" onClick={() => setProfitability(row)}>{t("profitabilityAction")}</Button> : null}{mayManage ? <Button size="sm" variant="outline" onClick={() => setManaging(row)}>{t("manageAction")}</Button> : null}</div>,
     }] : []),
@@ -76,7 +76,7 @@ export default function ProjectsPage() {
       <div className="flex justify-end">
         <NewProjectDialog />
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getProjects(p, "", n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

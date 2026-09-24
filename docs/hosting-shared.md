@@ -77,6 +77,8 @@ npm run build                     # nest build → dist/
 | `STORAGE_PUBLIC_URL` | `https://api.yourdomain.com` |
 | `MAIL_HOST` / `MAIL_PORT` / `MAIL_USER` / `MAIL_PASSWORD` | بيانات SMTP التي توفرها الاستضافة عادة (Zoho/cPanel Mail) |
 | `SENTRY_DSN` | اختياري — لتفعيل تتبع الأخطاء |
+| `CRON_SECRET` | اختياري — يفعّل `POST /stock-alerts/sweep` لمهمة Cron (انظر أدناه) |
+| `APP_URL` | اختياري — رابط الواجهة الذي يظهر في ملخص تنبيهات المخزون بالبريد |
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
@@ -88,6 +90,18 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 > (Cloudflare R2 اقتصادي وشائع لهذه الحالة).
 
 ثم **Restart** لتطبيق الـ API من لوحة التحكم.
+
+> **تنبيهات المخزون (§11)**: لا يوجد مُجدوِل داخل التطبيق. تُفحص التنبيهات بعد
+> كل حركة مخزون، وتُراجَع حالات الصلاحية مرة كل ساعة على الأكثر عند استخدام
+> النظام (جرس الإشعارات). لضمان الفحص وإرسال الملخص اليومي حتى دون زوار، أضف
+> مهمة في **Cron Jobs** بلوحة cPanel كل ساعة:
+>
+> ```bash
+> curl -fsS -X POST -H "x-cron-secret: $CRON_SECRET" https://api.yourdomain.com/stock-alerts/sweep
+> ```
+>
+> الإشعارات الفورية (WebSocket) تعمل مع مثيل واحد للتطبيق؛ مع عدة مثيلات يبقى
+> الجرس محدَّثاً بالاستطلاع كل 30 ثانية.
 
 ## الخطوة 4 — تطبيق الواجهة (Frontend)
 

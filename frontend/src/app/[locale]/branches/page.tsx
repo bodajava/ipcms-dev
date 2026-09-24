@@ -15,7 +15,7 @@ export default function BranchesPage() {
   const locale = useLocale();
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const mayManage = can(user?.role, "manageBranches");
+  const mayManage = can(user, "branches.write");
   const { data, isLoading, error } = useQuery({
     queryKey: ["branches"],
     queryFn: getBranches,
@@ -45,7 +45,7 @@ export default function BranchesPage() {
     ...(mayManage
       ? [
           {
-            header: t("columns.action"),
+            header: t("columns.action"), noExport: true,
             align: "end" as const,
             cell: (row: BranchRow) => (
               <div className="flex justify-end gap-2">

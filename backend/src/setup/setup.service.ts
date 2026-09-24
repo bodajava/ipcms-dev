@@ -7,6 +7,7 @@ import bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { RoleName } from '../../generated/prisma/enums';
 import { CompleteSetupDto } from './dto/complete-setup.dto';
+import { PermissionsService } from '../permissions/permissions.service';
 
 // Every role the app knows about, so the first admin's own role picker
 // (staff management) is never empty and every RBAC path is reachable from a
@@ -20,6 +21,7 @@ const ALL_ROLES: RoleName[] = [
   RoleName.WAREHOUSE,
   RoleName.FINANCE,
   RoleName.QUALITY_OFFICER,
+  RoleName.MARKETING,
 ];
 
 /**
@@ -33,7 +35,10 @@ const ALL_ROLES: RoleName[] = [
  */
 @Injectable()
 export class SetupService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly permissions: PermissionsService,
+  ) {}
 
   async isConfigured(): Promise<boolean> {
     const company = await this.prisma.companySettings.findUnique({
@@ -56,6 +61,10 @@ export class SetupService {
         create: { name },
       });
     }
+
+    // Writes the catalogue and every role's default grants now, so the first
+    // administrator's Roles & permissions screen is populated immediately.
+    await this.permissions.ensureSynced();
 
     const adminRole = await this.prisma.role.findUnique({
       where: { name: RoleName.SENIOR_MANAGEMENT },

@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import {
   login as apiLogin,
   logout as apiLogout,
+  onSessionRefreshed,
   restoreSession,
   type AuthUser,
   type SessionResponse,
@@ -21,6 +22,10 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  // A silent refresh (after a 401) brings the current permissions with it;
+  // taking them keeps hidden and shown controls in step with the server.
+  useEffect(() => onSessionRefreshed((session) => setUser(session.user)), []);
 
   // The in-memory access token doesn't survive a reload, so on mount we ask
   // the refresh cookie for a new one. A failure here just means "logged out".
@@ -44,8 +49,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     login: async (email, password) => {
       const session = await apiLogin(email, password);
       setUser(session.user);
-      // Returned so the caller can route by role (technicians land in the
-      // field view, not the management dashboard).
+      // Returned so the caller can route by permissions (technicians land in
+      // the field view, not the management dashboard).
       return session;
     },
     logout: async () => {

@@ -5,7 +5,7 @@ import { AlertTriangle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import {
-  getChecklistTemplates,
+  getServiceChecklists,
   submitChecklist,
   type WorkOrderRow,
 } from "@/lib/api";
@@ -60,8 +60,9 @@ export function ChecklistDialog({
   const [failed, setFailed] = useState<string[] | null>(null);
 
   const { data: templates } = useQuery({
-    queryKey: ["checklist-templates"],
-    queryFn: getChecklistTemplates,
+    // Only the job-review checklists: QA audit checklists are for audits.
+    queryKey: ["checklist-templates", "SERVICE"],
+    queryFn: getServiceChecklists,
   });
 
   const template = templates?.find((x) => x.id === templateId);

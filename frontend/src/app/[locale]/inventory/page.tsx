@@ -18,6 +18,7 @@ import {
   ProductDialog,
   WarehousesDialog,
 } from "@/components/forms/inventory-master-dialogs";
+import { StockLevelsDialog } from "@/components/forms/stock-levels-dialog";
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
 
@@ -29,7 +30,7 @@ export default function InventoryPage() {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
   const { user } = useAuth();
-  const mayManage = can(user?.role, "manageStock");
+  const mayManage = can(user, "inventory.write");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["products", page, q],
@@ -79,9 +80,14 @@ export default function InventoryPage() {
     { header: t("columns.batches"), cell: (r) => r.batchCount, align: "end" },
     ...(mayManage
       ? [{
-          header: t("columns.action"),
+          header: t("columns.action"), noExport: true,
           align: "end" as const,
-          cell: (row: ProductRow) => <ProductDialog product={row} />,
+          cell: (row: ProductRow) => (
+            <div className="flex min-w-max justify-end gap-1">
+              <StockLevelsDialog product={row} />
+              <ProductDialog product={row} />
+            </div>
+          ),
         }]
       : []),
   ];
@@ -108,7 +114,7 @@ export default function InventoryPage() {
           <ReceiveStockDialog />
         </div>
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getProducts(p, q, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}
