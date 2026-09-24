@@ -6,6 +6,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getTeams, removeTeamMember, type TeamRow } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
+import { ListPdfExportButton } from "@/components/reports/list-pdf-export";
+import type { Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { NewTeamDialog, AddMemberDialog } from "@/components/forms/team-dialogs";
 import { useAuth } from "@/components/auth-provider";
@@ -32,9 +34,20 @@ export default function TeamsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["teams"] }),
   });
 
+  const tPdf = useTranslations("teams.pdf");
+  const teamColumns: Column<TeamRow>[] = [
+    { header: tPdf("team"), cell: (r) => r.name, exportWidth: 1.2 },
+    { header: tPdf("branch"), cell: (r) => (r.branch ? (locale === "ar" ? r.branch.nameAr : r.branch.nameEn) : "—") },
+    { header: tPdf("members"), cell: (r) => r.members.map((m) => m.user.fullName).join("، "), exportWidth: 3 },
+    { header: tPdf("count"), cell: (r) => r.members.length, align: "end" },
+    { header: tPdf("visits"), cell: (r) => r._count.visits, align: "end" },
+    { header: tPdf("state"), cell: (r) => (r.isActive ? tPdf("active") : tPdf("inactive")) },
+  ];
+
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
+        {data?.length ? <ListPdfExportButton columns={teamColumns} rows={data} options={{}} /> : null}
         <NewTeamDialog />
       </div>
 

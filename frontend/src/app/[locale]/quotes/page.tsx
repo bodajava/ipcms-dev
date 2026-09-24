@@ -10,6 +10,7 @@ import {
   generateSchedule,
   type QuoteRow,
 } from "@/lib/api";
+import { DocumentPdfButton } from "@/components/reports/document-pdf-button";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -60,18 +61,20 @@ export default function QuotesPage() {
     { header: t("columns.tax"), cell: (r) => money(r.taxTotal), align: "end", className: "tabular-nums" },
     { header: t("columns.total"), cell: (r) => money(r.total), align: "end", className: "tabular-nums font-medium" },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
-      cell: (r) =>
-        // Accepting is what turns the quote into a contract, so it is only
-        // offered while the quote can still be accepted.
-        r.status === "ACCEPTED" || r.status === "REJECTED" || r.status === "EXPIRED" ? (
-          <span className="text-muted-foreground">—</span>
-        ) : (
-          <Button size="sm" variant="outline" onClick={() => setAccepting(r)}>
-            {t("acceptAction")}
-          </Button>
-        ),
+      cell: (r) => (
+        <div className="flex min-w-max justify-end gap-1">
+          <DocumentPdfButton kind="quote" id={r.id} reference={r.reference} />
+          {/* Accepting is what turns the quote into a contract, so it is only
+              offered while the quote can still be accepted. */}
+          {r.status === "ACCEPTED" || r.status === "REJECTED" || r.status === "EXPIRED" ? null : (
+            <Button size="sm" variant="outline" onClick={() => setAccepting(r)}>
+              {t("acceptAction")}
+            </Button>
+          )}
+        </div>
+      ),
     },
   ];
 
@@ -80,7 +83,7 @@ export default function QuotesPage() {
       <div className="flex justify-end">
         <NewQuoteDialog />
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getQuotes(p, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

@@ -32,7 +32,7 @@ export default function PayrollPage() {
     { header: t("columns.deductions"), cell: (r) => <Amount value={r.totalDeductions} />, align: "end" },
     { header: t("columns.net"), cell: (r) => <Amount value={r.totalNet} strong />, align: "end" },
     {
-      header: tHr("columns.action"),
+      header: tHr("columns.action"), noExport: true,
       align: "end",
       cell: (r) => (
         <Button size="sm" variant="outline" onClick={() => setOpen(r.id)}>

@@ -65,7 +65,7 @@ export default function ProjectsPage() {
       className: "tabular-nums text-muted-foreground whitespace-nowrap",
     },
     ...(mayManage || maySeeProfitability ? [{
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end" as const,
       cell: (row: ProjectRow) => <div className="flex flex-wrap justify-end gap-2">{maySeeProfitability ? <Button size="sm" variant="outline" onClick={() => setProfitability(row)}>{t("profitabilityAction")}</Button> : null}{mayManage ? <Button size="sm" variant="outline" onClick={() => setManaging(row)}>{t("manageAction")}</Button> : null}</div>,
     }] : []),
@@ -76,7 +76,7 @@ export default function ProjectsPage() {
       <div className="flex justify-end">
         <NewProjectDialog />
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getProjects(p, "", n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

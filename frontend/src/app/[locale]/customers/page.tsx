@@ -48,7 +48,7 @@ export default function CustomersPage() {
     ...(mayseeMoney
       ? [
           {
-            header: t("columns.action"),
+            header: t("columns.action"), noExport: true,
             align: "end" as const,
             cell: (r: CustomerRow) => (
               <Button size="sm" variant="outline" onClick={() => setProfiling(r)}>
@@ -59,7 +59,7 @@ export default function CustomersPage() {
         ]
       : []),
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       cell: (r) => (
         <div className="flex justify-end gap-2"><Button size="sm" onClick={() => setOpening(r)}>{t("openAction")}</Button><Button size="sm" variant="outline" onClick={() => setHistory(r)}>{t("historyAction")}</Button></div>
@@ -81,7 +81,7 @@ export default function CustomersPage() {
         />
         <NewCustomerDialog />
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getCustomers(p, q, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

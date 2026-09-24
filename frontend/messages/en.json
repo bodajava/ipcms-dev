@@ -533,7 +533,9 @@
       "previousTreatmentHint": "What was previously applied, when, and whether it worked",
       "sitePhotos": "General site photos",
       "notes": "Additional notes",
-      "notesHint": "Anything else relevant to the inspection"
+      "notesHint": "Anything else relevant to the inspection",
+      "customerAck": "Customer acknowledgement (optional)",
+      "customerAckHint": "If the customer is present, they can sign that they have seen the findings."
     },
     "planAction": "Plan",
     "plan": {
@@ -564,6 +566,15 @@
       "owners": {
         "COMPANY": "We do this",
         "CUSTOMER": "The customer does this"
+      },
+      "pdf": {
+        "kind": "Intervention",
+        "owner": "Done by",
+        "description": "Description",
+        "frequency": "Frequency",
+        "pest": "Pest",
+        "agreed": "Agreed",
+        "notAgreed": "Not agreed yet"
       }
     },
     "reportAction": "Report"
@@ -580,7 +591,8 @@
       "period": "Period",
       "value": "Value (EGP)",
       "visits": "Visits",
-      "action": "Action"
+      "action": "Action",
+      "signed": "Signed"
     },
     "visitsReportAction": "Visits",
     "manageAction": "Manage",
@@ -602,6 +614,25 @@
       "confirmRenewal": "Create renewed contract",
       "statusTitle": "Contract status",
       "updateStatus": "Update status"
+    },
+    "documentAction": "Document",
+    "signedCount": "{count, plural, =0 {Unsigned} one {# signature} other {# signatures}}",
+    "document": {
+      "title": "Contract {reference}",
+      "description": "The contract as the customer signs it.",
+      "customer": "Customer",
+      "site": "Site",
+      "period": "Period",
+      "frequency": "Frequency",
+      "visitsPerPeriod": "Visits per period",
+      "value": "Value",
+      "services": "Services",
+      "scope": "Scope",
+      "terms": "Terms",
+      "quote": "From quote",
+      "status": "Status",
+      "noTerms": "No terms recorded.",
+      "loadError": "The contract could not be loaded."
     }
   },
   "schedule": {
@@ -1034,13 +1065,28 @@
       "starting": "Starting…",
       "startError": "Could not start this visit.",
       "complete": "Record the work",
-      "directions": "Directions"
+      "directions": "Directions",
+      "pdf": {
+        "title": "Job sheet",
+        "time": "Time",
+        "reference": "Visit",
+        "customer": "Customer",
+        "site": "Site",
+        "address": "Address",
+        "kind": "Kind",
+        "status": "Status"
+      }
     },
     "signature": {
       "label": "Customer signature",
       "hint": "Ask the customer to sign here.",
       "captured": "Signature captured.",
-      "clear": "Clear"
+      "clear": "Clear",
+      "signerName": "Signed by (name)",
+      "signerTitle": "Capacity (optional)",
+      "tooShort": "The signature is too short — sign again.",
+      "undo": "Undo",
+      "nameRequired": "Enter the name of the person who signed."
     },
     "complete": {
       "title": "Record the work",
@@ -1109,7 +1155,10 @@
       "item": "Item",
       "details": "Details",
       "result": "Result",
-      "status": "Status"
+      "status": "Status",
+      "export": "Export PDF",
+      "document": "PDF",
+      "collecting": "Collecting {loaded} of {total}…"
     },
     "revenue": {
       "title": "Revenue and collection",
@@ -1492,6 +1541,16 @@
       "member": "Person",
       "memberPlaceholder": "Choose a person",
       "noneAvailable": "Everyone available is already on this team."
+    },
+    "pdf": {
+      "team": "Team",
+      "branch": "Branch",
+      "members": "Members",
+      "count": "Headcount",
+      "visits": "Visits",
+      "active": "Active",
+      "inactive": "Inactive",
+      "state": "State"
     }
   },
   "search": {
@@ -1685,6 +1744,19 @@
         }
       },
       "permissions": "Permissions"
+    },
+    "pdf": {
+      "person": "Person",
+      "role": "Role",
+      "branch": "Branch",
+      "credential": "Credential",
+      "kind": "Kind",
+      "issuer": "Issuer",
+      "issuedOn": "Issued",
+      "expiresOn": "Expires",
+      "state": "State",
+      "valid": "Valid",
+      "none": "No credentials on file"
     }
   },
   "branches": {
@@ -2061,6 +2133,7 @@
       "quality": "Quality & safety",
       "invoices": "Invoices",
       "expenses": "Expenses",
+      "signatures": "Signatures",
       "staff": "Staff",
       "hr": "HR & leave",
       "payroll": "Payroll",
@@ -2171,6 +2244,12 @@
         "approve": "Approve claims",
         "pay": "Pay out claims"
       },
+      "signatures": {
+        "signContract": "Sign contracts",
+        "signInspection": "Sign inspection reports",
+        "signWorkOrder": "Sign visit reports",
+        "void": "Void signatures"
+      },
       "staff": {
         "read": "View",
         "recordAttendance": "Record attendance",
@@ -2246,6 +2325,11 @@
       "saved": "Exceptions saved.",
       "error": "Could not save. Check that end dates are in the future.",
       "locked": "Senior management holds every permission; exceptions do not apply."
+    },
+    "pdf": {
+      "title": "Role permissions",
+      "permission": "Permission",
+      "module": "Module"
     }
   },
   "finance": {
@@ -3070,5 +3154,48 @@
     "cancel": "Cancel",
     "payslips": "My payslips",
     "noPayslips": "No payslips yet."
+  },
+  "signatures": {
+    "title": "Signatures",
+    "parties": {
+      "CUSTOMER": "Customer",
+      "COMPANY": "Company representative",
+      "INSPECTOR": "Inspector",
+      "TECHNICIAN": "Technician"
+    },
+    "signerName": "Signer name",
+    "signerTitle": "Capacity / title",
+    "signedAt": "Signed {at}",
+    "capturedBy": "Captured by {name}",
+    "awaiting": "Awaiting signature",
+    "method": {
+      "PEN": "Stylus",
+      "TOUCH": "Finger",
+      "MOUSE": "Mouse"
+    },
+    "consent": {
+      "CONTRACT": "I have read the contract terms above and agree to them.",
+      "INSPECTION": "I acknowledge the inspection findings and recommendations above.",
+      "WORK_ORDER": "I confirm the service described above was carried out."
+    },
+    "consentLabel": "Acknowledgement",
+    "staffSigner": "Signing as {name}",
+    "sign": "Sign",
+    "signAs": "Sign as {party}",
+    "submit": "Save signature",
+    "void": "Void",
+    "voidTitle": "Void this signature",
+    "voidReason": "Reason",
+    "voidHint": "The signature is kept as evidence and marked void.",
+    "voided": "Voided",
+    "contentChanged": "Changed after signing",
+    "legal": "A simple electronic signature: the drawn image is stored with the signer's name, the time and the device used.",
+    "errors": {
+      "signerName": "Enter the signer's name.",
+      "consent": "The signer must tick the acknowledgement.",
+      "empty": "Draw the signature first.",
+      "conflict": "This party has already signed. Void that signature first.",
+      "failed": "The signature could not be saved."
+    }
   }
 }

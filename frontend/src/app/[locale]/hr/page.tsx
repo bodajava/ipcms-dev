@@ -75,7 +75,7 @@ export default function EmployeesPage() {
         ]
       : []),
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       cell: (r) => (
         <Button size="sm" variant="outline" onClick={() => setOpen(r.userId)}>
@@ -140,7 +140,7 @@ export default function EmployeesPage() {
           <NewEmployeeDialog />
         </div>
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getEmployees(p, { q: q.trim() || undefined, departmentId: departmentId === ALL ? undefined : departmentId, status: status === ALL ? undefined : status }, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

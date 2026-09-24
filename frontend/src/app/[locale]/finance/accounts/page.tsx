@@ -49,7 +49,7 @@ export default function AccountsPage() {
       align: "end",
     },
     {
-      header: t("accounts.columns.action"),
+      header: t("accounts.columns.action"), noExport: true,
       align: "end",
       cell: (r) => (
         <div className="flex justify-end gap-1">

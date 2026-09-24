@@ -101,7 +101,7 @@ export default function JournalsPage() {
         </div>
         {mayManage ? <ManualJournalDialog /> : null}
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getJournals(p, { q, sourceType: source === "ALL" ? "" : source }, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

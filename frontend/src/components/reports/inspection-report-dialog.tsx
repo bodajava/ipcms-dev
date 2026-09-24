@@ -8,6 +8,7 @@ import {
   DocumentDialog,
   Section,
 } from "@/components/reports/document-dialog";
+import { SignatureBlock } from "@/components/signatures/signature-block";
 
 /**
  * §17 تقرير المعاينة الأولية — the inspection as the document the customer is
@@ -69,6 +70,7 @@ export function InspectionReportDialog({
           { section: t("previousTreatment"), item: data.previousTreatment, result: "", details: "" },
           { section: t("notes"), item: data.notes, result: "", details: "" },
         ].filter((row) => row.item),
+        signaturesOf: { subject: "INSPECTION", subjectId: inspection.id },
       } : undefined}
     >
       {data && (
@@ -137,6 +139,16 @@ export function InspectionReportDialog({
               {t("inspectedBy", { name: data.inspector.fullName })}
             </p>
           )}
+
+          <SignatureBlock
+            subject="INSPECTION"
+            subjectId={inspection.id}
+            signatures={data.signatures}
+            expectedParties={["CUSTOMER", "INSPECTOR"]}
+            signable={data.status === "COMPLETED"}
+            summary={<span>{t("title")} · {inspection.reference} · {data.customer.name}</span>}
+            invalidate={[["report", "inspection", inspection.id], ["inspections"]]}
+          />
         </>
       )}
     </DocumentDialog>

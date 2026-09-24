@@ -38,7 +38,7 @@ export default function DepartmentsPage() {
     ...(mayManage
       ? [
           {
-            header: t("columns.action"),
+            header: t("columns.action"), noExport: true,
             align: "end" as const,
             cell: (r: DepartmentRow) => (
               <Button size="sm" variant="ghost" onClick={() => setEditing(r)}>

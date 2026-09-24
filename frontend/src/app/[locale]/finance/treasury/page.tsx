@@ -59,7 +59,7 @@ export default function TreasuryPage() {
     },
     { header: t("treasury.columns.balance"), cell: (r) => <Amount value={r.balance} strong />, align: "end" },
     {
-      header: t("treasury.columns.action"),
+      header: t("treasury.columns.action"), noExport: true,
       align: "end",
       cell: (r) => (
         <div className="flex justify-end gap-1">

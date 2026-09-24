@@ -35,6 +35,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { OfficialPdfButton } from "@/components/reports/official-pdf-button";
+
 const CUSTOMER_TYPES = ["RESIDENTIAL", "COMMERCIAL", "INDUSTRIAL", "GOVERNMENT", "HOSPITALITY", "HEALTHCARE", "EDUCATION", "FOOD_SERVICE"];
 
 export function CustomerFileDialog({ customer, onClose }: { customer: CustomerRow; onClose: () => void }) {
@@ -133,7 +135,38 @@ export function CustomerFileDialog({ customer, onClose }: { customer: CustomerRo
         </>}
 
         {error ? <p className="text-sm text-destructive">{tForms("error")}</p> : null}
-        <DialogFooter><Button type="button" variant="outline" onClick={onClose}>{tForms("close")}</Button></DialogFooter>
+        <DialogFooter>
+          {detail.data ? (
+            <OfficialPdfButton
+              filename={`customer-${detail.data.code}`}
+              payload={{
+                title: `${t("title")} — ${detail.data.name}`,
+                subtitle: detail.data.code,
+                summary: [
+                  { label: t("name"), value: detail.data.name },
+                  { label: t("type"), value: tType(detail.data.type) },
+                  { label: t("taxNumber"), value: detail.data.taxNumber ?? "—" },
+                ],
+                columns: [
+                  { key: "name", label: t("contactName"), width: 1.4 },
+                  { key: "role", label: t("contactRole") },
+                  { key: "phone", label: t("phone") },
+                  { key: "email", label: t("email"), width: 1.6 },
+                  { key: "primary", label: t("primary"), width: 0.7 },
+                ],
+                rows: detail.data.contacts.map((c) => ({
+                  name: c.name,
+                  role: c.role,
+                  phone: c.phone,
+                  email: c.email,
+                  primary: c.isPrimary ? t("primary") : "",
+                })),
+                sections: detail.data.notes ? [{ title: t("notes"), body: detail.data.notes }] : [],
+              }}
+            />
+          ) : null}
+          <Button type="button" variant="outline" onClick={onClose}>{tForms("close")}</Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

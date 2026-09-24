@@ -49,14 +49,20 @@ const BIDI_CONTROLS = /[‎‏؜‪-‮⁦-⁩]/g;
  * spaces, and bidi control characters removed.
  */
 export function sanitize(value: string): string {
-  return value
-    .replace(/[٠-٩]/g, (d) => String(ARABIC_INDIC.indexOf(d)))
-    .replace(/[۰-۹]/g, (d) => String(PERSIAN.indexOf(d)))
-    .replace(/٫/g, '.')
-    .replace(/٬/g, ',')
-    .replace(BIDI_CONTROLS, '')
-    .replace(/\t/g, ' ')
-    .replace(/\r\n?/g, '\n');
+  return (
+    value
+      .replace(/[٠-٩]/g, (d) => String(ARABIC_INDIC.indexOf(d)))
+      .replace(/[۰-۹]/g, (d) => String(PERSIAN.indexOf(d)))
+      .replace(/٫/g, '.')
+      .replace(/٬/g, ',')
+      .replace(BIDI_CONTROLS, '')
+      // The bundled fonts have no arrows or check marks, and an arrow would
+      // point the wrong way in Arabic anyway: a date range reads "a – b".
+      .replace(/\s*[→←↔⟶⇒]\s*/g, ' – ')
+      .replace(/[✓✔]/g, '•')
+      .replace(/\t/g, ' ')
+      .replace(/\r\n?/g, '\n')
+  );
 }
 
 function isArabicCodePoint(cp: number) {

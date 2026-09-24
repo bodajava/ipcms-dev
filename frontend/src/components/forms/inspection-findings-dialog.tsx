@@ -17,6 +17,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PhotoCapture } from "@/components/field/photo-capture";
+import { SignaturePad, type SignatureMethod } from "@/components/field/signature-pad";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 import {
   Dialog,
   DialogContent,
@@ -85,6 +89,15 @@ export function InspectionFindingsDialog({
   const [notes, setNotes] = useState("");
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // The customer's optional acknowledgement, captured as the inspection closes.
+  const { user } = useAuth();
+  const maySign = can(user, "signatures.signInspection");
+  const tSig = useTranslations("signatures");
+  const [signature, setSignature] = useState<string | null>(null);
+  const [signatureMethod, setSignatureMethod] = useState<SignatureMethod | undefined>();
+  const [signerName, setSignerName] = useState("");
+  const [signerTitle, setSignerTitle] = useState("");
+  const [consent, setConsent] = useState(false);
 
   const { data: pestTypes } = useQuery({
     queryKey: ["pest-types"],
@@ -113,6 +126,14 @@ export function InspectionFindingsDialog({
         // the URL the upload handed back is a signature that expires within
         // the hour. The server signs a fresh one whenever the photo is read.
         photoUrls: photos.map((photo) => photo.key),
+        ...(signature
+          ? {
+              customerSignature: signature,
+              customerSignerName: signerName.trim(),
+              customerSignerTitle: signerTitle.trim() || undefined,
+              signatureMethod,
+            }
+          : {}),
         findings: findings.map((f) => ({
           pestTypeId: f.pestTypeId,
           severity: f.severity,
@@ -124,6 +145,7 @@ export function InspectionFindingsDialog({
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["inspections"] });
+      queryClient.invalidateQueries({ queryKey: ["report", "inspection", inspection.id] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       onClose();
     },
@@ -144,6 +166,14 @@ export function InspectionFindingsDialog({
             setError(null);
             if (incomplete) {
               setError(t("incomplete"));
+              return;
+            }
+            if (signature && signerName.trim().length < 2) {
+              setError(tSig("errors.signerName"));
+              return;
+            }
+            if (signature && !consent) {
+              setError(tSig("errors.consent"));
               return;
             }
             mutation.mutate();
@@ -334,6 +364,42 @@ export function InspectionFindingsDialog({
                 placeholder={t("notesHint")}
               />
             </Field>
+
+            {maySign ? (
+              <section className="grid gap-2 rounded-lg border p-3">
+                <h3 className="text-sm font-medium">{t("customerAck")}</h3>
+                <p className="text-xs text-muted-foreground">{t("customerAckHint")}</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Input
+                    value={signerName}
+                    onChange={(e) => setSignerName(e.target.value)}
+                    placeholder={tSig("signerName")}
+                    aria-label={tSig("signerName")}
+                    maxLength={120}
+                    autoComplete="off"
+                  />
+                  <Input
+                    value={signerTitle}
+                    onChange={(e) => setSignerTitle(e.target.value)}
+                    placeholder={tSig("signerTitle")}
+                    aria-label={tSig("signerTitle")}
+                    maxLength={120}
+                    autoComplete="off"
+                  />
+                </div>
+                <SignaturePad
+                  value={signature}
+                  onChange={(dataUrl, meta) => {
+                    setSignature(dataUrl);
+                    setSignatureMethod(meta?.method);
+                  }}
+                />
+                <label className="flex items-start gap-3 text-sm">
+                  <Checkbox className="mt-0.5" checked={consent} onCheckedChange={(v) => setConsent(v === true)} />
+                  <span>{tSig("consent.INSPECTION")}</span>
+                </label>
+              </section>
+            ) : null}
           </div>
 
           {error && <p className="pb-2 text-sm text-destructive">{error}</p>}

@@ -110,7 +110,7 @@ function RequestsSection({ mayManage }: { mayManage: boolean }) {
     ...(mayManage
       ? [
           {
-            header: t("columns.action"),
+            header: t("columns.action"), noExport: true,
             align: "end" as const,
             cell: (r: LeaveRequestRow) =>
               r.status === "PENDING" || r.status === "APPROVED" ? (
@@ -164,7 +164,7 @@ function RequestsSection({ mayManage }: { mayManage: boolean }) {
         </Select>
         {mayManage ? <RequestLeaveDialog onBehalf /> : null}
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getLeaveRequests(p, { q: q.trim() || undefined, status: status === ALL ? undefined : status }, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}
@@ -214,7 +214,7 @@ function BalancesSection({ mayManage }: { mayManage: boolean }) {
     ...(mayManage
       ? [
           {
-            header: t("columns.action"),
+            header: t("columns.action"), noExport: true,
             align: "end" as const,
             cell: (r: LeaveBalanceRow) => (
               <Button size="sm" variant="ghost" onClick={() => setAdjusting(r)}>

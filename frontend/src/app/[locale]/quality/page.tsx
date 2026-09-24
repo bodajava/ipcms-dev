@@ -65,7 +65,7 @@ export default function QualityPage() {
       className: "text-muted-foreground",
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       // §15 closes the loop the same way §14 does: nothing to do once a cause
       // and an action are on record.
@@ -99,7 +99,7 @@ export default function QualityPage() {
         <NewIncidentDialog />
       </div>
 
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getIncidents(p, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

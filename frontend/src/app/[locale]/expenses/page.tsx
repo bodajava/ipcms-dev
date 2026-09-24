@@ -108,7 +108,7 @@ export default function ExpensesPage() {
       className: "font-medium tabular-nums",
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       cell: (r) => {
         // Nobody signs off their own claim; the server enforces it too.
@@ -188,7 +188,7 @@ export default function ExpensesPage() {
         </div>
         <NewExpenseDialog />
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getExpenses(p, { status: status === "ALL" ? "" : status, mine }, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

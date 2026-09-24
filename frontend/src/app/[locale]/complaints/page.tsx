@@ -51,7 +51,7 @@ export default function ComplaintsPage() {
       className: "text-muted-foreground",
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       // Only offered while the complaint is still open — §14 closes it once
       // the root cause and corrective action are on record.
@@ -95,7 +95,7 @@ export default function ComplaintsPage() {
       <div className="flex justify-end">
         <NewComplaintDialog />
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getComplaints(p, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

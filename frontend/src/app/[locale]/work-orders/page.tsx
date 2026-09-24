@@ -71,7 +71,7 @@ export default function WorkOrdersPage() {
         ) : <span className="text-muted-foreground">—</span>,
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       // The checklist is a review step, so it is offered on work that has
       // actually been carried out — there is nothing to review otherwise.
@@ -85,7 +85,7 @@ export default function WorkOrdersPage() {
         ),
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       // A service report describes work that was done, so it waits for the
       // job to be finished.
@@ -100,7 +100,7 @@ export default function WorkOrdersPage() {
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getWorkOrders(p, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

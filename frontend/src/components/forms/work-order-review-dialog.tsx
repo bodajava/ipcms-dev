@@ -7,6 +7,7 @@ import { getWorkOrder, reviewWorkOrder, type WorkOrderRow } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { SignatureBlock } from "@/components/signatures/signature-block";
 import {
   Dialog,
   DialogContent,
@@ -76,6 +77,15 @@ export function WorkOrderReviewDialog({
               ) : null}
             </section>
 
+            <SignatureBlock
+              subject="WORK_ORDER"
+              subjectId={workOrder.id}
+              signatures={data.signatures}
+              expectedParties={["CUSTOMER"]}
+              signable={false}
+              invalidate={[["work-order", workOrder.id]]}
+            />
+
             <section className="grid gap-2 rounded-lg border p-3">
               <h3 className="font-medium">{t("materials")}</h3>
               {data.materials.length ? data.materials.map((material) => (
@@ -102,7 +112,11 @@ export function WorkOrderReviewDialog({
             <section className="grid gap-2 rounded-lg border p-3">
               <div className="flex flex-wrap gap-4 text-sm">
                 <span>{t("photos", { count: data.photoUrls.length })}</span>
-                <span>{data.customerSignature ? t("signed") : t("notSigned")}</span>
+                <span>
+                  {data.signatures?.some((sig) => sig.party === "CUSTOMER") || data.customerSignature
+                    ? t("signed")
+                    : t("notSigned")}
+                </span>
               </div>
               {data.photoUrls.length ? (
                 <div className="flex flex-wrap gap-2">

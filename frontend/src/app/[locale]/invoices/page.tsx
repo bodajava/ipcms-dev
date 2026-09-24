@@ -4,6 +4,7 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getInvoices, type InvoiceRow } from "@/lib/api";
+import { DocumentPdfButton } from "@/components/reports/document-pdf-button";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -92,7 +93,7 @@ export default function InvoicesPage() {
       className: "tabular-nums",
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       // A fully-paid, still-draft or cancelled invoice has nothing to
       // collect against; only one with nothing paid can be cancelled.
@@ -101,9 +102,9 @@ export default function InvoicesPage() {
           mayRecordPayment && !["PAID", "DRAFT", "CANCELLED"].includes(r.status);
         const cancellable =
           mayCancel && r.status !== "CANCELLED" && Number(r.amountPaid) === 0;
-        if (!payable && !cancellable) return <span className="text-muted-foreground">—</span>;
         return (
           <div className="flex min-w-max justify-end gap-1">
+            <DocumentPdfButton kind="invoice" id={r.id} reference={r.reference} />
             {payable ? (
               <Button size="sm" variant="outline" onClick={() => setPaying(r)}>
                 {t("payAction")}
@@ -144,7 +145,7 @@ export default function InvoicesPage() {
         </Select>
         <NewInvoiceDialog />
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getInvoices(p, status === "ALL" ? "" : status, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

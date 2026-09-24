@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { groupByModule, usePermissionLabels } from "./permission-labels";
+import { OfficialPdfButton } from "@/components/reports/official-pdf-button";
 
 type Draft = Record<string, string[]>;
 
@@ -173,6 +174,34 @@ export function RolePermissionMatrix() {
         {isModified(focusRole) && (
           <span className="text-xs text-muted-foreground">{t("modified")}</span>
         )}
+        <div className="ms-auto">
+          {/* The saved matrix, as a PDF: one row per permission, a dot per
+              role that holds it. Unsaved edits are not in it. */}
+          <OfficialPdfButton
+            filename="role-permissions"
+            payload={{
+              title: t("pdf.title"),
+              orientation: "landscape",
+              columns: [
+                { key: "module", label: t("pdf.module"), width: 1.3 },
+                { key: "permission", label: t("pdf.permission"), width: 2.2 },
+                ...ROLE_LIST.map((role) => ({ key: role, label: tRoles(role), width: 0.8 })),
+              ],
+              rows: groups.flatMap((group) =>
+                group.entries.map((entry) => ({
+                  module: labels.module(group.module),
+                  permission: labels.action(entry),
+                  ...Object.fromEntries(
+                    ROLE_LIST.map((role) => [
+                      role,
+                      serverByRole[role]?.locked || serverByRole[role]?.permissions.includes(entry.key) ? "•" : "",
+                    ]),
+                  ),
+                })),
+              ),
+            }}
+          />
+        </div>
       </div>
 
       {/* Wide screens: the whole grid. */}

@@ -45,7 +45,7 @@ export default function BranchesPage() {
     ...(mayManage
       ? [
           {
-            header: t("columns.action"),
+            header: t("columns.action"), noExport: true,
             align: "end" as const,
             cell: (row: BranchRow) => (
               <div className="flex justify-end gap-2">

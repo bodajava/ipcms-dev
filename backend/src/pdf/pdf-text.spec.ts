@@ -35,6 +35,10 @@ describe('pdf-text', () => {
   it('turns Arabic-Indic digits into ASCII and strips bidi controls', () => {
     expect(sanitize('‏١٢٫٥ لتر‎')).toBe('12.5 لتر');
     expect(sanitize('۱۴۰٬۰۰۰')).toBe('140,000');
+    // No arrow glyphs in the fonts: a range becomes an en dash.
+    expect(sanitize('1 Jan 2026 → 31 Dec 2026')).toBe(
+      '1 Jan 2026 – 31 Dec 2026',
+    );
   });
 
   it('keeps a reference after an Arabic word as one left-to-right unit on its left', () => {

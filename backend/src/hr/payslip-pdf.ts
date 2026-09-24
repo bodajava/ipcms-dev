@@ -1,11 +1,11 @@
-import { StreamableFile } from '@nestjs/common';
 import type { Response } from 'express';
 import type { Prisma } from '../../generated/prisma/client';
 import {
   PayslipLineKind,
   PayslipLineSource,
 } from '../../generated/prisma/enums';
-import type { OfficialReportPdfDto } from '../reports/report-pdf.service';
+import type { OfficialReportPdfDto } from '../pdf/pdf.dto';
+import { pdfResponse } from '../pdf/pdf-response';
 
 /**
  * Payslip and payroll-register PDFs, built from the database — never from
@@ -199,21 +199,10 @@ export function registerPdf(
   };
 }
 
-/** Same headers as POST /reports/pdf, so browsers save it the same way. */
+/**
+ * Same headers as every other PDF download (an ASCII-safe filename, so an
+ * Arabic name cannot fail the response), sent as bytes.
+ */
 export function sendPdf(response: Response, pdf: Buffer, name: string) {
-  const filename =
-    name
-      .normalize('NFKD')
-      .replace(/[^\p{L}\p{N}]+/gu, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, 80) || 'document';
-  response.setHeader('Content-Type', 'application/pdf');
-  response.setHeader('Content-Length', pdf.length);
-  response.setHeader(
-    'Content-Disposition',
-    `attachment; filename="${filename}.pdf"; filename*=UTF-8''${encodeURIComponent(filename)}.pdf`,
-  );
-  // A StreamableFile, not the bare Buffer: on a GET the Buffer would be
-  // serialised as JSON.
-  return new StreamableFile(pdf);
+  return pdfResponse(response, pdf, name);
 }

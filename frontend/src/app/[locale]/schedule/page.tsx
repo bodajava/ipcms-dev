@@ -61,7 +61,7 @@ export default function SchedulePage() {
       className: "tabular-nums text-muted-foreground whitespace-nowrap",
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       cell: (row) => mayManage ? <Button size="sm" variant="outline" onClick={() => setManaging(row)}>{t("manageAction")}</Button> : "—",
     },
@@ -70,7 +70,7 @@ export default function SchedulePage() {
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
       <div className="flex justify-end"><NewVisitDialog /></div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getVisits(p, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

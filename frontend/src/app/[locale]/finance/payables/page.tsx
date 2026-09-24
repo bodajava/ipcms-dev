@@ -121,7 +121,7 @@ function Bills() {
       align: "end",
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       cell: (r) =>
         mayManage ? (
@@ -178,7 +178,7 @@ function Bills() {
       </div>
       {notice ? <p className="text-sm text-[var(--status-warning)]">{notice}</p> : null}
       {post.isError ? <p className="text-sm text-destructive">{post.error.message}</p> : null}
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getSupplierBills(p, { q, status: status === "ALL" ? "" : status }, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}
@@ -263,7 +263,7 @@ function Payments() {
         />
         {mayPay ? <SupplierPaymentDialog /> : null}
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getSupplierPayments(p, q, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

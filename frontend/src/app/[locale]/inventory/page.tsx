@@ -79,7 +79,7 @@ export default function InventoryPage() {
     { header: t("columns.batches"), cell: (r) => r.batchCount, align: "end" },
     ...(mayManage
       ? [{
-          header: t("columns.action"),
+          header: t("columns.action"), noExport: true,
           align: "end" as const,
           cell: (row: ProductRow) => <ProductDialog product={row} />,
         }]
@@ -108,7 +108,7 @@ export default function InventoryPage() {
           <ReceiveStockDialog />
         </div>
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getProducts(p, q, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

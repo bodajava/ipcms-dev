@@ -104,7 +104,7 @@ export default function RequisitionsPage() {
       ),
     },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       cell: (r) => {
         const own = r.requestedById === user?.id;
@@ -202,7 +202,7 @@ export default function RequisitionsPage() {
         {mayRequest ? <RequisitionDialog /> : null}
       </div>
       {action.isError ? <p className="text-sm text-destructive">{action.error.message}</p> : null}
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getRequisitions(p, status === "ALL" ? "" : status, mine, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

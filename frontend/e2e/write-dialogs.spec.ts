@@ -313,6 +313,48 @@ test.describe("write dialogs actually submit", () => {
     expect(download.suggestedFilename()).toMatch(/\.pdf$/);
   });
 
+  // Arabic titles once made every PDF fail with a 500 (a non-ASCII byte in
+  // the Content-Disposition header), and only English was ever tested.
+  test("an Arabic list exports as a PDF", async () => {
+    await openApp(page, "/ar/customers");
+    const button = page.getByRole("button", { name: "تصدير PDF" }).first();
+    await expect(button).toBeVisible({ timeout: 20_000 });
+    const responsePromise = page.waitForResponse(
+      (r) => r.url().endsWith("/reports/pdf") && r.request().method() === "POST",
+    );
+    const downloadPromise = page.waitForEvent("download");
+    await button.click();
+    const response = await responsePromise;
+    const download = await downloadPromise;
+    expect(response.status()).toBeLessThan(400);
+    expect(response.headers()["content-type"]).toContain("application/pdf");
+    expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+  });
+
+  test("an invoice downloads as its own PDF document", async () => {
+    await openApp(page, "/en/invoices");
+    const button = page.getByRole("button", { name: "PDF", exact: true }).first();
+    await expect(button).toBeVisible({ timeout: 20_000 });
+    const responsePromise = page.waitForResponse(
+      (r) => /\/invoices\/[^/]+\/pdf/.test(r.url()) && r.request().method() === "GET",
+    );
+    const downloadPromise = page.waitForEvent("download");
+    await button.click();
+    const response = await responsePromise;
+    const download = await downloadPromise;
+    expect(response.status()).toBeLessThan(400);
+    expect(response.headers()["content-type"]).toContain("application/pdf");
+    expect(download.suggestedFilename()).toMatch(/^INV-.*\.pdf$/);
+    // The saved file is a PDF, not a JSON-serialised Buffer.
+    const stream = await download.createReadStream();
+    const head = await new Promise<string>((resolve, reject) => {
+      stream.once("data", (chunk) => resolve(Buffer.from(chunk).subarray(0, 5).toString()));
+      stream.once("error", reject);
+    });
+    stream.destroy();
+    expect(head).toBe("%PDF-");
+  });
+
   test("creating an HR department saves it", async () => {
     await openApp(page, "/en/hr/departments");
     await page.getByRole("button", { name: "Add department" }).click();

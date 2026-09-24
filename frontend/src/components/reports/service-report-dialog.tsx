@@ -9,6 +9,7 @@ import {
   Section,
 } from "@/components/reports/document-dialog";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { SignatureBlock } from "@/components/signatures/signature-block";
 
 /**
  * §17 تقرير الخدمة والمعالجة — what was done on one visit.
@@ -76,6 +77,7 @@ export function ServiceReportDialog({
           { section: t("treatmentNotes"), item: data.treatmentNotes, result: "", details: "" },
           { section: t("advice"), item: data.postServiceAdvice, result: "", details: "" },
         ].filter((row) => row.item),
+        signaturesOf: { subject: "WORK_ORDER", subjectId: workOrder.id },
       } : undefined}
     >
       {data && (
@@ -194,6 +196,16 @@ export function ServiceReportDialog({
               </span>
             )}
           </div>
+
+          <SignatureBlock
+            subject="WORK_ORDER"
+            subjectId={workOrder.id}
+            signatures={data.signatures}
+            expectedParties={["CUSTOMER", "TECHNICIAN"]}
+            signable={data.status !== "APPROVED" && data.status !== "CLOSED"}
+            summary={<span>{t("title")} · {workOrder.reference} · {data.customer.name}</span>}
+            invalidate={[["report", "service", workOrder.id], ["work-orders"]]}
+          />
         </>
       )}
     </DocumentDialog>

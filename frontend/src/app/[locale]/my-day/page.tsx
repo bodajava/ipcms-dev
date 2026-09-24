@@ -15,6 +15,8 @@ import { StatusBadge } from "@/components/dashboard/status-badge";
 import { CompleteVisitDialog } from "@/components/field/complete-visit-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ListPdfExportButton } from "@/components/reports/list-pdf-export";
+import type { Column } from "@/components/dashboard/data-table";
 
 /**
  * The technician's phone screen (manual §9): today's work and nothing else.
@@ -105,14 +107,36 @@ function VisitList() {
 
   return (
     <>
-      <p className="text-sm text-muted-foreground">
-        {t("count", { count: data.length })}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {t("count", { count: data.length })}
+        </p>
+        <JobSheetPdf visits={data} />
+      </div>
       {data.map((visit) => (
         <VisitCard key={visit.id} visit={visit} />
       ))}
     </>
   );
+}
+
+/** Today's visits as a printable job sheet, in the order they are booked. */
+function JobSheetPdf({ visits }: { visits: MyDayVisit[] }) {
+  const t = useTranslations("field.myDay.pdf");
+  const tKind = useTranslations("visitKind");
+  const tStatus = useTranslations("status");
+  const locale = useLocale();
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const columns: Column<MyDayVisit>[] = [
+    { header: t("time"), cell: (v) => time(v.scheduledAt), exportWidth: 0.7 },
+    { header: t("reference"), cell: (v) => v.reference },
+    { header: t("customer"), cell: (v) => v.site.customer.name },
+    { header: t("site"), cell: (v) => v.site.name },
+    { header: t("address"), cell: (v) => [v.site.address, v.site.city].filter(Boolean).join("، "), exportWidth: 1.8 },
+    { header: t("kind"), cell: (v) => tKind(v.kind) },
+    { header: t("status"), cell: (v) => tStatus(v.status) },
+  ];
+  return <ListPdfExportButton columns={columns} rows={visits} options={{ title: t("title") }} />;
 }
 
 function VisitCard({ visit }: { visit: MyDayVisit }) {

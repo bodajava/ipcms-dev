@@ -30,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SignaturePad } from "@/components/field/signature-pad";
+import { SignaturePad, type SignatureMethod } from "@/components/field/signature-pad";
 import { PhotoCapture } from "@/components/field/photo-capture";
 
 interface MaterialLine {
@@ -68,6 +68,10 @@ export function CompleteVisitDialog({
   const [treatmentNotes, setTreatmentNotes] = useState("");
   const [advice, setAdvice] = useState("");
   const [signature, setSignature] = useState<string | null>(null);
+  const [signatureMethod, setSignatureMethod] = useState<SignatureMethod | undefined>();
+  const [signerName, setSignerName] = useState("");
+  const [signerTitle, setSignerTitle] = useState("");
+  const tSig = useTranslations("field.signature");
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -94,6 +98,13 @@ export function CompleteVisitDialog({
         treatmentNotes: treatmentNotes || undefined,
         postServiceAdvice: advice || undefined,
         customerSignature: signature ?? undefined,
+        ...(signature
+          ? {
+              customerSignerName: signerName.trim(),
+              customerSignerTitle: signerTitle.trim() || undefined,
+              signatureMethod,
+            }
+          : {}),
         // Store the key, not the URL: the bucket is private and the URL from
         // the upload is a short-lived signature. The server re-signs on read.
         photoUrls: photos.map((p) => p.key),
@@ -141,6 +152,11 @@ export function CompleteVisitDialog({
         );
         return;
       }
+    }
+    // A signature is only evidence with a name beside it.
+    if (signature && signerName.trim().length < 2) {
+      setLocalError(tSig("nameRequired"));
+      return;
     }
     mutation.mutate();
   }
@@ -381,7 +397,31 @@ export function CompleteVisitDialog({
 
           <section className="grid gap-1.5">
             <label className="text-sm font-medium">{t("signature")}</label>
-            <SignaturePad value={signature} onChange={setSignature} />
+            <SignaturePad
+              value={signature}
+              onChange={(dataUrl, meta) => {
+                setSignature(dataUrl);
+                setSignatureMethod(meta?.method);
+              }}
+            />
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Input
+                value={signerName}
+                onChange={(e) => setSignerName(e.target.value)}
+                placeholder={tSig("signerName")}
+                aria-label={tSig("signerName")}
+                maxLength={120}
+                autoComplete="off"
+              />
+              <Input
+                value={signerTitle}
+                onChange={(e) => setSignerTitle(e.target.value)}
+                placeholder={tSig("signerTitle")}
+                aria-label={tSig("signerTitle")}
+                maxLength={120}
+                autoComplete="off"
+              />
+            </div>
           </section>
 
           {(localError || mutation.isError) && (

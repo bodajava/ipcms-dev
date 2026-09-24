@@ -52,7 +52,7 @@ export default function SitesPage() {
     { header: t("columns.areas"), cell: (r) => r._count.areas, align: "end" },
     { header: t("columns.visits"), cell: (r) => r._count.visits, align: "end" },
     {
-      header: t("columns.action"),
+      header: t("columns.action"), noExport: true,
       align: "end",
       cell: (row) => (
         <div className="flex flex-wrap justify-end gap-2">
@@ -81,7 +81,7 @@ export default function SitesPage() {
         />
         <NewSiteDialog />
       </div>
-      <DataTable
+      <DataTable exportPdf={{ fetchPage: (p, n) => getSites(p, q, n) }}
         rows={data?.items}
         columns={columns}
         rowKey={(r) => r.id}

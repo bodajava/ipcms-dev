@@ -312,9 +312,9 @@ export async function removeCustomerContact(customerId: string, contactId: strin
   if (!res.ok) throw new ApiError(await parseError(res), res.status);
 }
 
-export const getCustomers = (page = 1, q = '') =>
+export const getCustomers = (page = 1, q = '', pageSize = 25) =>
   getJson<Paginated<CustomerRow>>(
-    `/customers?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    `/customers?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
   );
 
 export interface ContractRow {
@@ -327,11 +327,11 @@ export interface ContractRow {
   value: string;
   customer: { id: string; name: string };
   site: { id: string; name: string; city: string };
-  _count: { visits: number };
+  _count: { visits: number; signatures?: number };
 }
 
-export const getContracts = (page = 1) =>
-  getJson<Paginated<ContractRow>>(`/contracts?page=${page}&pageSize=25`);
+export const getContracts = (page = 1, pageSize = 25) =>
+  getJson<Paginated<ContractRow>>(`/contracts?page=${page}&pageSize=${pageSize}`);
 
 export interface InspectionRow {
   id: string;
@@ -345,8 +345,8 @@ export interface InspectionRow {
   _count: { findings: number };
 }
 
-export const getInspections = (page = 1) =>
-  getJson<Paginated<InspectionRow>>(`/inspections?page=${page}&pageSize=25`);
+export const getInspections = (page = 1, pageSize = 25) =>
+  getJson<Paginated<InspectionRow>>(`/inspections?page=${page}&pageSize=${pageSize}`);
 
 export interface VisitRow {
   id: string;
@@ -362,8 +362,8 @@ export interface VisitRow {
   workOrder: { id: string; reference: string; status: string } | null;
 }
 
-export const getVisits = (page = 1) =>
-  getJson<Paginated<VisitRow>>(`/visits?page=${page}&pageSize=25`);
+export const getVisits = (page = 1, pageSize = 25) =>
+  getJson<Paginated<VisitRow>>(`/visits?page=${page}&pageSize=${pageSize}`);
 
 export interface InventoryAlerts {
   lowStock: {
@@ -402,9 +402,9 @@ export interface SiteRow {
   _count: { areas: number; visits: number };
 }
 
-export const getSites = (page = 1, q = '') =>
+export const getSites = (page = 1, q = '', pageSize = 25) =>
   getJson<Paginated<SiteRow>>(
-    `/sites?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    `/sites?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
   );
 
 export interface ProductRow {
@@ -426,9 +426,9 @@ export interface ProductRow {
   batchCount: number;
 }
 
-export const getProducts = (page = 1, q = '') =>
+export const getProducts = (page = 1, q = '', pageSize = 25) =>
   getJson<Paginated<ProductRow>>(
-    `/inventory/products?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    `/inventory/products?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
   );
 
 export interface ComplaintRow {
@@ -443,8 +443,8 @@ export interface ComplaintRow {
   assignedTo: { id: string; fullName: string } | null;
 }
 
-export const getComplaints = (page = 1) =>
-  getJson<Paginated<ComplaintRow>>(`/complaints?page=${page}&pageSize=25`);
+export const getComplaints = (page = 1, pageSize = 25) =>
+  getJson<Paginated<ComplaintRow>>(`/complaints?page=${page}&pageSize=${pageSize}`);
 
 export const assignComplaint = (id: string, userId: string) =>
   patchJson<ComplaintRow>(`/complaints/${id}/assign/${userId}`, {});
@@ -462,9 +462,9 @@ export interface InvoiceRow {
   cancelReason?: string | null;
 }
 
-export const getInvoices = (page = 1, status = '') =>
+export const getInvoices = (page = 1, status = '', pageSize = 25) =>
   getJson<Paginated<InvoiceRow>>(
-    `/invoices?page=${page}&pageSize=25${status ? `&status=${status}` : ''}`,
+    `/invoices?page=${page}&pageSize=${pageSize}${status ? `&status=${status}` : ''}`,
   );
 
 export interface WorkOrderRow {
@@ -481,8 +481,8 @@ export interface WorkOrderRow {
   _count: { materials: number };
 }
 
-export const getWorkOrders = (page = 1) =>
-  getJson<Paginated<WorkOrderRow>>(`/work-orders?page=${page}&pageSize=25`);
+export const getWorkOrders = (page = 1, pageSize = 25) =>
+  getJson<Paginated<WorkOrderRow>>(`/work-orders?page=${page}&pageSize=${pageSize}`);
 
 // --- domain writes ----------------------------------------------------------
 
@@ -608,7 +608,11 @@ export interface CompleteWorkOrderInput {
   }[];
   treatmentNotes?: string;
   postServiceAdvice?: string;
+  // PNG data URL from the signature pad, with who signed for the customer.
   customerSignature?: string;
+  customerSignerName?: string;
+  customerSignerTitle?: string;
+  signatureMethod?: SignatureMethod;
   photoUrls?: string[];
   materials: { batchId: string; quantity: number; dosageNote?: string }[];
 }
@@ -733,8 +737,8 @@ export interface QuoteRow {
 
 export const createQuote = (input: CreateQuoteInput) => postJson<QuoteRow>('/quotes', input);
 
-export const getQuotes = (page = 1) =>
-  getJson<Paginated<QuoteRow>>(`/quotes?page=${page}&pageSize=25`);
+export const getQuotes = (page = 1, pageSize = 25) =>
+  getJson<Paginated<QuoteRow>>(`/quotes?page=${page}&pageSize=${pageSize}`);
 
 export interface AcceptQuoteInput {
   siteId: string;
@@ -934,9 +938,9 @@ export const updateSupplier = (
   input: Partial<Omit<SupplierRow, 'id' | '_count'>>,
 ) => patchJson<SupplierRow>(`/procurement/suppliers/${id}`, input);
 
-export const getPurchaseOrders = (page = 1, q = '', status = '') =>
+export const getPurchaseOrders = (page = 1, q = '', status = '', pageSize = 25) =>
   getJson<Paginated<PurchaseOrderRow>>(
-    `/procurement/orders?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}${status ? `&status=${status}` : ''}`,
+    `/procurement/orders?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}${status ? `&status=${status}` : ''}`,
   );
 export const createPurchaseOrder = (input: {
   supplierId: string;
@@ -984,9 +988,9 @@ export interface PurchaseRequisitionRow {
   purchaseOrders: { id: string; reference: string; status: string }[];
 }
 
-export const getRequisitions = (page = 1, status = '', mine = false) =>
+export const getRequisitions = (page = 1, status = '', mine = false, pageSize = 25) =>
   getJson<Paginated<PurchaseRequisitionRow>>(
-    `/procurement/requisitions?page=${page}&pageSize=25${status ? `&status=${status}` : ''}${mine ? '&mine=true' : ''}`,
+    `/procurement/requisitions?page=${page}&pageSize=${pageSize}${status ? `&status=${status}` : ''}${mine ? '&mine=true' : ''}`,
   );
 export const createRequisition = (input: {
   branchId?: string;
@@ -1069,6 +1073,7 @@ export interface WorkOrderDetailFull extends WorkOrderRow {
   customerSignature: string | null;
   photoUrls: string[];
   reviewNotes: string | null;
+  signatures?: SignatureView[];
   observations: {
     id: string;
     severity: string;
@@ -1134,6 +1139,10 @@ export const completeInspection = (
     previousTreatment?: string;
     notes?: string;
     photoUrls?: string[];
+    customerSignature?: string;
+    customerSignerName?: string;
+    customerSignerTitle?: string;
+    signatureMethod?: SignatureMethod;
     findings: {
       pestTypeId: string;
       severity: string;
@@ -1193,9 +1202,9 @@ export interface ProjectRow {
   manager: { id: string; fullName: string } | null;
   _count: { contracts: number; visits: number };
 }
-export const getProjects = (page = 1, q = '') =>
+export const getProjects = (page = 1, q = '', pageSize = 25) =>
   getJson<Paginated<ProjectRow>>(
-    `/projects?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    `/projects?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
   );
 export const createProject = (input: {
   name: string;
@@ -1234,9 +1243,9 @@ export interface AssetRow {
   assignedTo: { id: string; fullName: string } | null;
   branch: BranchSummary | null;
 }
-export const getAssets = (page = 1, q = '') =>
+export const getAssets = (page = 1, q = '', pageSize = 25) =>
   getJson<Paginated<AssetRow>>(
-    `/assets?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    `/assets?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
   );
 export const createAsset = (input: {
   code: string;
@@ -1338,9 +1347,49 @@ export interface OfficialReportPdfPayload {
   locale: 'ar' | 'en';
   title: string;
   subtitle?: string;
+  orientation?: 'auto' | 'portrait' | 'landscape';
   summary?: { label: string; value: string }[];
-  columns: { key: string; label: string }[];
+  // align 'end' for numbers and money; width is a relative weight (0.5–6).
+  columns: { key: string; label: string; align?: 'start' | 'end'; width?: number }[];
   rows: Record<string, string | number | boolean | null | undefined>[];
+  totals?: { label: string; value: string }[];
+  // Free text that flows across pages (terms, notes), never truncated.
+  sections?: { title: string; body: string }[];
+  recordCount?: number;
+  truncatedFrom?: number;
+  // The server embeds the signatures captured on this record.
+  signaturesOf?: { subject: SignatureSubject; subjectId: string };
+}
+
+/**
+ * Every page of a paginated list, for an export. Sequential, 100 at a time,
+ * and capped (the PDF takes at most 2000 rows), so a big list neither floods
+ * the API nor builds a document nobody can print.
+ */
+export async function fetchAllPages<T>(
+  fetchPage: (page: number, pageSize: number) => Promise<Paginated<T>>,
+  opts: { pageSize?: number; max?: number; onProgress?: (loaded: number, total: number) => void } = {},
+): Promise<{ items: T[]; total: number; truncated: boolean }> {
+  const pageSize = opts.pageSize ?? 100;
+  const max = opts.max ?? 2000;
+  const items: T[] = [];
+  let total = 0;
+  for (let page = 1; ; page += 1) {
+    const res = await fetchPage(page, pageSize);
+    total = res.total;
+    items.push(...res.items);
+    opts.onProgress?.(Math.min(items.length, max), total);
+    if (items.length >= max || page >= res.totalPages || !res.items.length) break;
+  }
+  return { items: items.slice(0, max), total, truncated: total > max };
+}
+
+/** A customer-facing document rendered by the server from its own data. */
+export async function downloadDocumentPdf(kind: 'invoice' | 'quote', id: string, locale: 'ar' | 'en') {
+  const path = kind === 'invoice' ? `/invoices/${id}/pdf` : `/quotes/${id}/pdf`;
+  const response = await apiFetch(`${path}?locale=${locale}`);
+  if (!response.ok) throw new ApiError(await parseError(response), response.status);
+  return response.blob();
 }
 
 export async function createOfficialReportPdf(payload: OfficialReportPdfPayload) {
@@ -1529,9 +1578,9 @@ export interface ExpenseRow {
   approvedBy: { id: string; fullName: string } | null;
   paidFrom: { id: string; code: string; name: string } | null;
 }
-export const getExpenses = (page = 1, filters: { status?: string; mine?: boolean } = {}) =>
+export const getExpenses = (page = 1, filters: { status?: string; mine?: boolean } = {}, pageSize = 25) =>
   getJson<Paginated<ExpenseRow>>(
-    `/expenses?page=${page}&pageSize=25${filters.status ? `&status=${filters.status}` : ''}${filters.mine ? '&mine=true' : ''}`,
+    `/expenses?page=${page}&pageSize=${pageSize}${filters.status ? `&status=${filters.status}` : ''}${filters.mine ? '&mine=true' : ''}`,
   );
 
 export const createExpense = (input: {
@@ -1601,6 +1650,8 @@ export interface InspectionReport {
     locationNote: string | null;
     evidence: string | null;
   }[];
+  id: string;
+  signatures: SignatureView[];
 }
 export const getInspectionReport = (id: string) =>
   getJson<InspectionReport>(`/reports/inspection/${id}`);
@@ -1618,6 +1669,8 @@ export interface ServiceReport {
   postServiceAdvice: string | null;
   photoCount: number;
   signed: boolean;
+  id: string;
+  signatures: SignatureView[];
   observations: {
     pestEn: string;
     pestAr: string;
@@ -1911,8 +1964,8 @@ export interface IncidentRow {
   involves: { id: string; fullName: string } | null;
   reportedBy: { id: string; fullName: string };
 }
-export const getIncidents = (page = 1) =>
-  getJson<Paginated<IncidentRow>>(`/quality/incidents?page=${page}&pageSize=25`);
+export const getIncidents = (page = 1, pageSize = 25) =>
+  getJson<Paginated<IncidentRow>>(`/quality/incidents?page=${page}&pageSize=${pageSize}`);
 
 export const createIncident = (input: {
   kind: string;
@@ -2135,9 +2188,10 @@ export interface JournalEntryDetail extends Omit<JournalEntryRow, 'total'> {
 export const getJournals = (
   page = 1,
   filters: { sourceType?: string; q?: string; from?: string; to?: string } = {},
+  pageSize = 25,
 ) =>
   getJson<Paginated<JournalEntryRow>>(
-    `/finance/journals?page=${page}&pageSize=25${filters.sourceType ? `&sourceType=${filters.sourceType}` : ''}${filters.q ? `&q=${encodeURIComponent(filters.q)}` : ''}${filters.from ? `&from=${filters.from}` : ''}${filters.to ? `&to=${filters.to}` : ''}`,
+    `/finance/journals?page=${page}&pageSize=${pageSize}${filters.sourceType ? `&sourceType=${filters.sourceType}` : ''}${filters.q ? `&q=${encodeURIComponent(filters.q)}` : ''}${filters.from ? `&from=${filters.from}` : ''}${filters.to ? `&to=${filters.to}` : ''}`,
   );
 export const getJournal = (id: string) => getJson<JournalEntryDetail>(`/finance/journals/${id}`);
 export const createManualJournal = (input: {
@@ -2272,9 +2326,9 @@ export interface BillableOrder {
     billable: string;
   }[];
 }
-export const getSupplierBills = (page = 1, filters: { status?: string; q?: string } = {}) =>
+export const getSupplierBills = (page = 1, filters: { status?: string; q?: string } = {}, pageSize = 25) =>
   getJson<Paginated<SupplierBillRow>>(
-    `/finance/payables/bills?page=${page}&pageSize=25${filters.status ? `&status=${filters.status}` : ''}${filters.q ? `&q=${encodeURIComponent(filters.q)}` : ''}`,
+    `/finance/payables/bills?page=${page}&pageSize=${pageSize}${filters.status ? `&status=${filters.status}` : ''}${filters.q ? `&q=${encodeURIComponent(filters.q)}` : ''}`,
   );
 export const getSupplierBill = (id: string) =>
   getJson<SupplierBillDetail>(`/finance/payables/bills/${id}`);
@@ -2331,9 +2385,9 @@ export interface SupplierPaymentRow {
     bill: { id: string; reference: string; supplierInvoiceNo: string };
   }[];
 }
-export const getSupplierPayments = (page = 1, q = '') =>
+export const getSupplierPayments = (page = 1, q = '', pageSize = 25) =>
   getJson<Paginated<SupplierPaymentRow>>(
-    `/finance/payables/payments?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    `/finance/payables/payments?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
   );
 export const createSupplierPayment = (input: {
   supplierId: string;
@@ -2690,8 +2744,8 @@ export const generateLeaveBalances = (year: number) =>
   postJson<{ year: number; created: number }>('/hr/leave-balances/generate', { year });
 export const adjustLeaveBalance = (id: string, input: { adjustmentDays: number; adjustmentNote: string }) =>
   patchJson<LeaveBalanceRow>(`/hr/leave-balances/${id}`, input);
-export const getLeaveRequests = (page = 1, filters: { status?: string; q?: string } = {}) => {
-  const params = new URLSearchParams({ page: String(page), pageSize: '25' });
+export const getLeaveRequests = (page = 1, filters: { status?: string; q?: string } = {}, pageSize = 25) => {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (filters.status) params.set('status', filters.status);
   if (filters.q) params.set('q', filters.q);
   return getJson<Paginated<LeaveRequestRow>>(`/hr/leave-requests?${params}`);
@@ -2768,3 +2822,67 @@ export const reopenPayrollRun = (id: string) => postJson<PayrollRunDetail>(`/hr/
 export const markPayrollRunPaid = (id: string, input: { treasuryAccountId: string; paidOn?: string }) =>
   postJson<PayrollRunDetail>(`/hr/payroll-runs/${id}/mark-paid`, input);
 export const deletePayrollRun = (id: string) => deleteJson<{ success: boolean }>(`/hr/payroll-runs/${id}`);
+
+// --- signatures (§9) ---------------------------------------------------------
+
+export type SignatureSubject = 'CONTRACT' | 'INSPECTION' | 'WORK_ORDER';
+export type SignatureParty = 'CUSTOMER' | 'COMPANY' | 'INSPECTOR' | 'TECHNICIAN';
+export type SignatureMethod = 'PEN' | 'TOUCH' | 'MOUSE';
+
+export interface SignatureView {
+  id: string;
+  subject: SignatureSubject;
+  party: SignatureParty;
+  signerName: string;
+  signerTitle: string | null;
+  signerUser: { id: string; fullName: string } | null;
+  capturedBy: { id: string; fullName: string };
+  signedAt: string;
+  method: SignatureMethod | null;
+  // Inline PNG; null when the stored image could not be read.
+  imageDataUrl: string | null;
+  imageSha256: string;
+  // True when what was signed has changed since; null when not tracked.
+  contentChanged: boolean | null;
+  voidedAt: string | null;
+  voidReason: string | null;
+}
+
+export const getSignatures = (subject: SignatureSubject, subjectId: string) =>
+  getJson<SignatureView[]>(`/signatures?subject=${subject}&subjectId=${subjectId}`);
+
+export const createSignature = (input: {
+  subject: SignatureSubject;
+  subjectId: string;
+  party: SignatureParty;
+  imageDataUrl: string;
+  signerName?: string;
+  signerTitle?: string;
+  method?: SignatureMethod;
+  consent: boolean;
+}) => postJson<SignatureView>('/signatures', input);
+
+export const voidSignature = (id: string, reason: string) =>
+  postJson<SignatureView>(`/signatures/${id}/void`, { reason });
+
+export interface ContractDocument {
+  id: string;
+  reference: string;
+  status: string;
+  frequency: string;
+  startDate: string;
+  endDate: string;
+  visitsPerPeriod: number;
+  value: string;
+  scope: string | null;
+  terms: string | null;
+  customer: { id: string; code: string; name: string; taxNumber: string | null };
+  // The customer's primary contact, offered as the default signer.
+  defaultSigner: { name: string; title: string | null } | null;
+  site: { id: string; name: string; city: string; address: string };
+  services: { code: string; nameEn: string; nameAr: string }[];
+  quote: { id: string; reference: string } | null;
+  signatures: SignatureView[];
+}
+export const getContractDocument = (id: string) =>
+  getJson<ContractDocument>(`/reports/contract/${id}`);
