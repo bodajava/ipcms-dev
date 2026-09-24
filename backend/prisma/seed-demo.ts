@@ -110,6 +110,11 @@ async function main() {
   await prisma.purchaseRequisitionLine.deleteMany();
   await prisma.purchaseRequisition.deleteMany();
   await prisma.stockMovement.deleteMany();
+  // Alerts and their notifications point at batches, products and
+  // warehouses (they would cascade, but the order is spelled out here).
+  await prisma.notification.deleteMany();
+  await prisma.stockAlert.deleteMany();
+  await prisma.productWarehouseLevel.deleteMany();
   await prisma.productBatch.deleteMany();
   await prisma.product.deleteMany();
   await prisma.warehouse.deleteMany();
@@ -331,6 +336,18 @@ async function main() {
       },
     });
   }
+
+  // §11 per-warehouse levels: the van should always carry the everyday
+  // products, whatever the main store holds. The first stock-alert sweep
+  // (the bell's poll, or "Re-check now") raises what these catch.
+  await prisma.productWarehouseLevel.createMany({
+    data: [0, 1].map((idx) => ({
+      productId: products[idx].id,
+      warehouseId: vanStore.id,
+      reorderLevel: new Prisma.Decimal(2),
+      targetLevel: new Prisma.Decimal(6),
+    })),
+  });
 
   console.log('Teams and assets…');
   const team = await prisma.team.create({
@@ -1069,6 +1086,12 @@ async function main() {
     where: { batchNo: 'DL-2588' },
   });
   if (custodyBatch) {
+    // The balance moves with the ledger, as the API does it; the ledger
+    // drift check (stock alerts) would flag it otherwise.
+    await prisma.productBatch.update({
+      where: { id: custodyBatch.id },
+      data: { quantity: { decrement: 3 } },
+    });
     await prisma.stockMovement.create({
       data: {
         batchId: custodyBatch.id,

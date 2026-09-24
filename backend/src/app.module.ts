@@ -11,6 +11,8 @@ import { RateLimitGuard } from './rate-limit/rate-limit.guard';
 import { HealthModule } from './health/health.module';
 import { SetupModule } from './setup/setup.module';
 import { RealtimeModule } from './realtime/realtime.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { StockAlertsModule } from './stock-alerts/stock-alerts.module';
 import { PermissionsModule } from './permissions/permissions.module';
 import { AuthModule } from './auth/auth.module';
 import { AuditModule } from './audit/audit.module';
@@ -75,6 +77,7 @@ import { FinanceModule } from './finance/finance.module';
     HealthModule,
     SetupModule,
     RealtimeModule,
+    NotificationsModule,
     PermissionsModule,
     AuthModule,
     AuditModule,
@@ -101,6 +104,7 @@ import { FinanceModule } from './finance/finance.module';
     WorkOrdersModule,
     SignaturesModule,
     InventoryModule,
+    StockAlertsModule,
     ProcurementModule,
     ComplaintsModule,
     InvoicesModule,

@@ -3,6 +3,7 @@ import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/auth/user-menu";
 import { MobileNav } from "@/components/dashboard/mobile-nav";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 export function DashboardHeader({
   title,
@@ -27,6 +28,7 @@ export function DashboardHeader({
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <div className="hidden sm:block"><CommandPalette /></div>
+        <NotificationBell />
         <LocaleSwitcher />
         <ThemeToggle />
         <UserMenu />

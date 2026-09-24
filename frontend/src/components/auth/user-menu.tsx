@@ -1,14 +1,18 @@
 "use client";
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, KeyRound, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ChangePasswordDialog } from "@/components/auth/change-password-dialog";
+import { getNotificationPreferences, updateNotificationPreferences } from "@/lib/api";
+import { can } from "@/lib/permissions";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -21,7 +25,21 @@ export function UserMenu() {
   const t = useTranslations("auth");
   const { user, logout } = useAuth();
   const router = useRouter();
+  const tNotifications = useTranslations("notifications");
   const [changingPassword, setChangingPassword] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const queryClient = useQueryClient();
+  // Only people who receive stock alerts have a digest to opt into.
+  const mayDigest = !!user && can(user, "stockAlerts.notify");
+  const { data: prefs } = useQuery({
+    queryKey: ["notifications", "preferences"],
+    queryFn: getNotificationPreferences,
+    enabled: mayDigest && menuOpen,
+  });
+  const setDigest = useMutation({
+    mutationFn: (emailDigest: boolean) => updateNotificationPreferences({ emailDigest }),
+    onSuccess: (data) => queryClient.setQueryData(["notifications", "preferences"], data),
+  });
 
   if (!user) return null;
 
@@ -34,7 +52,7 @@ export function UserMenu() {
 
   return (
     <>
-    <DropdownMenu>
+    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="rounded-full">
           <Avatar>
@@ -63,6 +81,16 @@ export function UserMenu() {
           <KeyRound className="size-4" />
           {t("changePassword.trigger")}
         </DropdownMenuItem>
+        {mayDigest ? (
+          <DropdownMenuCheckboxItem
+            checked={prefs?.emailDigest ?? false}
+            disabled={!prefs || setDigest.isPending}
+            onSelect={(e) => e.preventDefault()}
+            onCheckedChange={(checked) => setDigest.mutate(checked === true)}
+          >
+            {tNotifications("emailDigest")}
+          </DropdownMenuCheckboxItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={async () => {

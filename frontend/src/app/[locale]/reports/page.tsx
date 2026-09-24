@@ -297,7 +297,12 @@ function ConsumptionReport() {
     queryFn: getInventoryAlerts,
   });
 
-  const empty = !data?.lowStock.length && !data?.expiring.length;
+  const empty = !data?.lowStock.length && !data?.expiring.length && !data?.expired?.length;
+  // Expired batches (must not be used) are listed before those about to expire.
+  const dated = [
+    ...(data?.expired ?? []).map((b) => ({ ...b, isExpired: true })),
+    ...(data?.expiring ?? []).map((b) => ({ ...b, isExpired: false })),
+  ];
 
   return (
     <Panel
@@ -306,7 +311,7 @@ function ConsumptionReport() {
       error={error}
       isEmpty={empty}
       emptyLabel={t("empty")}
-      action={data ? <OfficialPdfButton filename="stock-attention" payload={{ title: t("title"), columns: [{ key: "kind", label: t("title") }, { key: "item", label: t("lowStock") }, { key: "value", label: t("expiring") }], rows: [...data.lowStock.map((row) => ({ kind: t("lowStock"), item: locale === "ar" ? row.nameAr : row.nameEn, value: `${row.onHand} / ${row.reorderLevel}` })), ...data.expiring.map((row) => ({ kind: t("expiring"), item: locale === "ar" ? row.product.nameAr : row.product.nameEn, value: `${row.batchNo} · ${new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", { dateStyle: "medium" }).format(new Date(row.expiryDate))}` }))] }} /> : undefined}
+      action={data ? <OfficialPdfButton filename="stock-attention" payload={{ title: t("title"), columns: [{ key: "kind", label: t("title") }, { key: "item", label: t("lowStock") }, { key: "value", label: t("expiring") }], rows: [...data.lowStock.map((row) => ({ kind: t("lowStock"), item: locale === "ar" ? row.nameAr : row.nameEn, value: `${row.onHand} / ${row.reorderLevel}` })), ...dated.map((row) => ({ kind: row.isExpired ? t("expired") : t("expiring"), item: locale === "ar" ? row.product.nameAr : row.product.nameEn, value: `${row.batchNo} · ${new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", { dateStyle: "medium" }).format(new Date(row.expiryDate))}` }))] }} /> : undefined}
     >
       <div className="grid gap-6 md:grid-cols-2">
         <section>
@@ -326,7 +331,7 @@ function ConsumptionReport() {
         <section>
           <h3 className="mb-2 text-sm font-medium">{t("expiring")}</h3>
           <ul className="space-y-1.5 text-sm">
-            {data?.expiring.map((b) => (
+            {dated.map((b) => (
               <li key={b.id} className="flex justify-between gap-3">
                 <span className="truncate">
                   {locale === "ar" ? b.product.nameAr : b.product.nameEn}
@@ -334,7 +339,10 @@ function ConsumptionReport() {
                     {b.batchNo}
                   </span>
                 </span>
-                <span className="shrink-0 tabular-nums text-muted-foreground">
+                <span
+                  className={`shrink-0 tabular-nums ${b.isExpired ? "font-medium text-destructive" : "text-muted-foreground"}`}
+                >
+                  {b.isExpired ? `${t("expired")} · ` : ""}
                   {new Date(b.expiryDate).toLocaleDateString(locale, {
                     day: "numeric",
                     month: "short",
@@ -343,7 +351,7 @@ function ConsumptionReport() {
                 </span>
               </li>
             ))}
-            {!data?.expiring.length && <li className="text-muted-foreground">—</li>}
+            {!dated.length && <li className="text-muted-foreground">—</li>}
           </ul>
         </section>
       </div>

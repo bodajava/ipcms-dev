@@ -18,6 +18,7 @@ import {
   ProductDialog,
   WarehousesDialog,
 } from "@/components/forms/inventory-master-dialogs";
+import { StockLevelsDialog } from "@/components/forms/stock-levels-dialog";
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
 
@@ -81,7 +82,12 @@ export default function InventoryPage() {
       ? [{
           header: t("columns.action"), noExport: true,
           align: "end" as const,
-          cell: (row: ProductRow) => <ProductDialog product={row} />,
+          cell: (row: ProductRow) => (
+            <div className="flex min-w-max justify-end gap-1">
+              <StockLevelsDialog product={row} />
+              <ProductDialog product={row} />
+            </div>
+          ),
         }]
       : []),
   ];

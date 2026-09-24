@@ -9,6 +9,7 @@ import {
   Ip,
   Module,
   NotFoundException,
+  Optional,
   Param,
   Post,
   Query,
@@ -40,6 +41,7 @@ import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PermissionsService } from '../permissions/permissions.service';
+import { StockAlertsService } from '../stock-alerts/stock-alerts.service';
 import { StorageService } from '../storage/storage.service';
 import { asStringArray } from '../common/json-array';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
@@ -141,6 +143,7 @@ export class WorkOrdersService {
     private readonly storage: StorageService,
     private readonly permissions: PermissionsService,
     private readonly signatures: SignaturesService,
+    @Optional() private readonly stockAlerts?: StockAlertsService,
   ) {}
 
   /** findOne plus the signatures, for the detail screen (images inline). */
@@ -276,13 +279,29 @@ export class WorkOrdersService {
       where: { id: { in: dto.materials.map((m) => m.batchId) } },
       include: { product: true },
     });
+    // Completing again (after a rejection, or to correct a submission)
+    // first puts back what the previous completion drew, so that stock is
+    // available again here and is never consumed twice.
+    const restored = new Map<string, Prisma.Decimal>();
+    for (const m of wo.materials) {
+      restored.set(
+        m.batchId,
+        (restored.get(m.batchId) ?? new Prisma.Decimal(0)).add(m.quantity),
+      );
+    }
+    const requested = new Map<string, Prisma.Decimal>();
     for (const material of dto.materials) {
       const batch = batches.find((b) => b.id === material.batchId);
       if (!batch)
         throw new NotFoundException(`Batch ${material.batchId} not found`);
-      if (batch.quantity.lessThan(material.quantity)) {
+      const total = (
+        requested.get(material.batchId) ?? new Prisma.Decimal(0)
+      ).add(material.quantity);
+      requested.set(material.batchId, total);
+      const available = batch.quantity.add(restored.get(material.batchId) ?? 0);
+      if (available.lessThan(total)) {
         throw new BadRequestException(
-          `Not enough ${batch.product.nameEn} in batch ${batch.batchNo}: ${batch.quantity.toString()} available, ${material.quantity} requested`,
+          `Not enough ${batch.product.nameEn} in batch ${batch.batchNo}: ${available.toString()} available, ${total.toString()} requested`,
         );
       }
     }
@@ -295,7 +314,7 @@ export class WorkOrdersService {
       : null;
 
     try {
-      return await this.completeInTx(
+      const completed = await this.completeInTx(
         id,
         wo,
         dto,
@@ -304,6 +323,11 @@ export class WorkOrdersService {
         evidence,
         image,
       );
+      this.stockAlerts?.refreshAfterCommit([
+        ...batches.map((b) => b.productId),
+        ...wo.materials.map((m) => m.batch.productId),
+      ]);
+      return completed;
     } catch (err) {
       if (image) await this.storage.remove(image.key);
       throw err;
@@ -320,6 +344,23 @@ export class WorkOrdersService {
     image: Awaited<ReturnType<SignaturesService['storeImage']>> | null,
   ) {
     return this.prisma.$transaction(async (tx) => {
+      for (const previous of wo.materials) {
+        await tx.productBatch.update({
+          where: { id: previous.batchId },
+          data: { quantity: { increment: previous.quantity } },
+        });
+        await tx.stockMovement.create({
+          data: {
+            batchId: previous.batchId,
+            warehouseId: previous.batch.warehouseId,
+            kind: StockMovementKind.RETURN,
+            quantity: previous.quantity,
+            reference: wo.reference,
+            notes: 'Re-completed: the previous consumption is put back',
+            performedById: user.sub,
+          },
+        });
+      }
       await tx.workOrderMaterial.deleteMany({ where: { workOrderId: id } });
       await tx.visitObservation.deleteMany({ where: { workOrderId: id } });
 
@@ -341,10 +382,16 @@ export class WorkOrdersService {
             dosageNote: material.dosageNote,
           },
         });
-        await tx.productBatch.update({
-          where: { id: material.batchId },
+        // Conditional, so a concurrent issue cannot push the batch negative.
+        const taken = await tx.productBatch.updateMany({
+          where: { id: material.batchId, quantity: { gte: quantity } },
           data: { quantity: { decrement: quantity } },
         });
+        if (taken.count === 0) {
+          throw new BadRequestException(
+            `Not enough ${batch.product.nameEn} left in batch ${batch.batchNo}`,
+          );
+        }
         await tx.stockMovement.create({
           data: {
             batchId: material.batchId,

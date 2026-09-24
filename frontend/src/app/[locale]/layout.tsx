@@ -7,6 +7,8 @@ import { routing } from "@/i18n/routing";
 import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProvider } from "@/components/query-provider";
 import { AuthProvider } from "@/components/auth-provider";
+import { RealtimeBridge } from "@/components/notifications/realtime-bridge";
+import { Toaster } from "@/components/ui/sonner";
 import "../globals.css";
 
 // Plus Jakarta Sans over Inter: the same neutrality, but geometric, with
@@ -73,7 +75,11 @@ export default async function LocaleLayout({
         >
           <NextIntlClientProvider>
             <QueryProvider>
-              <AuthProvider>{children}</AuthProvider>
+              <AuthProvider>
+                {children}
+                <RealtimeBridge />
+                <Toaster position="bottom-center" />
+              </AuthProvider>
             </QueryProvider>
           </NextIntlClientProvider>
         </ThemeProvider>

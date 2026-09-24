@@ -366,7 +366,17 @@ export interface VisitRow {
 export const getVisits = (page = 1, pageSize = 25) =>
   getJson<Paginated<VisitRow>>(`/visits?page=${page}&pageSize=${pageSize}`);
 
+export interface AlertBatch {
+  id: string;
+  batchNo: string;
+  quantity: string;
+  expiryDate: string;
+  product: { id: string; nameEn: string; nameAr: string; unit: string };
+  warehouse: { id: string; name: string };
+}
+
 export interface InventoryAlerts {
+  windowDays: number;
   lowStock: {
     id: string;
     code: string;
@@ -376,14 +386,22 @@ export interface InventoryAlerts {
     onHand: string;
     reorderLevel: string;
   }[];
-  expiring: {
-    id: string;
-    batchNo: string;
-    quantity: string;
-    expiryDate: string;
-    product: { nameEn: string; nameAr: string; unit: string };
-    warehouse: { name: string };
+  warehouseLowStock: {
+    productId: string;
+    code: string;
+    nameEn: string;
+    nameAr: string;
+    unit: string;
+    warehouse: { id: string; name: string };
+    onHand: string;
+    reorderLevel: string;
+    targetLevel: string | null;
   }[];
+  /** Still in date, expiring within the window. */
+  expiring: AlertBatch[];
+  /** Past their date: must not be used (§10). */
+  expired: AlertBatch[];
+  negative: Omit<AlertBatch, 'expiryDate'>[];
 }
 
 export const getInventoryAlerts = () => getJson<InventoryAlerts>('/inventory/alerts');
@@ -3017,3 +3035,128 @@ export interface ContractDocument {
 }
 export const getContractDocument = (id: string) =>
   getJson<ContractDocument>(`/reports/contract/${id}`);
+
+// --- stock alerts and notifications (§11) --------------------------------------
+
+export type StockAlertKind =
+  | 'LOW_STOCK'
+  | 'WAREHOUSE_LOW_STOCK'
+  | 'EXPIRING'
+  | 'EXPIRED'
+  | 'NEGATIVE_STOCK'
+  | 'LEDGER_DRIFT';
+export type StockAlertStatus = 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED';
+export const STOCK_ALERT_KINDS: StockAlertKind[] = [
+  'NEGATIVE_STOCK',
+  'EXPIRED',
+  'LEDGER_DRIFT',
+  'LOW_STOCK',
+  'WAREHOUSE_LOW_STOCK',
+  'EXPIRING',
+];
+
+export interface StockAlertRow {
+  id: string;
+  kind: StockAlertKind;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  status: StockAlertStatus;
+  quantity: string | null;
+  threshold: string | null;
+  expiryDate: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  acknowledgedAt: string | null;
+  acknowledgeNote: string | null;
+  resolvedAt: string | null;
+  product: { id: string; code: string; nameEn: string; nameAr: string; unit: string };
+  warehouse: { id: string; code: string; name: string } | null;
+  batch: { id: string; batchNo: string } | null;
+  acknowledgedBy: { id: string; fullName: string } | null;
+}
+
+export interface StockAlertSummary {
+  open: number;
+  acknowledged: number;
+  byKind: Record<StockAlertKind, number>;
+  bySeverity: Record<string, number>;
+}
+
+export interface StockAlertFilters {
+  status?: StockAlertStatus;
+  kind?: StockAlertKind;
+  warehouseId?: string;
+}
+
+export const getStockAlerts = (page = 1, pageSize = 25, filters: StockAlertFilters = {}) => {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (filters.status) params.set('status', filters.status);
+  if (filters.kind) params.set('kind', filters.kind);
+  if (filters.warehouseId) params.set('warehouseId', filters.warehouseId);
+  return getJson<Paginated<StockAlertRow>>(`/stock-alerts?${params.toString()}`);
+};
+export const getStockAlertSummary = () => getJson<StockAlertSummary>('/stock-alerts/summary');
+export const acknowledgeStockAlert = (id: string, note?: string) =>
+  patchJson<StockAlertRow>(`/stock-alerts/${id}/acknowledge`, { note: note || undefined });
+export const refreshStockAlerts = () =>
+  postJson<{ created: number; resolved: number; open: number }>('/stock-alerts/refresh', {});
+
+export interface StockAlertSettings {
+  expiryWarningDays: number;
+  stockDigestHour: number | null;
+  timezone: string;
+}
+export const getStockAlertSettings = () => getJson<StockAlertSettings>('/stock-alerts/settings');
+export const updateStockAlertSettings = (input: {
+  expiryWarningDays?: number;
+  stockDigestHour?: number | null;
+}) => patchJson<StockAlertSettings>('/stock-alerts/settings', input);
+
+export interface ProductLevelRow {
+  warehouse: { id: string; code: string; name: string; kind: string };
+  onHand: string;
+  reorderLevel: string | null;
+  targetLevel: string | null;
+}
+export const getProductLevels = (productId: string) =>
+  getJson<ProductLevelRow[]>(`/inventory/products/${productId}/levels`);
+export const putProductLevels = (
+  productId: string,
+  levels: { warehouseId: string; reorderLevel: number; targetLevel?: number | null }[],
+) => putJson<ProductLevelRow[]>(`/inventory/products/${productId}/levels`, { levels });
+
+export interface NotificationParams {
+  alertKind?: StockAlertKind;
+  severity?: string;
+  productNameEn?: string;
+  productNameAr?: string;
+  unit?: string;
+  warehouse?: string;
+  batch?: string;
+  quantity?: string;
+  threshold?: string;
+  expiryDate?: string;
+}
+
+export interface NotificationRow {
+  id: string;
+  kind: 'STOCK_ALERT';
+  params: NotificationParams | null;
+  href: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export const getNotifications = (page = 1, pageSize = 15, unread = false) =>
+  getJson<Paginated<NotificationRow>>(
+    `/notifications?page=${page}&pageSize=${pageSize}${unread ? '&unread=true' : ''}`,
+  );
+export const getUnreadNotificationCount = () =>
+  getJson<{ count: number }>('/notifications/unread-count');
+export const markNotificationRead = (id: string) =>
+  patchJson<{ updated: number }>(`/notifications/${id}/read`, {});
+export const markAllNotificationsRead = () =>
+  patchJson<{ updated: number }>('/notifications/read-all', {});
+export const getNotificationPreferences = () =>
+  getJson<{ emailDigest: boolean }>('/notifications/preferences');
+export const updateNotificationPreferences = (input: { emailDigest: boolean }) =>
+  patchJson<{ emailDigest: boolean }>('/notifications/preferences', input);

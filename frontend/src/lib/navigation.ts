@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  BellRing,
   Briefcase,
   Building2,
   CalendarClock,
@@ -71,6 +72,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "projects", href: "/projects", icon: Briefcase, anyOf: ["projects.read"] },
   { key: "branches", href: "/branches", icon: Building2, anyOf: ["branches.read"] },
   { key: "inventory", href: "/inventory", icon: Package, anyOf: ["inventory.read"] },
+  { key: "stockAlerts", href: "/stock-alerts", icon: BellRing, anyOf: ["stockAlerts.read"] },
   { key: "purchases", href: "/purchases", icon: ShoppingCart, anyOf: ["procurement.read"] },
   { key: "assets", href: "/assets", icon: Truck, anyOf: ["assets.read"] },
   { key: "teams", href: "/teams", icon: UsersRound, anyOf: ["teams.read"] },

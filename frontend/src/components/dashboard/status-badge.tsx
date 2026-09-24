@@ -19,6 +19,7 @@ const VARIANTS: Record<string, Variant> = {
   SCHEDULED: "secondary",
   IN_PROGRESS: "default",
   OPEN: "secondary",
+  ACKNOWLEDGED: "outline",
   SENT: "secondary",
   ISSUED: "secondary",
   PARTIALLY_PAID: "secondary",

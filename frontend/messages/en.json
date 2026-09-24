@@ -14,6 +14,7 @@
     "schedule": "Schedule",
     "workOrders": "Work Orders",
     "inventory": "Inventory",
+    "stockAlerts": "Stock alerts",
     "complaints": "Complaints",
     "invoices": "Invoices",
     "myDay": "My day",
@@ -172,7 +173,11 @@
       "expiring": "Expiring soon",
       "none": "Nothing needs attention.",
       "onHand": "on hand",
-      "reorderAt": "reorder at"
+      "reorderAt": "reorder at",
+      "expired": "Expired — do not use",
+      "warehouseLow": "Low in a warehouse",
+      "negative": "Negative balance",
+      "viewAll": "Open alert center"
     },
     "hero": {
       "owed": "Outstanding (EGP)",
@@ -253,7 +258,8 @@
     "VOID": "Void",
     "REVERSED": "Reversed",
     "PENDING_APPROVAL": "Pending approval",
-    "ORDERED": "Ordered"
+    "ORDERED": "Ordered",
+    "ACKNOWLEDGED": "Acknowledged"
   },
   "severity": {
     "LOW": "Low",
@@ -786,7 +792,7 @@
       "supplier": "Supplier",
       "packSize": "Pack size",
       "packDescription": "Pack description",
-      "reorderLevel": "Reorder level",
+      "reorderLevel": "Reorder level (all warehouses)",
       "unitCost": "Standard unit cost",
       "sdsUrl": "Safety data sheet URL"
     },
@@ -888,6 +894,19 @@
         "quantity": "Enter a quantity above zero.",
         "tooMuch": "Only {available} in this batch.",
         "notes": "Say why the stock is moving."
+      }
+    },
+    "levels": {
+      "trigger": "Levels",
+      "title": "Reorder levels by warehouse",
+      "description": "{product}: warn when a warehouse falls to its reorder level. Leave a level empty or 0 to not watch that warehouse.",
+      "warehouse": "Warehouse",
+      "onHand": "On hand",
+      "reorderLevel": "Reorder at",
+      "targetLevel": "Refill to",
+      "companyWide": "Company-wide reorder level: {level}",
+      "validation": {
+        "target": "A refill level cannot be below the reorder level."
       }
     }
   },
@@ -1197,7 +1216,8 @@
       "title": "Stock attention",
       "lowStock": "Below reorder level",
       "expiring": "Expiring soon",
-      "empty": "Stock levels are healthy."
+      "empty": "Stock levels are healthy.",
+      "expired": "Expired"
     },
     "activity": {
       "title": "Work done",
@@ -2245,6 +2265,7 @@
       "teams": "Teams",
       "branches": "Branches",
       "inventory": "Inventory",
+      "stockAlerts": "Stock alerts",
       "procurement": "Purchasing",
       "complaints": "Complaints",
       "quality": "Quality & safety",
@@ -2329,6 +2350,12 @@
       "inventory": {
         "read": "View stock",
         "write": "Receive, adjust & transfer"
+      },
+      "stockAlerts": {
+        "read": "View alerts",
+        "acknowledge": "Acknowledge & re-check",
+        "configure": "Set the alert policy",
+        "notify": "Receive alert notifications"
       },
       "procurement": {
         "read": "View",
@@ -3313,6 +3340,85 @@
       "empty": "Draw the signature first.",
       "conflict": "This party has already signed. Void that signature first.",
       "failed": "The signature could not be saved."
+    }
+  },
+  "notifications": {
+    "bell": "Notifications",
+    "title": "Notifications",
+    "unread": "{count, plural, =0 {No unread} one {# unread} other {# unread}}",
+    "empty": "You're all caught up.",
+    "markAllRead": "Mark all read",
+    "viewAll": "Open alert center",
+    "emailDigest": "Email me a daily stock digest",
+    "justNow": "just now",
+    "stock": {
+      "LOW_STOCK": "{product} is running low: {quantity} {unit} left (reorder at {threshold})",
+      "WAREHOUSE_LOW_STOCK": "{product} is low in {warehouse}: {quantity} {unit} (reorder at {threshold})",
+      "EXPIRING": "{product} batch {batch} in {warehouse} expires on {date}",
+      "EXPIRED": "{product} batch {batch} in {warehouse} expired on {date} — do not use",
+      "NEGATIVE_STOCK": "{product} batch {batch} in {warehouse} shows a negative balance ({quantity} {unit})",
+      "LEDGER_DRIFT": "{product} batch {batch} in {warehouse}: balance {quantity} differs from the ledger ({threshold})"
+    }
+  },
+  "stockAlerts": {
+    "title": "Stock alerts",
+    "subtitle": "Low stock, expiry and balance problems across every warehouse.",
+    "recheck": "Re-check now",
+    "rechecked": "{created} new, {resolved} resolved",
+    "acknowledge": "Acknowledge",
+    "acknowledgeTitle": "Acknowledge alert",
+    "acknowledgeDescription": "{product}. It stays on the list until the condition clears, and comes back if it gets worse.",
+    "acknowledgeNote": "Note (optional)",
+    "acknowledgedBy": "Acknowledged by {name}",
+    "pdfTitle": "Stock alerts",
+    "empty": "No alerts match.",
+    "summary": {
+      "open": "Open",
+      "acknowledged": "Acknowledged"
+    },
+    "filters": {
+      "status": "Status",
+      "kind": "Kind",
+      "warehouse": "Warehouse",
+      "allStatuses": "All statuses",
+      "allKinds": "All kinds",
+      "allWarehouses": "All warehouses"
+    },
+    "status": {
+      "OPEN": "Open",
+      "ACKNOWLEDGED": "Acknowledged",
+      "RESOLVED": "Resolved"
+    },
+    "kind": {
+      "LOW_STOCK": "Low stock",
+      "WAREHOUSE_LOW_STOCK": "Low in a warehouse",
+      "EXPIRING": "Expiring",
+      "EXPIRED": "Expired",
+      "NEGATIVE_STOCK": "Negative stock",
+      "LEDGER_DRIFT": "Ledger mismatch"
+    },
+    "columns": {
+      "severity": "Severity",
+      "kind": "Alert",
+      "product": "Product",
+      "warehouse": "Warehouse",
+      "batch": "Batch",
+      "quantity": "Quantity",
+      "threshold": "Limit",
+      "expiry": "Expiry",
+      "since": "Since",
+      "status": "Status",
+      "action": "Action"
+    },
+    "settings": {
+      "title": "Alert policy",
+      "description": "When a batch starts warning before it expires, and when the daily email digest goes out.",
+      "expiryWarningDays": "Warn this many days before expiry",
+      "digestHour": "Daily digest hour",
+      "digestOff": "Off",
+      "save": "Save policy",
+      "saved": "Saved.",
+      "hint": "The digest is sent only to people who opt in from their user menu, and only when email is configured."
     }
   }
 }

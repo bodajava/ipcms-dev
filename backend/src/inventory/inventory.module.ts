@@ -7,8 +7,10 @@ import {
   Module,
   NotFoundException,
   Param,
+  Optional,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -36,6 +38,11 @@ import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { RequirePermission } from '../permissions/require-permission.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
+import {
+  DEFAULT_EXPIRY_WARNING_DAYS,
+  StockAlertsService,
+} from '../stock-alerts/stock-alerts.service';
+import { PutProductLevelsDto } from '../stock-alerts/stock-alerts.dto';
 import {
   ProductKind,
   StockMovementKind,
@@ -158,7 +165,16 @@ export class TransferStockDto {
 
 @Injectable()
 export class InventoryService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    // Optional so the unit specs can build the service with Prisma alone.
+    @Optional() private readonly stockAlerts?: StockAlertsService,
+  ) {}
+
+  /** Re-evaluates the touched products' alerts once the write has landed. */
+  private touched(...productIds: string[]) {
+    this.stockAlerts?.refreshAfterCommit(productIds);
+  }
 
   async listProducts(dto: PaginationDto) {
     const where = dto.q
@@ -209,7 +225,7 @@ export class InventoryService {
   async updateProduct(id: string, dto: UpdateProductDto) {
     const existing = await this.prisma.product.findUnique({ where: { id } });
     if (!existing) throw new NotFoundException('Product not found');
-    return this.prisma.product.update({
+    const updated = await this.prisma.product.update({
       where: { id },
       data: {
         ...dto,
@@ -223,6 +239,93 @@ export class InventoryService {
             : new Prisma.Decimal(dto.unitCost),
       },
     });
+    // A new reorder level can raise or clear a low-stock alert.
+    this.touched(id);
+    return updated;
+  }
+
+  /** §11 per-warehouse reorder levels: one row per active warehouse. */
+  async productLevels(productId: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { id: productId },
+      select: { id: true, unit: true, reorderLevel: true },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+    const [warehouses, levels, balances] = await Promise.all([
+      this.prisma.warehouse.findMany({
+        where: { isActive: true },
+        orderBy: { name: 'asc' },
+        select: { id: true, code: true, name: true, kind: true },
+      }),
+      this.prisma.productWarehouseLevel.findMany({ where: { productId } }),
+      this.prisma.productBatch.groupBy({
+        by: ['warehouseId'],
+        where: { productId },
+        _sum: { quantity: true },
+      }),
+    ]);
+    return warehouses.map((warehouse) => {
+      const level = levels.find((l) => l.warehouseId === warehouse.id);
+      const onHand =
+        balances.find((b) => b.warehouseId === warehouse.id)?._sum.quantity ??
+        new Prisma.Decimal(0);
+      return {
+        warehouse,
+        onHand: onHand.toString(),
+        reorderLevel: level?.reorderLevel.toString() ?? null,
+        targetLevel: level?.targetLevel?.toString() ?? null,
+      };
+    });
+  }
+
+  /**
+   * Replaces a product's per-warehouse levels with the ones given: a row
+   * omitted, or given a reorder level of 0, is removed.
+   */
+  async setProductLevels(productId: string, dto: PutProductLevelsDto) {
+    const product = await this.prisma.product.findUnique({
+      where: { id: productId },
+      select: { id: true },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+    const keep = dto.levels.filter((l) => l.reorderLevel > 0);
+    const ids = [...new Set(keep.map((l) => l.warehouseId))];
+    if (ids.length !== keep.length) {
+      throw new BadRequestException('Each warehouse can appear only once');
+    }
+    const found = await this.prisma.warehouse.count({
+      where: { id: { in: ids } },
+    });
+    if (found !== ids.length)
+      throw new NotFoundException('Warehouse not found');
+    for (const l of keep) {
+      if (l.targetLevel != null && l.targetLevel < l.reorderLevel) {
+        throw new BadRequestException(
+          'A target level cannot be below the reorder level',
+        );
+      }
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.productWarehouseLevel.deleteMany({
+        where: { productId, warehouseId: { notIn: ids } },
+      });
+      for (const l of keep) {
+        const data = {
+          reorderLevel: new Prisma.Decimal(l.reorderLevel),
+          targetLevel:
+            l.targetLevel != null ? new Prisma.Decimal(l.targetLevel) : null,
+        };
+        await tx.productWarehouseLevel.upsert({
+          where: {
+            productId_warehouseId: { productId, warehouseId: l.warehouseId },
+          },
+          create: { productId, warehouseId: l.warehouseId, ...data },
+          update: data,
+        });
+      }
+    });
+    this.touched(productId);
+    return this.productLevels(productId);
   }
 
   listWarehouses() {
@@ -266,7 +369,7 @@ export class InventoryService {
   async receive(dto: ReceiveStockDto, user: JwtPayload) {
     const quantity = new Prisma.Decimal(dto.quantity);
 
-    return this.prisma.$transaction(async (tx) => {
+    const received = await this.prisma.$transaction(async (tx) => {
       const batch = await tx.productBatch.upsert({
         where: {
           productId_batchNo_warehouseId: {
@@ -299,6 +402,8 @@ export class InventoryService {
 
       return batch;
     });
+    this.touched(dto.productId);
+    return received;
   }
 
   async adjust(dto: AdjustStockDto, user: JwtPayload) {
@@ -317,11 +422,21 @@ export class InventoryService {
     }
     const signed = outbound ? magnitude.negated() : magnitude;
 
-    return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.productBatch.update({
-        where: { id: dto.batchId },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      // Conditional on the balance still covering an outbound movement, so
+      // two issues racing past the check above cannot push a batch negative.
+      const changed = await tx.productBatch.updateMany({
+        where: {
+          id: dto.batchId,
+          ...(outbound ? { quantity: { gte: magnitude } } : {}),
+        },
         data: { quantity: { increment: signed } },
       });
+      if (changed.count === 0) {
+        throw new BadRequestException(
+          `Not enough ${batch.product.nameEn} left in batch ${batch.batchNo}`,
+        );
+      }
       await tx.stockMovement.create({
         data: {
           batchId: dto.batchId,
@@ -334,8 +449,10 @@ export class InventoryService {
           issuedToAssetId: dto.issuedToAssetId,
         },
       });
-      return updated;
+      return tx.productBatch.findUnique({ where: { id: dto.batchId } });
     });
+    this.touched(batch.productId);
+    return updated;
   }
 
   movements(dto: PaginationDto, batchId?: string) {
@@ -457,13 +574,18 @@ export class InventoryService {
       );
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      await tx.productBatch.update({
-        where: { id: source.id },
+    const moved = await this.prisma.$transaction(async (tx) => {
+      const taken = await tx.productBatch.updateMany({
+        where: { id: source.id, quantity: { gte: quantity } },
         data: { quantity: { decrement: quantity } },
       });
+      if (taken.count === 0) {
+        throw new BadRequestException(
+          `Not enough ${source.product.nameEn} left in batch ${source.batchNo}`,
+        );
+      }
 
-      const moved = await tx.productBatch.upsert({
+      const destinationBatch = await tx.productBatch.upsert({
         where: {
           productId_batchNo_warehouseId: {
             productId: source.productId,
@@ -494,7 +616,7 @@ export class InventoryService {
             performedById: user.sub,
           },
           {
-            batchId: moved.id,
+            batchId: destinationBatch.id,
             warehouseId: dto.toWarehouseId,
             kind: StockMovementKind.TRANSFER_IN,
             quantity,
@@ -504,24 +626,77 @@ export class InventoryService {
         ],
       });
 
-      return moved;
+      return destinationBatch;
     });
+    this.touched(source.productId);
+    return moved;
   }
 
-  async alerts(expiryWindowDays = 60) {
-    const horizon = new Date(Date.now() + expiryWindowDays * 86_400_000);
+  /**
+   * §11 alerts, computed live for the dashboard card: company-wide and
+   * per-warehouse low stock, batches about to expire and batches already
+   * expired (kept apart: one must be used first, the other must not be
+   * used at all), and negative balances. The window defaults to the
+   * company's expiry warning setting. The persisted, acknowledgeable
+   * version of the same conditions is the stock alert center.
+   */
+  async alerts(expiryWindowDays?: number) {
+    const now = new Date();
+    let days = expiryWindowDays;
+    if (!days || !Number.isFinite(days) || days < 1) {
+      const s = await this.prisma.companySettings.findUnique({
+        where: { id: 'singleton' },
+        select: { expiryWarningDays: true },
+      });
+      days = s?.expiryWarningDays ?? DEFAULT_EXPIRY_WARNING_DAYS;
+    }
+    const horizon = new Date(now.getTime() + Math.min(days, 3650) * 86_400_000);
 
-    const [expiring, products] = await Promise.all([
+    const batchInclude = {
+      product: true,
+      warehouse: { select: { id: true, name: true } },
+    } as const;
+    const [expiringRows, negative, products, balances] = await Promise.all([
       this.prisma.productBatch.findMany({
         where: { quantity: { gt: 0 }, expiryDate: { not: null, lte: horizon } },
         orderBy: { expiryDate: 'asc' },
-        include: { product: true, warehouse: { select: { name: true } } },
+        include: batchInclude,
+      }),
+      this.prisma.productBatch.findMany({
+        where: { quantity: { lt: 0 } },
+        include: batchInclude,
       }),
       this.prisma.product.findMany({
         where: { isActive: true },
-        include: { batches: { select: { quantity: true } } },
+        select: {
+          id: true,
+          code: true,
+          nameEn: true,
+          nameAr: true,
+          unit: true,
+          reorderLevel: true,
+          warehouseLevels: {
+            where: { warehouse: { isActive: true } },
+            include: { warehouse: { select: { id: true, name: true } } },
+          },
+        },
+      }),
+      // Summed in the database, not by loading every batch ever received.
+      this.prisma.productBatch.groupBy({
+        by: ['productId', 'warehouseId'],
+        where: { warehouse: { isActive: true } },
+        _sum: { quantity: true },
       }),
     ]);
+
+    const zero = new Prisma.Decimal(0);
+    const total = new Map<string, Prisma.Decimal>();
+    const at = new Map<string, Prisma.Decimal>();
+    for (const b of balances) {
+      const q = b._sum.quantity ?? zero;
+      total.set(b.productId, (total.get(b.productId) ?? zero).add(q));
+      at.set(`${b.productId}:${b.warehouseId}`, q);
+    }
 
     const lowStock = products
       .map((p) => ({
@@ -531,10 +706,7 @@ export class InventoryService {
         nameAr: p.nameAr,
         unit: p.unit,
         reorderLevel: p.reorderLevel,
-        onHand: p.batches.reduce(
-          (sum, b) => sum.add(b.quantity),
-          new Prisma.Decimal(0),
-        ),
+        onHand: total.get(p.id) ?? zero,
       }))
       .filter(
         (p) =>
@@ -542,7 +714,41 @@ export class InventoryService {
           p.onHand.lessThanOrEqualTo(p.reorderLevel),
       );
 
-    return { lowStock, expiring };
+    const warehouseLowStock = products.flatMap((p) =>
+      p.warehouseLevels
+        .map((l) => ({
+          productId: p.id,
+          code: p.code,
+          nameEn: p.nameEn,
+          nameAr: p.nameAr,
+          unit: p.unit,
+          warehouse: l.warehouse,
+          reorderLevel: l.reorderLevel,
+          targetLevel: l.targetLevel,
+          onHand: at.get(`${p.id}:${l.warehouseId}`) ?? zero,
+        }))
+        .filter(
+          (r) =>
+            r.reorderLevel.greaterThan(0) &&
+            r.onHand.lessThanOrEqualTo(r.reorderLevel),
+        ),
+    );
+
+    const expired = expiringRows.filter(
+      (b) => b.expiryDate && b.expiryDate < now,
+    );
+    const expiring = expiringRows.filter(
+      (b) => b.expiryDate && b.expiryDate >= now,
+    );
+
+    return {
+      windowDays: days,
+      lowStock,
+      warehouseLowStock,
+      expiring,
+      expired,
+      negative,
+    };
   }
 }
 
@@ -568,6 +774,20 @@ export class InventoryController {
   @Patch('products/:id')
   updateProduct(@Param('id') id: string, @Body() dto: UpdateProductDto) {
     return this.service.updateProduct(id, dto);
+  }
+
+  @RequirePermission('inventory.read')
+  @Get('products/:id/levels')
+  @ApiOperation({ summary: 'Per-warehouse reorder levels and on-hand (§11)' })
+  productLevels(@Param('id') id: string) {
+    return this.service.productLevels(id);
+  }
+
+  @RequirePermission('inventory.write')
+  @Put('products/:id/levels')
+  @ApiOperation({ summary: 'Replace the per-warehouse reorder levels' })
+  setProductLevels(@Param('id') id: string, @Body() dto: PutProductLevelsDto) {
+    return this.service.setProductLevels(id, dto);
   }
 
   @RequirePermission('inventory.read')
@@ -636,7 +856,9 @@ export class InventoryController {
 
   @RequirePermission('inventory.read')
   @Get('alerts')
-  @ApiOperation({ summary: 'Low stock and near-expiry batches' })
+  @ApiOperation({
+    summary: 'Low stock, expiring, expired and negative batches',
+  })
   alerts(@Query('expiryWindowDays') days?: string) {
     return this.service.alerts(days ? Number(days) : undefined);
   }

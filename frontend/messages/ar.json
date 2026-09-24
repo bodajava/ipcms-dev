@@ -14,6 +14,7 @@
     "schedule": "الجدولة",
     "workOrders": "أوامر العمل",
     "inventory": "المخازن",
+    "stockAlerts": "تنبيهات المخزون",
     "complaints": "الشكاوى",
     "invoices": "الفواتير",
     "myDay": "يومي",
@@ -172,7 +173,11 @@
       "expiring": "قرب انتهاء الصلاحية",
       "none": "لا يوجد ما يستدعي الانتباه.",
       "onHand": "المتاح",
-      "reorderAt": "حد الطلب"
+      "reorderAt": "حد الطلب",
+      "expired": "منتهي الصلاحية — لا يُستخدم",
+      "warehouseLow": "منخفض في مخزن",
+      "negative": "رصيد سالب",
+      "viewAll": "فتح مركز التنبيهات"
     },
     "hero": {
       "owed": "المستحقات (ج.م)",
@@ -253,7 +258,8 @@
     "VOID": "ملغى",
     "REVERSED": "معكوس",
     "PENDING_APPROVAL": "بانتظار الاعتماد",
-    "ORDERED": "تم الطلب"
+    "ORDERED": "تم الطلب",
+    "ACKNOWLEDGED": "تم الاطلاع"
   },
   "severity": {
     "LOW": "منخفض",
@@ -786,7 +792,7 @@
       "supplier": "المورد",
       "packSize": "حجم العبوة",
       "packDescription": "وصف العبوة",
-      "reorderLevel": "حد إعادة الطلب",
+      "reorderLevel": "حد إعادة الطلب (كل المخازن)",
       "unitCost": "تكلفة الوحدة القياسية",
       "sdsUrl": "رابط مستند بيانات السلامة"
     },
@@ -888,6 +894,19 @@
         "quantity": "أدخل كمية أكبر من صفر.",
         "tooMuch": "المتاح {available} فقط في هذه التشغيلة.",
         "notes": "اذكر سبب التحويل."
+      }
+    },
+    "levels": {
+      "trigger": "الحدود",
+      "title": "حدود إعادة الطلب لكل مخزن",
+      "description": "{product}: تنبيه عندما يصل مخزن إلى حد إعادة الطلب. اترك الحد فارغاً أو 0 لعدم متابعة المخزن.",
+      "warehouse": "المخزن",
+      "onHand": "الرصيد",
+      "reorderLevel": "إعادة الطلب عند",
+      "targetLevel": "التعبئة حتى",
+      "companyWide": "حد إعادة الطلب للشركة: {level}",
+      "validation": {
+        "target": "لا يمكن أن يكون حد التعبئة أقل من حد إعادة الطلب."
       }
     }
   },
@@ -1197,7 +1216,8 @@
       "title": "تنبيهات المخزون",
       "lowStock": "تحت حد إعادة الطلب",
       "expiring": "قرب انتهاء الصلاحية",
-      "empty": "أرصدة المخزون سليمة."
+      "empty": "أرصدة المخزون سليمة.",
+      "expired": "منتهي الصلاحية"
     },
     "activity": {
       "title": "الأعمال المنفذة",
@@ -2245,6 +2265,7 @@
       "teams": "الفرق",
       "branches": "الفروع",
       "inventory": "المخازن",
+      "stockAlerts": "تنبيهات المخزون",
       "procurement": "المشتريات",
       "complaints": "الشكاوى",
       "quality": "الجودة والسلامة",
@@ -2329,6 +2350,12 @@
       "inventory": {
         "read": "عرض المخزون",
         "write": "استلام وتسوية وتحويل"
+      },
+      "stockAlerts": {
+        "read": "عرض التنبيهات",
+        "acknowledge": "الاطلاع وإعادة الفحص",
+        "configure": "ضبط سياسة التنبيهات",
+        "notify": "استلام إشعارات التنبيهات"
       },
       "procurement": {
         "read": "عرض",
@@ -3313,6 +3340,85 @@
       "empty": "ارسم التوقيع أولاً.",
       "conflict": "وقّع هذا الطرف من قبل. ألغِ ذلك التوقيع أولاً.",
       "failed": "تعذّر حفظ التوقيع."
+    }
+  },
+  "notifications": {
+    "bell": "الإشعارات",
+    "title": "الإشعارات",
+    "unread": "{count, plural, =0 {لا جديد} one {# غير مقروء} two {# غير مقروءين} few {# غير مقروءة} many {# غير مقروء} other {# غير مقروء}}",
+    "empty": "لا توجد إشعارات جديدة.",
+    "markAllRead": "تعليم الكل كمقروء",
+    "viewAll": "فتح مركز التنبيهات",
+    "emailDigest": "أرسل لي ملخص المخزون يومياً بالبريد",
+    "justNow": "الآن",
+    "stock": {
+      "LOW_STOCK": "{product} قارب على النفاد: متبقٍ {quantity} {unit} (حد الطلب {threshold})",
+      "WAREHOUSE_LOW_STOCK": "{product} منخفض في {warehouse}: {quantity} {unit} (حد الطلب {threshold})",
+      "EXPIRING": "التشغيلة {batch} من {product} في {warehouse} تنتهي في {date}",
+      "EXPIRED": "التشغيلة {batch} من {product} في {warehouse} انتهت في {date} — لا تُستخدم",
+      "NEGATIVE_STOCK": "التشغيلة {batch} من {product} في {warehouse} رصيدها سالب ({quantity} {unit})",
+      "LEDGER_DRIFT": "التشغيلة {batch} من {product} في {warehouse}: الرصيد {quantity} يختلف عن السجل ({threshold})"
+    }
+  },
+  "stockAlerts": {
+    "title": "تنبيهات المخزون",
+    "subtitle": "المخزون المنخفض والصلاحية ومشكلات الأرصدة في كل المخازن.",
+    "recheck": "إعادة الفحص الآن",
+    "rechecked": "{created} جديد، {resolved} تم حله",
+    "acknowledge": "اطلعت",
+    "acknowledgeTitle": "الاطلاع على التنبيه",
+    "acknowledgeDescription": "{product}. يبقى في القائمة حتى تزول الحالة، ويعود إذا ساءت.",
+    "acknowledgeNote": "ملاحظة (اختياري)",
+    "acknowledgedBy": "اطلع عليه {name}",
+    "pdfTitle": "تنبيهات المخزون",
+    "empty": "لا توجد تنبيهات مطابقة.",
+    "summary": {
+      "open": "مفتوح",
+      "acknowledged": "تم الاطلاع"
+    },
+    "filters": {
+      "status": "الحالة",
+      "kind": "النوع",
+      "warehouse": "المخزن",
+      "allStatuses": "كل الحالات",
+      "allKinds": "كل الأنواع",
+      "allWarehouses": "كل المخازن"
+    },
+    "status": {
+      "OPEN": "مفتوح",
+      "ACKNOWLEDGED": "تم الاطلاع",
+      "RESOLVED": "تم الحل"
+    },
+    "kind": {
+      "LOW_STOCK": "مخزون منخفض",
+      "WAREHOUSE_LOW_STOCK": "منخفض في مخزن",
+      "EXPIRING": "قارب على الانتهاء",
+      "EXPIRED": "منتهي الصلاحية",
+      "NEGATIVE_STOCK": "رصيد سالب",
+      "LEDGER_DRIFT": "اختلاف عن السجل"
+    },
+    "columns": {
+      "severity": "الخطورة",
+      "kind": "التنبيه",
+      "product": "الصنف",
+      "warehouse": "المخزن",
+      "batch": "التشغيلة",
+      "quantity": "الكمية",
+      "threshold": "الحد",
+      "expiry": "الصلاحية",
+      "since": "منذ",
+      "status": "الحالة",
+      "action": "إجراء"
+    },
+    "settings": {
+      "title": "سياسة التنبيهات",
+      "description": "متى تبدأ التشغيلة بالتنبيه قبل انتهاء صلاحيتها، ومتى يُرسل ملخص البريد اليومي.",
+      "expiryWarningDays": "التنبيه قبل انتهاء الصلاحية بعدد أيام",
+      "digestHour": "ساعة الملخص اليومي",
+      "digestOff": "متوقف",
+      "save": "حفظ السياسة",
+      "saved": "تم الحفظ.",
+      "hint": "يُرسل الملخص فقط لمن يفعّله من قائمة المستخدم، وعند تهيئة البريد."
     }
   }
 }

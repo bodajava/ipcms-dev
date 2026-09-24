@@ -9,6 +9,29 @@ export interface OtpMail {
   ttlMinutes: number;
 }
 
+/** One kind of stock alert in the daily digest, already worded. */
+export interface StockDigestGroup {
+  titleAr: string;
+  titleEn: string;
+  lines: string[];
+}
+
+export interface StockDigestMail {
+  to: string;
+  fullName: string;
+  groups: StockDigestGroup[];
+  appUrl?: string;
+}
+
+const escapeHtml = (v: string) =>
+  v.replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ] ?? c,
+  );
+
 /**
  * SMTP delivery via Nodemailer.
  *
@@ -113,5 +136,72 @@ export class MailService implements OnModuleInit {
     </div>
   </body>
 </html>`;
+  }
+
+  /**
+   * The daily stock digest (§11): what is running low, expiring or wrong in
+   * stock, grouped by kind. Users carry no locale, so it is bilingual, the
+   * Arabic section first.
+   */
+  async sendStockDigest(mail: StockDigestMail): Promise<void> {
+    if (!this.transporter) throw new Error('SMTP is not configured');
+    const count = mail.groups.reduce((n, g) => n + g.lines.length, 0);
+    const link = mail.appUrl
+      ? `${mail.appUrl.replace(/\/$/, '')}/ar/stock-alerts`
+      : null;
+    const text = [
+      `ملخص تنبيهات المخزون — ${count} تنبيه`,
+      ...mail.groups.flatMap((g) => [
+        ``,
+        g.titleAr,
+        ...g.lines.map((l) => `- ${l}`),
+      ]),
+      ``,
+      `Stock alert digest — ${count} alert(s)`,
+      ...mail.groups.flatMap((g) => [
+        ``,
+        g.titleEn,
+        ...g.lines.map((l) => `- ${l}`),
+      ]),
+      ...(link ? [``, link] : []),
+    ].join('\n');
+    const section = (
+      dir: 'rtl' | 'ltr',
+      title: string,
+      pick: (g: StockDigestGroup) => string,
+    ) =>
+      `<div dir="${dir}" style="margin:0 0 20px">
+        <h1 style="margin:0 0 12px;font-size:18px">${escapeHtml(title)}</h1>
+        ${mail.groups
+          .map(
+            (
+              g,
+            ) => `<h2 style="margin:12px 0 4px;font-size:14px;color:#b45309">${escapeHtml(pick(g))} (${g.lines.length})</h2>
+        <ul style="margin:0;padding-inline-start:20px;font-size:13px;color:#1c1917">${g.lines
+          .map(
+            (l) => `<li style="margin:2px 0" dir="auto">${escapeHtml(l)}</li>`,
+          )
+          .join('')}</ul>`,
+          )
+          .join('')}
+      </div>`;
+    const html = `<!doctype html>
+<html>
+  <body style="margin:0;padding:24px;background:#f7f6f3;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#1c1917">
+    <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2dfda;border-radius:8px;padding:24px">
+      ${section('rtl', `ملخص تنبيهات المخزون — ${count}`, (g) => g.titleAr)}
+      <hr style="border:0;border-top:1px solid #e2dfda;margin:20px 0" />
+      ${section('ltr', `Stock alert digest — ${count}`, (g) => g.titleEn)}
+      ${link ? `<p style="margin:16px 0 0;font-size:13px"><a href="${escapeHtml(link)}" style="color:#b45309">${escapeHtml(link)}</a></p>` : ''}
+    </div>
+  </body>
+</html>`;
+    await this.transporter.sendMail({
+      from: process.env.MAIL_FROM ?? 'Pest Control Ops <no-reply@ipcms.local>',
+      to: mail.to,
+      subject: `تنبيهات المخزون / Stock alerts (${count})`,
+      text,
+      html,
+    });
   }
 }

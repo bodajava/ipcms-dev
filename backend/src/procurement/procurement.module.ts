@@ -2,12 +2,13 @@ import {
   BadRequestException,
   Body,
   ConflictException,
-  ForbiddenException,
   Controller,
+  ForbiddenException,
   Get,
   Injectable,
   Module,
   NotFoundException,
+  Optional,
   Param,
   Patch,
   Post,
@@ -46,6 +47,7 @@ import {
   StockMovementKind,
 } from '../../generated/prisma/enums';
 import { PermissionsService } from '../permissions/permissions.service';
+import { StockAlertsService } from '../stock-alerts/stock-alerts.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { ReferenceService } from '../common/reference.service';
@@ -202,6 +204,7 @@ export class ProcurementService {
     private readonly prisma: PrismaService,
     private readonly reference: ReferenceService,
     private readonly permissions: PermissionsService,
+    @Optional() private readonly stockAlerts?: StockAlertsService,
   ) {}
 
   listSuppliers() {
@@ -431,105 +434,110 @@ export class ProcurementService {
       }
     }
 
-    return this.reference.withReference('purchaseReceipt', (reference) =>
-      this.prisma.$transaction(
-        async (tx) => {
-          const receipt = await tx.purchaseReceipt.create({
-            data: {
-              reference,
-              purchaseOrderId: id,
-              receivedById: actor.sub,
-              notes: dto.notes,
-            },
-          });
-
-          for (const input of dto.lines) {
-            const ordered = byId.get(input.purchaseOrderLineId)!;
-            const quantity = new Prisma.Decimal(input.quantity);
-            const batch = await tx.productBatch.upsert({
-              where: {
-                productId_batchNo_warehouseId: {
-                  productId: ordered.productId,
-                  batchNo: input.batchNo.trim(),
-                  warehouseId: order.warehouseId,
-                },
-              },
-              create: {
-                productId: ordered.productId,
-                warehouseId: order.warehouseId,
-                batchNo: input.batchNo.trim(),
-                expiryDate: input.expiryDate
-                  ? new Date(input.expiryDate)
-                  : null,
-                quantity,
-                unitCost: ordered.unitCost,
-              },
-              update: {
-                quantity: { increment: quantity },
-                unitCost: ordered.unitCost,
-                ...(input.expiryDate
-                  ? { expiryDate: new Date(input.expiryDate) }
-                  : {}),
+    const received = await this.reference.withReference(
+      'purchaseReceipt',
+      (reference) =>
+        this.prisma.$transaction(
+          async (tx) => {
+            const receipt = await tx.purchaseReceipt.create({
+              data: {
+                reference,
+                purchaseOrderId: id,
+                receivedById: actor.sub,
+                notes: dto.notes,
               },
             });
-            await Promise.all([
-              tx.purchaseReceiptLine.create({
-                data: {
-                  receiptId: receipt.id,
-                  purchaseOrderLineId: ordered.id,
-                  batchId: batch.id,
-                  quantity,
-                },
-              }),
-              tx.purchaseOrderLine.update({
-                where: { id: ordered.id },
-                data: { receivedQuantity: { increment: quantity } },
-              }),
-              tx.stockMovement.create({
-                data: {
-                  batchId: batch.id,
-                  warehouseId: order.warehouseId,
-                  kind: StockMovementKind.RECEIPT,
-                  quantity,
-                  reference,
-                  notes: `Purchase order ${order.reference}`,
-                  performedById: actor.sub,
-                },
-              }),
-              tx.product.update({
-                where: { id: ordered.productId },
-                data: { unitCost: ordered.unitCost },
-              }),
-            ]);
-          }
 
-          const balances = await tx.purchaseOrderLine.findMany({
-            where: { purchaseOrderId: id },
-            select: { quantity: true, receivedQuantity: true },
-          });
-          const completed = balances.every((line) =>
-            line.receivedQuantity.gte(line.quantity),
-          );
-          await tx.purchaseOrder.update({
-            where: { id },
-            data: {
-              status: completed
-                ? PurchaseOrderStatus.RECEIVED
-                : PurchaseOrderStatus.PARTIALLY_RECEIVED,
-            },
-          });
-          return tx.purchaseReceipt.findUnique({
-            where: { id: receipt.id },
-            include: {
-              lines: {
-                include: { batch: { include: { product: true } } },
+            for (const input of dto.lines) {
+              const ordered = byId.get(input.purchaseOrderLineId)!;
+              const quantity = new Prisma.Decimal(input.quantity);
+              const batch = await tx.productBatch.upsert({
+                where: {
+                  productId_batchNo_warehouseId: {
+                    productId: ordered.productId,
+                    batchNo: input.batchNo.trim(),
+                    warehouseId: order.warehouseId,
+                  },
+                },
+                create: {
+                  productId: ordered.productId,
+                  warehouseId: order.warehouseId,
+                  batchNo: input.batchNo.trim(),
+                  expiryDate: input.expiryDate
+                    ? new Date(input.expiryDate)
+                    : null,
+                  quantity,
+                  unitCost: ordered.unitCost,
+                },
+                update: {
+                  quantity: { increment: quantity },
+                  unitCost: ordered.unitCost,
+                  ...(input.expiryDate
+                    ? { expiryDate: new Date(input.expiryDate) }
+                    : {}),
+                },
+              });
+              await Promise.all([
+                tx.purchaseReceiptLine.create({
+                  data: {
+                    receiptId: receipt.id,
+                    purchaseOrderLineId: ordered.id,
+                    batchId: batch.id,
+                    quantity,
+                  },
+                }),
+                tx.purchaseOrderLine.update({
+                  where: { id: ordered.id },
+                  data: { receivedQuantity: { increment: quantity } },
+                }),
+                tx.stockMovement.create({
+                  data: {
+                    batchId: batch.id,
+                    warehouseId: order.warehouseId,
+                    kind: StockMovementKind.RECEIPT,
+                    quantity,
+                    reference,
+                    notes: `Purchase order ${order.reference}`,
+                    performedById: actor.sub,
+                  },
+                }),
+                tx.product.update({
+                  where: { id: ordered.productId },
+                  data: { unitCost: ordered.unitCost },
+                }),
+              ]);
+            }
+
+            const balances = await tx.purchaseOrderLine.findMany({
+              where: { purchaseOrderId: id },
+              select: { quantity: true, receivedQuantity: true },
+            });
+            const completed = balances.every((line) =>
+              line.receivedQuantity.gte(line.quantity),
+            );
+            await tx.purchaseOrder.update({
+              where: { id },
+              data: {
+                status: completed
+                  ? PurchaseOrderStatus.RECEIVED
+                  : PurchaseOrderStatus.PARTIALLY_RECEIVED,
               },
-            },
-          });
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      ),
+            });
+            return tx.purchaseReceipt.findUnique({
+              where: { id: receipt.id },
+              include: {
+                lines: {
+                  include: { batch: { include: { product: true } } },
+                },
+              },
+            });
+          },
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        ),
     );
+    // Received stock can clear low-stock alerts.
+    this.stockAlerts?.refreshAfterCommit(order.lines.map((l) => l.productId));
+    return received;
   }
 
   /**

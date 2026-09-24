@@ -34,6 +34,8 @@ const REDACT_KEYS = new Set([
   'imageDataUrl',
 ]);
 
+const UNAUDITED_ENTITIES = new Set(['notifications']);
+
 // Global (APP_INTERCEPTOR) — logs every mutating REST request with the
 // actor, action, outcome, and a redacted copy of the payload. GraphQL has no
 // mutations yet, so this only looks at HTTP for now.
@@ -51,6 +53,10 @@ export class AuditInterceptor implements NestInterceptor {
       .switchToHttp()
       .getRequest<Request & { user?: JwtPayload }>();
     if (!MUTATING_METHODS.has(request.method)) return next.handle();
+    // Marking one's own notifications read is not a business action, and
+    // logging it would flood the audit trail.
+    const [first] = request.path.split('/').filter(Boolean);
+    if (first && UNAUDITED_ENTITIES.has(first)) return next.handle();
     const summarize = this.reflector.get<
       ((body: unknown) => unknown) | undefined
     >(AUDIT_BODY, context.getHandler());

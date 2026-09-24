@@ -118,6 +118,15 @@ export const PERMISSION_MODULES = [
     read: [OM, SU, TE, WH, QO],
     write: [OM, WH],
   }),
+  // Stock alerts (تنبيهات المخزون, §11): low stock, expiry and integrity.
+  definePermissions('stockAlerts', {
+    read: [OM, SU, WH, QO],
+    acknowledge: [OM, WH],
+    // Expiry warning window and the daily digest hour.
+    configure: [OM],
+    // Receive stock alerts in the notification bell (and, opted in, by email).
+    notify: [OM, WH, QO],
+  }),
   definePermissions('procurement', {
     read: [OM, SU, WH, FI],
     write: [OM, WH],

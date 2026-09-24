@@ -13,6 +13,7 @@ const ROUTES = [
   "work-orders",
   "projects",
   "inventory",
+  "stock-alerts",
   "assets",
   "teams",
   "staff",
