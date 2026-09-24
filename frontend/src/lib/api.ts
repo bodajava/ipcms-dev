@@ -4166,3 +4166,80 @@ export const getQualityOwners = () => getJson<QualityOwner[]>('/reference-data/q
 export async function uploadQualityEvidence(file: File): Promise<UploadedPhoto> {
   return uploadPhoto(file, '/uploads/quality-evidence');
 }
+
+// --- reports center (§17) -----------------------------------------------------
+
+export type ReportColumnType = 'text' | 'number' | 'money' | 'percent' | 'date' | 'enum' | 'quantity';
+export type ReportFilterKind = 'range' | 'asOf' | 'branch' | 'customer' | 'technician' | 'warehouse';
+
+export interface ReportCatalogue {
+  /** Set for a branch-bound account: its reports are limited to this branch. */
+  lockedBranchId: string | null;
+  reports: { key: string; category: string; filters: ReportFilterKind[] }[];
+}
+
+export interface ReportFilters {
+  from?: string;
+  to?: string;
+  groupBy?: string;
+  asOf?: string;
+  branchId?: string;
+  customerId?: string;
+  technicianId?: string;
+  warehouseId?: string;
+}
+
+export interface ReportResult {
+  key: string;
+  generatedAt: string;
+  window: { from: string; to: string; groupBy: 'day' | 'week' | 'month' } | null;
+  asOf: string | null;
+  currency: string;
+  summary: { key: string; type: ReportColumnType; value: string | number | null; enum?: string }[];
+  chart: {
+    kind: 'bar' | 'stacked' | 'line';
+    axis: 'time' | 'text' | 'enum';
+    axisEnum?: string;
+    seriesEnum?: string;
+    valueType?: 'number' | 'money' | 'percent';
+    series: string[];
+    points: { bucket: string; values: Record<string, number> }[];
+  } | null;
+  columns: { key: string; type: ReportColumnType; enum?: string }[];
+  rows: Record<string, string | number | null>[];
+  totalRows: number;
+  truncated: boolean;
+  warnings: { code: string; count: number }[];
+}
+
+export interface ReportExportLabels {
+  title: string;
+  subtitle?: string;
+  columns: Record<string, string>;
+  summary?: Record<string, string>;
+  enums?: Record<string, Record<string, string>>;
+}
+
+function reportQuery(filters: ReportFilters, locale: string) {
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(filters)) if (v) params.set(k, v);
+  params.set('locale', locale === 'ar' ? 'ar' : 'en');
+  return params.toString();
+}
+
+export const getReportCatalogue = () => getJson<ReportCatalogue>('/reports/center');
+export const getReport = (key: string, filters: ReportFilters, locale: string) =>
+  getJson<ReportResult>(`/reports/center/${encodeURIComponent(key)}?${reportQuery(filters, locale)}`);
+
+/** A report file (CSV or PDF), built on the server from its own run of the report. */
+export async function exportReport(
+  key: string,
+  body: { format: 'csv' | 'pdf'; locale: 'ar' | 'en'; filters: ReportFilters; labels: ReportExportLabels },
+): Promise<Blob> {
+  const res = await apiFetch(`/reports/center/${encodeURIComponent(key)}/export`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.blob();
+}

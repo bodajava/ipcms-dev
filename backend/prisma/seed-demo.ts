@@ -2387,6 +2387,69 @@ async function main() {
     },
   });
 
+  console.log('Reports: pest observations and a fortnight of attendance…');
+  // The pest-activity report reads what technicians observed on completed
+  // jobs; give each completed job a sighting or two so its trend has data.
+  const completedJobs = await prisma.workOrder.findMany({
+    where: { completedAt: { not: null } },
+    orderBy: { completedAt: 'asc' },
+    select: { id: true },
+  });
+  const severities = ['LOW', 'MEDIUM', 'HIGH', 'MEDIUM', 'LOW'] as const;
+  for (const [i, job] of completedJobs.entries()) {
+    await prisma.visitObservation.createMany({
+      data: [
+        {
+          workOrderId: job.id,
+          pestTypeId: pests[i % pests.length].id,
+          severity: severities[i % severities.length],
+          locationNote: 'Kitchen / store room',
+        },
+        ...(i % 2 === 0
+          ? [
+              {
+                workOrderId: job.id,
+                pestTypeId: pests[(i + 1) % pests.length].id,
+                severity: 'LOW' as const,
+              },
+            ]
+          : []),
+      ],
+    });
+  }
+  // Attendance for the field and warehouse staff over the last two weeks,
+  // skipping Fridays (the weekly rest day). Upserted: the register is not
+  // wiped with the operational tables, so a re-seed must not duplicate it.
+  for (let back = 14; back >= 1; back--) {
+    const day = new Date();
+    day.setUTCHours(0, 0, 0, 0);
+    day.setUTCDate(day.getUTCDate() - back);
+    if (day.getUTCDay() === 5) continue;
+    for (const [n, person] of [
+      technician,
+      supervisor,
+      warehouseUser,
+    ].entries()) {
+      const absent = n === 0 && back === 6;
+      const checkInAt = new Date(
+        day.getTime() + (5 + n) * 3600_000 + 15 * 60_000 * (back % 3),
+      );
+      const checkOutAt = new Date(day.getTime() + (14 + n) * 3600_000);
+      await prisma.attendance.upsert({
+        where: { userId_date: { userId: person.id, date: day } },
+        update: {},
+        create: {
+          userId: person.id,
+          date: day,
+          status: absent ? 'ABSENT' : 'PRESENT',
+          checkInAt: absent ? null : checkInAt,
+          checkOutAt: absent ? null : checkOutAt,
+          recordedById: supervisor.id,
+        },
+      });
+    }
+  }
+
   console.log('\nDemo data seeded.');
 }
 

@@ -298,7 +298,7 @@ test.describe("write dialogs actually submit", () => {
   });
 
   test("an official report downloads as a PDF", async () => {
-    await openApp(page, "/en/reports");
+    await openApp(page, "/en/reports/overview");
     const button = page.getByRole("button", { name: "Official PDF" }).first();
     await expect(button).toBeVisible({ timeout: 20_000 });
     const responsePromise = page.waitForResponse(
@@ -311,6 +311,29 @@ test.describe("write dialogs actually submit", () => {
     expect(response.status()).toBeLessThan(400);
     expect(response.headers()["content-type"]).toContain("application/pdf");
     expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+  });
+
+  // The reports center builds its files from its own run of the report,
+  // so both formats are checked against the server's response.
+  test("a reports-center report exports as CSV and PDF", async () => {
+    await openApp(page, "/en/reports/view?report=revenue");
+    for (const [label, type, ext] of [
+      ["Export CSV", "text/csv", /\.csv$/],
+      ["Export PDF", "application/pdf", /\.pdf$/],
+    ] as const) {
+      const button = page.getByRole("button", { name: label });
+      await expect(button).toBeVisible({ timeout: 20_000 });
+      const responsePromise = page.waitForResponse(
+        (r) => r.url().endsWith("/reports/center/revenue/export") && r.request().method() === "POST",
+      );
+      const downloadPromise = page.waitForEvent("download");
+      await button.click();
+      const response = await responsePromise;
+      const download = await downloadPromise;
+      expect(response.status()).toBeLessThan(400);
+      expect(response.headers()["content-type"]).toContain(type);
+      expect(download.suggestedFilename()).toMatch(ext);
+    }
   });
 
   // Arabic titles once made every PDF fail with a 500 (a non-ASCII byte in

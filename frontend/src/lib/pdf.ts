@@ -3,11 +3,11 @@
 // browser only gathers the rows and saves the file.
 
 /** Saves a Blob as a download without navigating away. */
-export function downloadBlob(blob: Blob, filename: string) {
+export function downloadBlob(blob: Blob, filename: string, extension = "pdf") {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = filename.endsWith(".pdf") ? filename : `${filename}.pdf`;
+  anchor.download = filename.endsWith(`.${extension}`) ? filename : `${filename}.${extension}`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();

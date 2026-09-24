@@ -67,6 +67,20 @@ const REPORT_KEYS: PermissionKey[] = [
   "reports.retreatments",
   "reports.profitability",
   "reports.revenueAndExpenses",
+  "reports.deviceActivity",
+  "reports.revenueAnalysis",
+  "reports.collections",
+  "reports.receivablesAging",
+  "reports.salesAnalysis",
+  "reports.expenseAnalysis",
+  "reports.payrollSummary",
+  "reports.technicianVisits",
+  "reports.pestActivity",
+  "reports.stockValuation",
+  "reports.stockAlertLog",
+  "reports.qualityAudits",
+  "reports.attendance",
+  "reports.marketingAnalysis",
 ];
 
 export const NAV_ITEMS: readonly NavItem[] = [

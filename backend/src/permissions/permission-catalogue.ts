@@ -280,6 +280,22 @@ export const PERMISSION_MODULES = [
     revenueAndExpenses: [FI],
     // Device activity per site, per visit, per device and per zone.
     deviceActivity: [OM, SA, SU, QO],
+    // The reports center (نظام التقارير التفصيلية). Each report is its own
+    // right, because they cut across modules: someone who may read invoices
+    // is not automatically someone who may see the whole company's revenue.
+    revenueAnalysis: [OM, FI],
+    collections: [OM, FI],
+    receivablesAging: [OM, SA, FI],
+    salesAnalysis: [OM, SA, FI],
+    expenseAnalysis: [OM, FI],
+    payrollSummary: [FI],
+    technicianVisits: [OM, SU, QO],
+    pestActivity: [OM, SA, SU, QO],
+    stockValuation: [OM, WH, FI],
+    stockAlertLog: [OM, SU, WH, QO],
+    qualityAudits: [OM, SU, QO],
+    attendance: [OM, SU],
+    marketingAnalysis: [OM, SA, MK],
   }),
   definePermissions('search', {
     use: EVERYONE,

@@ -31,6 +31,11 @@ import {
 } from '../signatures/signatures.module';
 import { StorageService } from '../storage/storage.service';
 import { SignatureParty, SignatureSubject } from '../../generated/prisma/enums';
+import { ReportCenterController } from './center/report-center.controller';
+import { ReportCenterService } from './center/report-center.service';
+import { FinanceReports } from './center/finance-reports';
+import { OperationsReports } from './center/operations-reports';
+import { ResourceReports } from './center/resource-reports';
 
 /**
  * The reports the manual names in §17 that the dashboard did not already
@@ -930,7 +935,16 @@ export class ReportsController {
 
 @Module({
   imports: [PdfModule, SignaturesModule],
-  controllers: [ReportsController],
-  providers: [ReportsService],
+  // The center's controller is listed first so /reports/center/* is matched
+  // before any of the older /reports/<name>/:id routes.
+  controllers: [ReportCenterController, ReportsController],
+  providers: [
+    ReportsService,
+    ReportCenterService,
+    FinanceReports,
+    OperationsReports,
+    ResourceReports,
+  ],
+  exports: [ReportsService],
 })
 export class ReportsModule {}
