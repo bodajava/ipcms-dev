@@ -8,10 +8,20 @@ import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import {
+  CancelInvoiceDialog,
   NewInvoiceDialog,
   RecordPaymentDialog,
 } from "@/components/forms/invoice-dialogs";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const STATUSES = ["DRAFT", "ISSUED", "PARTIALLY_PAID", "PAID", "OVERDUE", "CANCELLED"] as const;
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
 
@@ -19,13 +29,16 @@ export default function InvoicesPage() {
   const t = useTranslations("invoices");
   const locale = useLocale();
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("ALL");
   const [paying, setPaying] = useState<InvoiceRow | null>(null);
+  const [cancelling, setCancelling] = useState<InvoiceRow | null>(null);
   const { user } = useAuth();
   const mayRecordPayment = can(user, "invoices.recordPayment");
+  const mayCancel = can(user, "invoices.cancel");
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["invoices", page],
-    queryFn: () => getInvoices(page),
+    queryKey: ["invoices", page, status],
+    queryFn: () => getInvoices(page, status === "ALL" ? "" : status),
     placeholderData: keepPreviousData,
   });
 
@@ -81,21 +94,54 @@ export default function InvoicesPage() {
     {
       header: t("columns.action"),
       align: "end",
-      // A fully-paid or still-draft invoice has nothing to collect against.
-      cell: (r) =>
-        !mayRecordPayment || r.status === "PAID" || r.status === "DRAFT" ? (
-          <span className="text-muted-foreground">—</span>
-        ) : (
-          <Button size="sm" variant="outline" onClick={() => setPaying(r)}>
-            {t("payAction")}
-          </Button>
-        ),
+      // A fully-paid, still-draft or cancelled invoice has nothing to
+      // collect against; only one with nothing paid can be cancelled.
+      cell: (r) => {
+        const payable =
+          mayRecordPayment && !["PAID", "DRAFT", "CANCELLED"].includes(r.status);
+        const cancellable =
+          mayCancel && r.status !== "CANCELLED" && Number(r.amountPaid) === 0;
+        if (!payable && !cancellable) return <span className="text-muted-foreground">—</span>;
+        return (
+          <div className="flex min-w-max justify-end gap-1">
+            {payable ? (
+              <Button size="sm" variant="outline" onClick={() => setPaying(r)}>
+                {t("payAction")}
+              </Button>
+            ) : null}
+            {cancellable ? (
+              <Button size="sm" variant="ghost" onClick={() => setCancelling(r)}>
+                {t("cancelAction")}
+              </Button>
+            ) : null}
+          </div>
+        );
+      },
     },
   ];
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Select
+          value={status}
+          onValueChange={(v) => {
+            setStatus(v);
+            setPage(1);
+          }}
+        >
+          <SelectTrigger className="w-full min-w-0 sm:w-52">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">{t("allStatuses")}</SelectItem>
+            {STATUSES.map((s) => (
+              <SelectItem key={s} value={s}>
+                {t(`statuses.${s}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <NewInvoiceDialog />
       </div>
       <DataTable
@@ -110,6 +156,9 @@ export default function InvoicesPage() {
       />
       {paying && (
         <RecordPaymentDialog invoice={paying} onClose={() => setPaying(null)} />
+      )}
+      {cancelling && (
+        <CancelInvoiceDialog invoice={cancelling} onClose={() => setCancelling(null)} />
       )}
     </DashboardShell>
   );

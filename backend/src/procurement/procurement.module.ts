@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
+  ForbiddenException,
   Controller,
   Get,
   Injectable,
@@ -31,6 +33,7 @@ import {
   IsString,
   IsUUID,
   Max,
+  MaxLength,
   Min,
   MinLength,
   ValidateNested,
@@ -38,8 +41,11 @@ import {
 import { Prisma } from '../../generated/prisma/client';
 import {
   PurchaseOrderStatus,
+  PurchaseRequisitionStatus,
+  RoleName,
   StockMovementKind,
 } from '../../generated/prisma/enums';
+import { PermissionsService } from '../permissions/permissions.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { ReferenceService } from '../common/reference.service';
@@ -56,6 +62,14 @@ export class CreateSupplierDto {
   @ApiPropertyOptional() @IsEmail() @IsOptional() email?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() address?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
+  // Default days from a bill's date to its due date.
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(365)
+  @IsOptional()
+  paymentTermsDays?: number;
 }
 
 export class UpdateSupplierDto extends PartialType(CreateSupplierDto) {
@@ -115,11 +129,79 @@ export class ReceivePurchaseOrderDto {
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
 }
 
+export class RequisitionLineDto {
+  @ApiProperty() @IsUUID() productId: string;
+  @ApiProperty() @Type(() => Number) @IsNumber() @Min(0.001) quantity: number;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  estimatedUnitCost?: number;
+  @ApiPropertyOptional()
+  @IsString()
+  @MaxLength(191)
+  @IsOptional()
+  notes?: string;
+}
+
+export class CreateRequisitionDto {
+  @ApiPropertyOptional() @IsUUID() @IsOptional() branchId?: string;
+  @ApiPropertyOptional() @IsUUID() @IsOptional() warehouseId?: string;
+  @ApiPropertyOptional() @IsDateString() @IsOptional() neededBy?: string;
+  @ApiProperty()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(2000)
+  justification: string;
+  @ApiProperty({ type: [RequisitionLineDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => RequisitionLineDto)
+  lines: RequisitionLineDto[];
+}
+
+export class UpdateRequisitionDto extends PartialType(CreateRequisitionDto) {}
+
+export class ConvertLineDto {
+  @ApiProperty() @IsUUID() requisitionLineId: string;
+  @ApiProperty() @Type(() => Number) @IsNumber() @Min(0) unitCost: number;
+  // Order less than was asked for; never more.
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0.001)
+  @IsOptional()
+  quantity?: number;
+}
+
+export class ConvertRequisitionDto {
+  @ApiProperty() @IsUUID() supplierId: string;
+  // Defaults to the warehouse the requisition named.
+  @ApiPropertyOptional() @IsUUID() @IsOptional() warehouseId?: string;
+  @ApiPropertyOptional() @IsDateString() @IsOptional() expectedAt?: string;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  @IsOptional()
+  taxRate?: number;
+  @ApiProperty({ type: [ConvertLineDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => ConvertLineDto)
+  lines: ConvertLineDto[];
+}
+
 @Injectable()
 export class ProcurementService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reference: ReferenceService,
+    private readonly permissions: PermissionsService,
   ) {}
 
   listSuppliers() {
@@ -158,10 +240,10 @@ export class ProcurementService {
       ...(dto.q
         ? {
             OR: [
-              { reference: { contains: dto.q, mode: 'insensitive' as const } },
+              { reference: { contains: dto.q } },
               {
                 supplier: {
-                  name: { contains: dto.q, mode: 'insensitive' as const },
+                  name: { contains: dto.q },
                 },
               },
             ],
@@ -450,6 +532,399 @@ export class ProcurementService {
     );
   }
 
+  /**
+   * Cancels an order nothing has been received against. Once goods are in
+   * the warehouse the order is history, not an intention, and stays.
+   */
+  async cancelOrder(id: string, dto: RejectPurchaseOrderDto) {
+    const order = await this.findOrder(id);
+    if (order.receipts.length) {
+      throw new BadRequestException(
+        'Goods were received against this order; it cannot be cancelled',
+      );
+    }
+    const open: PurchaseOrderStatus[] = [
+      PurchaseOrderStatus.DRAFT,
+      PurchaseOrderStatus.PENDING_APPROVAL,
+      PurchaseOrderStatus.APPROVED,
+      PurchaseOrderStatus.REJECTED,
+    ];
+    if (!open.includes(order.status)) {
+      throw new BadRequestException('This order can no longer be cancelled');
+    }
+    const { count } = await this.prisma.purchaseOrder.updateMany({
+      where: { id, status: { in: open } },
+      data: {
+        status: PurchaseOrderStatus.CANCELLED,
+        cancelledAt: new Date(),
+        rejectedReason: dto.reason,
+      },
+    });
+    if (count === 0) throw new ConflictException('The order just changed');
+    return this.findOrder(id);
+  }
+
+  // --- requisitions -------------------------------------------------------
+
+  async listRequisitions(
+    dto: PaginationDto,
+    user: JwtPayload,
+    status?: PurchaseRequisitionStatus,
+    mine?: boolean,
+  ) {
+    // Requesters without approval or purchasing rights see their own only.
+    const seeAll =
+      (await this.permissions.has(user, 'procurement.approveRequisition')) ||
+      (await this.permissions.has(user, 'procurement.write'));
+    const where: Prisma.PurchaseRequisitionWhereInput = {
+      ...(status && Object.values(PurchaseRequisitionStatus).includes(status)
+        ? { status }
+        : {}),
+      ...(!seeAll || mine ? { requestedById: user.sub } : {}),
+      ...(dto.q
+        ? {
+            OR: [
+              { reference: { contains: dto.q } },
+              { justification: { contains: dto.q } },
+            ],
+          }
+        : {}),
+    };
+    const [items, total] = await Promise.all([
+      this.prisma.purchaseRequisition.findMany({
+        where,
+        skip: dto.skip,
+        take: dto.pageSize,
+        orderBy: { createdAt: 'desc' },
+        include: this.requisitionInclude(),
+      }),
+      this.prisma.purchaseRequisition.count({ where }),
+    ]);
+    return paginated(items, total, dto);
+  }
+
+  async findRequisition(id: string) {
+    const requisition = await this.prisma.purchaseRequisition.findUnique({
+      where: { id },
+      include: this.requisitionInclude(),
+    });
+    if (!requisition) throw new NotFoundException('Requisition not found');
+    return requisition;
+  }
+
+  async createRequisition(dto: CreateRequisitionDto, actor: JwtPayload) {
+    await this.assertRequisitionData(dto);
+    return this.reference.withReference('purchaseRequisition', (reference) =>
+      this.prisma.purchaseRequisition.create({
+        data: {
+          reference,
+          branchId: dto.branchId,
+          warehouseId: dto.warehouseId,
+          neededBy: dto.neededBy ? new Date(dto.neededBy) : undefined,
+          justification: dto.justification,
+          requestedById: actor.sub,
+          lines: { create: this.requisitionLines(dto.lines) },
+        },
+        include: this.requisitionInclude(),
+      }),
+    );
+  }
+
+  async updateRequisition(
+    id: string,
+    dto: UpdateRequisitionDto,
+    actor: JwtPayload,
+  ) {
+    const current = await this.findRequisition(id);
+    this.assertRequester(current, actor);
+    if (
+      current.status !== PurchaseRequisitionStatus.DRAFT &&
+      current.status !== PurchaseRequisitionStatus.REJECTED
+    ) {
+      throw new BadRequestException(
+        'Only a draft or rejected requisition can be revised',
+      );
+    }
+    await this.assertRequisitionData({
+      warehouseId: dto.warehouseId ?? current.warehouseId ?? undefined,
+      branchId: dto.branchId ?? current.branchId ?? undefined,
+      lines: dto.lines ?? [],
+    });
+    return this.prisma.$transaction(async (tx) => {
+      if (dto.lines) {
+        await tx.purchaseRequisitionLine.deleteMany({
+          where: { requisitionId: id },
+        });
+      }
+      return tx.purchaseRequisition.update({
+        where: { id },
+        data: {
+          branchId: dto.branchId,
+          warehouseId: dto.warehouseId,
+          neededBy: dto.neededBy ? new Date(dto.neededBy) : undefined,
+          justification: dto.justification,
+          status: PurchaseRequisitionStatus.DRAFT,
+          rejectedAt: null,
+          rejectedReason: null,
+          ...(dto.lines
+            ? { lines: { create: this.requisitionLines(dto.lines) } }
+            : {}),
+        },
+        include: this.requisitionInclude(),
+      });
+    });
+  }
+
+  async submitRequisition(id: string, actor: JwtPayload) {
+    const requisition = await this.findRequisition(id);
+    this.assertRequester(requisition, actor);
+    return this.transitionRequisition(
+      id,
+      [PurchaseRequisitionStatus.DRAFT],
+      {
+        status: PurchaseRequisitionStatus.PENDING_APPROVAL,
+        submittedAt: new Date(),
+      },
+      'Only a draft requisition can be submitted',
+    );
+  }
+
+  async approveRequisition(id: string, actor: JwtPayload) {
+    const requisition = await this.findRequisition(id);
+    this.assertNotOwnRequisition(requisition, actor);
+    return this.transitionRequisition(
+      id,
+      [PurchaseRequisitionStatus.PENDING_APPROVAL],
+      {
+        status: PurchaseRequisitionStatus.APPROVED,
+        approvedAt: new Date(),
+        approvedById: actor.sub,
+      },
+      'Only a pending requisition can be approved',
+    );
+  }
+
+  async rejectRequisition(
+    id: string,
+    dto: RejectPurchaseOrderDto,
+    actor: JwtPayload,
+  ) {
+    const requisition = await this.findRequisition(id);
+    this.assertNotOwnRequisition(requisition, actor);
+    return this.transitionRequisition(
+      id,
+      [PurchaseRequisitionStatus.PENDING_APPROVAL],
+      {
+        status: PurchaseRequisitionStatus.REJECTED,
+        rejectedAt: new Date(),
+        rejectedReason: dto.reason,
+        approvedById: actor.sub,
+      },
+      'Only a pending requisition can be rejected',
+    );
+  }
+
+  async cancelRequisition(id: string, actor: JwtPayload) {
+    const requisition = await this.findRequisition(id);
+    const approver = await this.permissions.has(
+      actor,
+      'procurement.approveRequisition',
+    );
+    if (!approver) this.assertRequester(requisition, actor);
+    return this.transitionRequisition(
+      id,
+      [
+        PurchaseRequisitionStatus.DRAFT,
+        PurchaseRequisitionStatus.PENDING_APPROVAL,
+        PurchaseRequisitionStatus.APPROVED,
+        PurchaseRequisitionStatus.REJECTED,
+      ],
+      { status: PurchaseRequisitionStatus.CANCELLED },
+      'This requisition can no longer be cancelled',
+    );
+  }
+
+  /**
+   * Turns an approved requisition into a draft purchase order, in one
+   * transaction, so a requisition is never ordered twice.
+   */
+  async convertRequisition(
+    id: string,
+    dto: ConvertRequisitionDto,
+    actor: JwtPayload,
+  ) {
+    const requisition = await this.findRequisition(id);
+    if (requisition.status !== PurchaseRequisitionStatus.APPROVED) {
+      throw new BadRequestException(
+        'Only an approved requisition can be ordered',
+      );
+    }
+    const warehouseId = dto.warehouseId ?? requisition.warehouseId;
+    if (!warehouseId) {
+      throw new BadRequestException('Choose the warehouse to deliver to');
+    }
+    const byId = new Map(requisition.lines.map((l) => [l.id, l]));
+    const lines: PurchaseOrderLineDto[] = dto.lines.map((input) => {
+      const line = byId.get(input.requisitionLineId);
+      if (!line) {
+        throw new BadRequestException('Line is not part of this requisition');
+      }
+      const quantity = input.quantity ?? Number(line.quantity);
+      if (new Prisma.Decimal(quantity).gt(line.quantity)) {
+        throw new BadRequestException(
+          'An order cannot be for more than was requested',
+        );
+      }
+      return {
+        productId: line.productId,
+        description: line.notes ?? undefined,
+        quantity,
+        unitCost: input.unitCost,
+      };
+    });
+    const orderDto: CreatePurchaseOrderDto = {
+      supplierId: dto.supplierId,
+      warehouseId,
+      branchId: requisition.branchId ?? undefined,
+      expectedAt: dto.expectedAt,
+      taxRate: dto.taxRate,
+      notes: `Requisition ${requisition.reference}`,
+      lines,
+    };
+    await this.assertMasterData(orderDto);
+    const totals = this.totals(lines, dto.taxRate ?? 0);
+
+    return this.reference.withReference('purchaseOrder', (reference) =>
+      this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.purchaseRequisition.updateMany({
+          where: { id, status: PurchaseRequisitionStatus.APPROVED },
+          data: { status: PurchaseRequisitionStatus.ORDERED },
+        });
+        if (count === 0) {
+          throw new ConflictException('This requisition was already ordered');
+        }
+        return tx.purchaseOrder.create({
+          data: {
+            reference,
+            requisitionId: id,
+            supplierId: orderDto.supplierId,
+            warehouseId: orderDto.warehouseId,
+            branchId: orderDto.branchId,
+            expectedAt: dto.expectedAt ? new Date(dto.expectedAt) : undefined,
+            notes: orderDto.notes,
+            createdById: actor.sub,
+            ...totals,
+            lines: {
+              create: lines.map((line) => ({
+                ...line,
+                quantity: new Prisma.Decimal(line.quantity),
+                unitCost: new Prisma.Decimal(line.unitCost),
+                lineTotal: new Prisma.Decimal(line.quantity).mul(line.unitCost),
+              })),
+            },
+          },
+          include: this.orderInclude(),
+        });
+      }),
+    );
+  }
+
+  private async transitionRequisition(
+    id: string,
+    from: PurchaseRequisitionStatus[],
+    data: Prisma.PurchaseRequisitionUpdateManyMutationInput & {
+      approvedById?: string;
+    },
+    message: string,
+  ) {
+    const { count } = await this.prisma.purchaseRequisition.updateMany({
+      where: { id, status: { in: from } },
+      data,
+    });
+    if (count === 0) throw new BadRequestException(message);
+    return this.findRequisition(id);
+  }
+
+  private assertRequester(
+    requisition: { requestedById: string },
+    actor: JwtPayload,
+  ) {
+    if (
+      requisition.requestedById !== actor.sub &&
+      actor.role !== RoleName.SENIOR_MANAGEMENT
+    ) {
+      throw new ForbiddenException('Only the requester can change this');
+    }
+  }
+
+  // Nobody approves their own request, unless they run the company.
+  private assertNotOwnRequisition(
+    requisition: { requestedById: string },
+    actor: JwtPayload,
+  ) {
+    if (
+      requisition.requestedById === actor.sub &&
+      actor.role !== RoleName.SENIOR_MANAGEMENT
+    ) {
+      throw new ForbiddenException('You cannot decide your own requisition');
+    }
+  }
+
+  private requisitionLines(lines: RequisitionLineDto[]) {
+    return lines.map((line) => ({
+      productId: line.productId,
+      quantity: new Prisma.Decimal(line.quantity),
+      estimatedUnitCost:
+        line.estimatedUnitCost !== undefined
+          ? new Prisma.Decimal(line.estimatedUnitCost)
+          : undefined,
+      notes: line.notes,
+    }));
+  }
+
+  private async assertRequisitionData(dto: {
+    warehouseId?: string;
+    branchId?: string;
+    lines: RequisitionLineDto[];
+  }) {
+    if (dto.warehouseId) {
+      const warehouse = await this.prisma.warehouse.findUnique({
+        where: { id: dto.warehouseId },
+      });
+      if (!warehouse?.isActive)
+        throw new BadRequestException('Warehouse is not active');
+      if (
+        dto.branchId &&
+        warehouse.branchId &&
+        warehouse.branchId !== dto.branchId
+      ) {
+        throw new BadRequestException(
+          'Warehouse belongs to a different branch',
+        );
+      }
+    }
+    const ids = [...new Set(dto.lines.map((l) => l.productId))];
+    if (ids.length) {
+      const count = await this.prisma.product.count({
+        where: { id: { in: ids }, isActive: true },
+      });
+      if (count !== ids.length) {
+        throw new BadRequestException('One or more products are unavailable');
+      }
+    }
+  }
+
+  private requisitionInclude() {
+    return {
+      branch: true,
+      warehouse: true,
+      requestedBy: { select: { id: true, fullName: true } },
+      approvedBy: { select: { id: true, fullName: true } },
+      lines: { include: { product: true }, orderBy: { id: 'asc' as const } },
+      purchaseOrders: { select: { id: true, reference: true, status: true } },
+    };
+  }
+
   private totals(lines: PurchaseOrderLineDto[], taxRate: number) {
     const subtotal = lines.reduce(
       (sum, line) =>
@@ -499,6 +974,7 @@ export class ProcurementService {
       supplier: true,
       warehouse: { include: { branch: true } },
       branch: true,
+      requisition: { select: { id: true, reference: true } },
       createdBy: { select: { id: true, fullName: true } },
       approvedBy: { select: { id: true, fullName: true } },
       lines: {
@@ -592,6 +1068,91 @@ export class ProcurementController {
     @CurrentUser() user: JwtPayload,
   ) {
     return this.service.reject(id, dto, user);
+  }
+
+  @RequirePermission('procurement.write')
+  @Post('orders/:id/cancel')
+  @ApiOperation({ summary: 'Cancel an order nothing was received against' })
+  cancelOrder(@Param('id') id: string, @Body() dto: RejectPurchaseOrderDto) {
+    return this.service.cancelOrder(id, dto);
+  }
+
+  @RequirePermission('procurement.request')
+  @Get('requisitions')
+  requisitions(
+    @Query() dto: PaginationDto,
+    @CurrentUser() user: JwtPayload,
+    @Query('status') status?: PurchaseRequisitionStatus,
+    @Query('mine') mine?: string,
+  ) {
+    return this.service.listRequisitions(dto, user, status, mine === 'true');
+  }
+
+  @RequirePermission('procurement.request')
+  @Get('requisitions/:id')
+  requisition(@Param('id') id: string) {
+    return this.service.findRequisition(id);
+  }
+
+  @RequirePermission('procurement.request')
+  @Post('requisitions')
+  @ApiOperation({ summary: 'Raise a purchase requisition' })
+  createRequisition(
+    @Body() dto: CreateRequisitionDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.createRequisition(dto, user);
+  }
+
+  @RequirePermission('procurement.request')
+  @Patch('requisitions/:id')
+  updateRequisition(
+    @Param('id') id: string,
+    @Body() dto: UpdateRequisitionDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.updateRequisition(id, dto, user);
+  }
+
+  @RequirePermission('procurement.request')
+  @Post('requisitions/:id/submit')
+  submitRequisition(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.service.submitRequisition(id, user);
+  }
+
+  @RequirePermission('procurement.approveRequisition')
+  @Post('requisitions/:id/approve')
+  approveRequisition(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.service.approveRequisition(id, user);
+  }
+
+  @RequirePermission('procurement.approveRequisition')
+  @Post('requisitions/:id/reject')
+  rejectRequisition(
+    @Param('id') id: string,
+    @Body() dto: RejectPurchaseOrderDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.rejectRequisition(id, dto, user);
+  }
+
+  @RequirePermission('procurement.request')
+  @Post('requisitions/:id/cancel')
+  cancelRequisition(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.service.cancelRequisition(id, user);
+  }
+
+  @RequirePermission('procurement.write')
+  @Post('requisitions/:id/convert')
+  @ApiOperation({
+    summary: 'Turn an approved requisition into a draft purchase order',
+  })
+  convertRequisition(
+    @Param('id') id: string,
+    @Body() dto: ConvertRequisitionDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.convertRequisition(id, dto, user);
   }
 
   @RequirePermission('procurement.write')

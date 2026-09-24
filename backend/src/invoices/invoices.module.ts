@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   Get,
   Injectable,
@@ -27,7 +28,9 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 import { Prisma } from '../../generated/prisma/client';
@@ -37,7 +40,13 @@ import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { RequirePermission } from '../permissions/require-permission.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
-import { InvoiceStatus, PaymentMethod } from '../../generated/prisma/enums';
+import {
+  InvoiceStatus,
+  JournalSource,
+  PaymentMethod,
+} from '../../generated/prisma/enums';
+import { LedgerService, type Tx } from '../finance/ledger.service';
+import { SYSTEM_KEYS } from '../finance/chart-of-accounts';
 
 export class InvoiceLineDto {
   @ApiProperty() @IsString() description: string;
@@ -79,6 +88,28 @@ export class RecordPaymentDto {
   method: PaymentMethod;
   @ApiPropertyOptional() @IsString() @IsOptional() reference?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
+  // Back-dating a payment (a cheque banked yesterday) is normal; future-dating
+  // one is not, and is refused.
+  @ApiPropertyOptional() @IsDateString() @IsOptional() paidAt?: string;
+  // The cash box or bank account the money went into. Defaults to the main
+  // cash box.
+  @ApiPropertyOptional() @IsUUID() @IsOptional() treasuryAccountId?: string;
+}
+
+export class ReasonDto {
+  @ApiProperty() @IsString() @MinLength(3) @MaxLength(191) reason: string;
+}
+
+/** Status follows the balance and the due date, never the caller. */
+export function deriveInvoiceStatus(
+  total: Prisma.Decimal,
+  paid: Prisma.Decimal,
+  dueDate: Date,
+  now = new Date(),
+): InvoiceStatus {
+  if (paid.greaterThanOrEqualTo(total)) return InvoiceStatus.PAID;
+  if (paid.greaterThan(0)) return InvoiceStatus.PARTIALLY_PAID;
+  return dueDate < now ? InvoiceStatus.OVERDUE : InvoiceStatus.ISSUED;
 }
 
 @Injectable()
@@ -86,6 +117,7 @@ export class InvoicesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reference: ReferenceService,
+    private readonly ledger: LedgerService,
   ) {}
 
   async findAll(
@@ -136,7 +168,13 @@ export class InvoicesService {
         customer: true,
         contract: true,
         lines: true,
-        payments: { include: { recordedBy: { select: { fullName: true } } } },
+        payments: {
+          include: {
+            recordedBy: { select: { fullName: true } },
+            treasuryAccount: { select: { id: true, code: true, name: true } },
+          },
+          orderBy: { paidAt: 'asc' },
+        },
       },
     });
     if (!invoice) throw new NotFoundException('Invoice not found');
@@ -191,9 +229,99 @@ export class InvoicesService {
         `Only a draft invoice can be issued (this one is ${invoice.status})`,
       );
     }
-    return this.prisma.invoice.update({
-      where: { id },
-      data: { status: InvoiceStatus.ISSUED, issueDate: new Date() },
+    return this.prisma.$transaction(async (tx) => {
+      // Conditional, so a double click cannot issue — and journal — it twice.
+      const { count } = await tx.invoice.updateMany({
+        where: { id, status: InvoiceStatus.DRAFT },
+        data: { status: InvoiceStatus.ISSUED, issueDate: new Date() },
+      });
+      if (count === 0) throw new ConflictException('Invoice already issued');
+      await this.postInvoice(tx, { ...invoice, issueDate: new Date() });
+      return tx.invoice.findUnique({ where: { id } });
+    });
+  }
+
+  /**
+   * Dr receivable (total), Cr service revenue (subtotal), Cr VAT output. The
+   * VAT line is the stored total minus the stored subtotal rather than the
+   * stored tax: tax is computed unrounded and each column is rounded on its
+   * own, so subtotal + taxTotal can miss total by a piastre, and the entry
+   * must balance to what the customer actually owes.
+   */
+  postInvoice(
+    tx: Tx,
+    invoice: {
+      id: string;
+      reference: string;
+      customerId: string;
+      projectId: string | null;
+      issueDate: Date;
+      subtotal: Prisma.Decimal;
+      total: Prisma.Decimal;
+    },
+    postedById?: string,
+  ) {
+    const dims = {
+      customerId: invoice.customerId,
+      projectId: invoice.projectId,
+    };
+    return this.ledger.post(tx, {
+      date: invoice.issueDate,
+      memo: `Invoice ${invoice.reference}`,
+      sourceType: JournalSource.INVOICE,
+      sourceId: invoice.id,
+      postedById,
+      lines: [
+        { systemKey: SYSTEM_KEYS.AR, debit: invoice.total, ...dims },
+        {
+          systemKey: SYSTEM_KEYS.REVENUE_SERVICES,
+          credit: invoice.subtotal,
+          ...dims,
+        },
+        {
+          systemKey: SYSTEM_KEYS.VAT_OUTPUT,
+          credit: invoice.total.sub(invoice.subtotal),
+          ...dims,
+        },
+      ],
+    });
+  }
+
+  /** Dr the cash box or bank, Cr the customer's receivable. */
+  async postPayment(
+    tx: Tx,
+    payment: {
+      id: string;
+      amount: Prisma.Decimal;
+      paidAt: Date;
+      treasuryAccountId: string | null;
+    },
+    invoice: {
+      reference: string;
+      customerId: string;
+      projectId: string | null;
+    },
+    postedById?: string,
+  ) {
+    const treasury = await this.ledger.treasuryLedger(
+      tx,
+      payment.treasuryAccountId,
+    );
+    return this.ledger.post(tx, {
+      date: payment.paidAt,
+      memo: `Payment on ${invoice.reference}`,
+      sourceType: JournalSource.CUSTOMER_PAYMENT,
+      sourceId: payment.id,
+      postedById,
+      lines: [
+        { accountId: treasury.ledgerAccountId, debit: payment.amount },
+        {
+          systemKey: SYSTEM_KEYS.AR,
+          credit: payment.amount,
+          customerId: invoice.customerId,
+          projectId: invoice.projectId,
+        },
+      ],
     });
   }
 
@@ -218,27 +346,142 @@ export class InvoicesService {
       );
     }
 
+    const paidAt = dto.paidAt ? new Date(dto.paidAt) : new Date();
+    if (Number.isNaN(paidAt.getTime()) || paidAt.getTime() > Date.now()) {
+      throw new BadRequestException('A payment cannot be dated in the future');
+    }
+
     return this.prisma.$transaction(async (tx) => {
-      await tx.payment.create({
+      const treasury = await this.ledger.treasuryLedger(
+        tx,
+        dto.treasuryAccountId,
+      );
+      const amountPaid = invoice.amountPaid.add(amount);
+      // Only applies if nobody else recorded a payment since we read the
+      // invoice. Writing an absolute amountPaid without this check let two
+      // simultaneous payments lose one, or overpay the invoice.
+      const { count } = await tx.invoice.updateMany({
+        where: { id, amountPaid: invoice.amountPaid },
+        data: {
+          amountPaid,
+          status: amountPaid.greaterThanOrEqualTo(invoice.total)
+            ? InvoiceStatus.PAID
+            : InvoiceStatus.PARTIALLY_PAID,
+        },
+      });
+      if (count === 0) {
+        throw new ConflictException(
+          'Another payment was just recorded on this invoice; reload and try again',
+        );
+      }
+      const payment = await tx.payment.create({
         data: {
           invoiceId: id,
           amount,
           method: dto.method,
           reference: dto.reference,
           notes: dto.notes,
+          paidAt,
+          treasuryAccountId: treasury.id,
           recordedById: user.sub,
         },
       });
+      await this.postPayment(tx, payment, invoice, user.sub);
 
-      const amountPaid = invoice.amountPaid.add(amount);
-      const fullyPaid = amountPaid.greaterThanOrEqualTo(invoice.total);
-
-      return tx.invoice.update({
+      return tx.invoice.findUnique({
         where: { id },
+        include: { payments: true },
+      });
+    });
+  }
+
+  /**
+   * Cancels an invoice nobody has paid anything against, and takes it off the
+   * books. A part-paid invoice has to have its payments reversed first, so
+   * the money trail is never silently rewritten.
+   */
+  async cancel(id: string, dto: ReasonDto, user: JwtPayload) {
+    const invoice = await this.findOne(id);
+    if (invoice.status === InvoiceStatus.CANCELLED) {
+      throw new BadRequestException('This invoice is already cancelled');
+    }
+    if (!invoice.amountPaid.isZero()) {
+      throw new BadRequestException(
+        'Reverse the payments on this invoice before cancelling it',
+      );
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.invoice.updateMany({
+        where: {
+          id,
+          amountPaid: 0,
+          status: { not: InvoiceStatus.CANCELLED },
+        },
+        data: {
+          status: InvoiceStatus.CANCELLED,
+          cancelledAt: new Date(),
+          cancelReason: dto.reason,
+        },
+      });
+      if (count === 0) {
+        throw new ConflictException(
+          'The invoice changed; reload and try again',
+        );
+      }
+      await this.ledger.reverseSource(tx, JournalSource.INVOICE, id, {
+        reason: dto.reason,
+        postedById: user.sub,
+      });
+      return tx.invoice.findUnique({ where: { id } });
+    });
+  }
+
+  /** A bounced cheque, or money entered against the wrong invoice. */
+  async reversePayment(
+    id: string,
+    paymentId: string,
+    dto: ReasonDto,
+    user: JwtPayload,
+  ) {
+    const invoice = await this.findOne(id);
+    const payment = invoice.payments.find((p) => p.id === paymentId);
+    if (!payment) throw new NotFoundException('Payment not found');
+    if (payment.reversedAt) {
+      throw new BadRequestException('This payment was already reversed');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const marked = await tx.payment.updateMany({
+        where: { id: paymentId, reversedAt: null },
+        data: { reversedAt: new Date(), reversalReason: dto.reason },
+      });
+      if (marked.count === 0) {
+        throw new ConflictException('This payment was already reversed');
+      }
+      const amountPaid = invoice.amountPaid.sub(payment.amount);
+      const { count } = await tx.invoice.updateMany({
+        where: { id, amountPaid: invoice.amountPaid },
         data: {
           amountPaid,
-          status: fullyPaid ? InvoiceStatus.PAID : InvoiceStatus.PARTIALLY_PAID,
+          status: deriveInvoiceStatus(
+            invoice.total,
+            amountPaid,
+            invoice.dueDate,
+          ),
         },
+      });
+      if (count === 0) {
+        throw new ConflictException(
+          'The invoice changed; reload and try again',
+        );
+      }
+      await this.ledger.reverseSource(
+        tx,
+        JournalSource.CUSTOMER_PAYMENT,
+        paymentId,
+        { reason: dto.reason, postedById: user.sub },
+      );
+      return tx.invoice.findUnique({
+        where: { id },
         include: { payments: true },
       });
     });
@@ -303,6 +546,29 @@ export class InvoicesController {
     @CurrentUser() user: JwtPayload,
   ) {
     return this.service.recordPayment(id, dto, user);
+  }
+
+  @RequirePermission('invoices.cancel')
+  @Post(':id/cancel')
+  @ApiOperation({ summary: 'Cancel an unpaid invoice and reverse its entry' })
+  cancel(
+    @Param('id') id: string,
+    @Body() dto: ReasonDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.cancel(id, dto, user);
+  }
+
+  @RequirePermission('invoices.cancel')
+  @Post(':id/payments/:paymentId/reverse')
+  @ApiOperation({ summary: 'Reverse a payment, e.g. a bounced cheque' })
+  reversePayment(
+    @Param('id') id: string,
+    @Param('paymentId') paymentId: string,
+    @Body() dto: ReasonDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.service.reversePayment(id, paymentId, dto, user);
   }
 
   @RequirePermission('invoices.write')

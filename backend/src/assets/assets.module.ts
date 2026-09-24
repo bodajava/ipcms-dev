@@ -76,10 +76,10 @@ export class AssetsService {
       ...(dto.q
         ? {
             OR: [
-              { name: { contains: dto.q, mode: 'insensitive' as const } },
-              { code: { contains: dto.q, mode: 'insensitive' as const } },
+              { name: { contains: dto.q } },
+              { code: { contains: dto.q } },
               {
-                plateNumber: { contains: dto.q, mode: 'insensitive' as const },
+                plateNumber: { contains: dto.q },
               },
             ],
           }

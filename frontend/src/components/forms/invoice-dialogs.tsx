@@ -10,6 +10,8 @@ import {
   getCustomers,
   getProjects,
   getVisits,
+  getTreasuryOptions,
+  cancelInvoice,
   issueInvoice,
   recordPayment,
   type InvoiceRow,
@@ -315,7 +317,16 @@ export function RecordPaymentDialog({
   const [amount, setAmount] = useState(String(outstanding));
   const [method, setMethod] = useState<string>("BANK_TRANSFER");
   const [reference, setReference] = useState("");
+  const [treasuryId, setTreasuryId] = useState("");
+  const [paidAt, setPaidAt] = useState(new Date().toISOString().slice(0, 10));
   const [error, setError] = useState<string | null>(null);
+  // Where the money went: the main cash box unless someone says otherwise.
+  const { data: treasury } = useQuery({
+    queryKey: ["finance", "treasury-options"],
+    queryFn: getTreasuryOptions,
+  });
+  const selectedTreasury =
+    treasuryId || treasury?.find((a) => a.code === "CASH-MAIN")?.id || treasury?.[0]?.id || "";
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -323,11 +334,14 @@ export function RecordPaymentDialog({
         amount: Number(amount),
         method,
         reference: reference || undefined,
+        paidAt,
+        treasuryAccountId: selectedTreasury || undefined,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["report"] });
+      queryClient.invalidateQueries({ queryKey: ["finance"] });
       onClose();
     },
   });
@@ -379,6 +393,73 @@ export function RecordPaymentDialog({
           placeholder={t("placeholders.reference")}
           onChange={(e) => setReference(e.target.value)}
         />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("fields.treasury")}>
+          <Select value={selectedTreasury} onValueChange={setTreasuryId}>
+            <SelectTrigger className="w-full min-w-0"><SelectValue placeholder="—" /></SelectTrigger>
+            <SelectContent>
+              {treasury?.map((a) => (
+                <SelectItem key={a.id} value={a.id}>{a.code} · {a.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label={t("fields.paidAt")}>
+          <Input
+            type="date"
+            value={paidAt}
+            max={new Date().toISOString().slice(0, 10)}
+            onChange={(e) => setPaidAt(e.target.value)}
+          />
+        </Field>
+      </div>
+    </FormDialog>
+  );
+}
+
+/**
+ * Cancels an invoice nothing has been paid against. The server reverses its
+ * journal entry, so the receivable and the revenue both come off the books.
+ */
+export function CancelInvoiceDialog({
+  invoice,
+  onClose,
+}: {
+  invoice: InvoiceRow;
+  onClose: () => void;
+}) {
+  const t = useTranslations("invoices.cancel");
+  const tForms = useTranslations("forms");
+  const queryClient = useQueryClient();
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const mutation = useMutation({
+    mutationFn: () => cancelInvoice(invoice.id, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["finance"] });
+      onClose();
+    },
+    onError: () => setError(tForms("error")),
+  });
+  return (
+    <FormDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      triggerLabel=""
+      title={t("title", { reference: invoice.reference })}
+      description={t("description")}
+      isPending={mutation.isPending}
+      errorMessage={error}
+      onSubmit={() => {
+        if (reason.trim().length < 3) return setError(t("validation.reason"));
+        mutation.mutate();
+      }}
+    >
+      <Field label={t("reason")}>
+        <Input value={reason} maxLength={191} onChange={(e) => setReason(e.target.value)} />
       </Field>
     </FormDialog>
   );

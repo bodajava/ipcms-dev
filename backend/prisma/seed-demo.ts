@@ -1,7 +1,13 @@
 import 'dotenv/config';
+import 'reflect-metadata';
 import { execFileSync } from 'node:child_process';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient, Prisma } from '../generated/prisma/client';
+import { ensureChartOfAccounts } from '../src/finance/chart-of-accounts';
+import { LedgerService } from '../src/finance/ledger.service';
+import { TreasuryService } from '../src/finance/treasury';
+import { JournalsService } from '../src/finance/journals';
+import { PayablesService } from '../src/finance/payables';
 
 // Demo data walking the manual's own cycle (§20): customers → sites →
 // inspections → quotes → contracts → visits → work orders → materials →
@@ -46,6 +52,16 @@ if (process.env.NODE_ENV === 'production') {
 
 async function main() {
   console.log('Clearing operational tables…');
+  // The ledger first: journal lines point at customers, suppliers, projects
+  // and branches. The chart of accounts and the cash/bank accounts stay.
+  await prisma.journalLine.deleteMany();
+  await prisma.journalEntry.deleteMany();
+  await prisma.documentSequence.deleteMany();
+  await prisma.supplierPaymentAllocation.deleteMany();
+  await prisma.supplierPayment.deleteMany();
+  await prisma.supplierBillLine.deleteMany();
+  await prisma.supplierBill.deleteMany();
+  await prisma.expense.deleteMany();
   await prisma.payment.deleteMany();
   await prisma.invoiceLine.deleteMany();
   await prisma.invoice.deleteMany();
@@ -72,6 +88,8 @@ async function main() {
   await prisma.purchaseReceipt.deleteMany();
   await prisma.purchaseOrderLine.deleteMany();
   await prisma.purchaseOrder.deleteMany();
+  await prisma.purchaseRequisitionLine.deleteMany();
+  await prisma.purchaseRequisition.deleteMany();
   await prisma.stockMovement.deleteMany();
   await prisma.productBatch.deleteMany();
   await prisma.product.deleteMany();
@@ -760,6 +778,119 @@ async function main() {
   await prisma.payment.create({
     data: { invoiceId: partial.id, amount: new Prisma.Decimal(2000), method: 'CASH', paidAt: daysFromNow(-1) },
   });
+
+  console.log('Finance: treasury, claims, a supplier bill, the ledger…');
+  await ensureChartOfAccounts(prisma);
+  const ledger = new LedgerService(prisma as never);
+  const financeUser = byRole('FINANCE');
+  const boss = users.find((u) => u.role.name === 'SENIOR_MANAGEMENT')!;
+  const actor = { sub: boss.id, role: 'SENIOR_MANAGEMENT' } as never;
+  const treasury = new TreasuryService(prisma as never, ledger);
+  const cashBox = await prisma.treasuryAccount.findFirstOrThrow({
+    where: { code: 'CASH-MAIN' },
+  });
+  const bank =
+    (await prisma.treasuryAccount.findUnique({ where: { code: 'BANK-CIB' } })) ??
+    (await treasury.create(
+      { code: 'BANK-CIB', name: 'CIB current account', kind: 'BANK', bankName: 'CIB', accountNumber: '100-2003-4455' },
+      actor,
+    ));
+  // Journals were cleared above, so the opening balances are posted again;
+  // post() is idempotent on the account, so a re-run never doubles them.
+  for (const [account, amount] of [
+    [cashBox, 8000],
+    [bank, 150000],
+  ] as const) {
+    await prisma.$transaction((tx) =>
+      ledger.post(tx, {
+        date: daysFromNow(-60),
+        memo: `Opening balance of ${account.name}`,
+        sourceType: 'OPENING_BALANCE',
+        sourceId: account.id,
+        postedById: boss.id,
+        lines: [
+          { accountId: account.ledgerAccountId, debit: amount },
+          { systemKey: 'OPENING_BALANCE', credit: amount },
+        ],
+      }),
+    );
+  }
+  await prisma.payment.updateMany({
+    where: { method: 'BANK_TRANSFER' },
+    data: { treasuryAccountId: bank.id },
+  });
+
+  // Expense claims at every stage of the approval workflow.
+  await prisma.expense.createMany({
+    data: [
+      { category: 'FUEL', amount: new Prisma.Decimal(650), incurredOn: daysFromNow(-12), description: 'Diesel for the Nasr City van', payee: 'Wataniya station', status: 'PAID', recordedById: supervisor.id, approvedById: financeUser.id, approvedAt: daysFromNow(-11), paidFromId: cashBox.id, paidAt: daysFromNow(-10) },
+      { category: 'RENT', amount: new Prisma.Decimal(12000), incurredOn: daysFromNow(-5), description: 'Branch office rent — this month', payee: 'Landlord', status: 'APPROVED', recordedById: financeUser.id, approvedById: boss.id, approvedAt: daysFromNow(-4) },
+      { category: 'VEHICLE_MAINTENANCE', amount: new Prisma.Decimal(420), incurredOn: daysFromNow(-2), description: 'Puncture repair and tyre balancing', payee: 'Al-Amal tyres', status: 'PENDING_APPROVAL', recordedById: technician.id },
+      { category: 'OTHER', amount: new Prisma.Decimal(95), incurredOn: daysFromNow(-1), description: 'Parking fees at the hotel job', status: 'PENDING_APPROVAL', recordedById: technician.id },
+      { category: 'EQUIPMENT', amount: new Prisma.Decimal(3100), incurredOn: daysFromNow(-9), description: 'Replacement sprayer lance (duplicate claim)', status: 'REJECTED', rejectedReason: 'Already bought on the supplier bill', recordedById: supervisor.id, approvedById: financeUser.id, approvedAt: daysFromNow(-8) },
+    ],
+  });
+
+  // A requisition waiting for the operations manager.
+  const trap = await prisma.product.findFirst({ where: { code: 'PRD-TRAP' } });
+  if (trap) {
+    await prisma.purchaseRequisition.create({
+      data: {
+        reference: 'PR-2026-000001',
+        warehouseId: mainWarehouse.id,
+        status: 'PENDING_APPROVAL',
+        submittedAt: daysFromNow(-1),
+        neededBy: daysFromNow(10),
+        justification: 'Glue-trap stock will not cover next month\'s hotel visits',
+        requestedById: supervisor.id,
+        lines: { create: [{ productId: trap.id, quantity: new Prisma.Decimal(60), estimatedUnitCost: new Prisma.Decimal(12) }] },
+      },
+    });
+  }
+
+  // A garage bill, posted and part-paid, so payables have something open.
+  const garage = await prisma.supplier.upsert({
+    where: { code: 'SUP-GARAGE' },
+    update: {},
+    create: { code: 'SUP-GARAGE', name: 'Al-Mostakbal Auto Service', phone: '+20 2 2401 5566', paymentTermsDays: 30 },
+  });
+  const vehicleAccount = await prisma.ledgerAccount.findUniqueOrThrow({
+    where: { systemKey: 'EXPENSE_VEHICLE' },
+  });
+  const payables = new PayablesService(prisma as never, ledger, {
+    resolveUrl: (k: string) => Promise.resolve(k),
+  } as never);
+  const bill = await payables.createBill(
+    {
+      supplierId: garage.id,
+      supplierInvoiceNo: 'MS-7781',
+      billDate: daysFromNow(-20).toISOString(),
+      taxRate: 14,
+      lines: [
+        { description: 'Van service: brakes and oil', ledgerAccountId: vehicleAccount.id, quantity: 1, unitCost: 1800 },
+      ],
+    },
+    actor,
+  );
+  await payables.postBill(bill.id, actor);
+  await payables.createPayment(
+    {
+      supplierId: garage.id,
+      treasuryAccountId: bank.id,
+      amount: 1000,
+      method: 'BANK_TRANSFER',
+      paidAt: daysFromNow(-3).toISOString(),
+      externalReference: 'TRF-55120',
+      allocations: [{ billId: bill.id, amount: 1000 }],
+    },
+    actor,
+  );
+
+  // Everything above that predates the ledger's posting rules — the
+  // invoices, payments and claims written straight to the tables — goes on
+  // the books the same way a real upgrade does.
+  const backfilled = await new JournalsService(prisma as never, ledger).backfill(actor);
+  console.log('  backfilled', backfilled);
 
   console.log('Permission exceptions…');
   // One temporary exception, so the Roles & permissions screen has something

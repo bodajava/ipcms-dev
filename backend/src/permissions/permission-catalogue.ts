@@ -122,6 +122,9 @@ export const PERMISSION_MODULES = [
     read: [OM, SU, WH, FI],
     write: [OM, WH],
     approve: [FI],
+    // Raise a purchase requisition, the internal request before an order.
+    request: [OM, SU, WH],
+    approveRequisition: [OM],
   }),
   definePermissions('complaints', {
     read: [OM, SA, SU, QO],
@@ -141,10 +144,32 @@ export const PERMISSION_MODULES = [
     read: [OM, SA, FI],
     write: [FI],
     recordPayment: [FI],
+    // Cancel an unpaid invoice, or reverse a payment (a bounced cheque).
+    cancel: [FI],
   }),
   definePermissions('expenses', {
+    // See everyone's claims, not only one's own.
     read: [OM, FI],
-    create: [OM, FI],
+    // Anyone who spends company money in the field can claim it back.
+    submit: EVERYONE,
+    // Never one's own claim, unless senior management (enforced server-side).
+    approve: [OM, FI],
+    // Pay an approved claim out of a cash box or bank account.
+    pay: [FI],
+  }),
+  // Manual §16/§17: the books. Everything here writes to the general ledger,
+  // so by default only finance holds it.
+  definePermissions('finance', {
+    view: [FI],
+    manageLedger: [FI],
+    manageTreasury: [FI],
+    receivables: [OM, SA, FI],
+    payables: [FI],
+    manageBills: [FI],
+    paySuppliers: [FI],
+    statements: [FI],
+    // Close a period, change the approval limit, backfill history.
+    closeBooks: NOBODY,
   }),
   definePermissions('staff', {
     read: [OM, SU, QO],

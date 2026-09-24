@@ -19,10 +19,7 @@ export class CustomersService {
   async findAll(dto: PaginationDto) {
     const where = dto.q
       ? {
-          OR: [
-            { name: { contains: dto.q, mode: 'insensitive' as const } },
-            { code: { contains: dto.q, mode: 'insensitive' as const } },
-          ],
+          OR: [{ name: { contains: dto.q } }, { code: { contains: dto.q } }],
         }
       : {};
 

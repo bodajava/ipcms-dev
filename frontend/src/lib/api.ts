@@ -459,10 +459,13 @@ export interface InvoiceRow {
   amountPaid: string;
   customer: { id: string; name: string };
   contract: { id: string; reference: string } | null;
+  cancelReason?: string | null;
 }
 
-export const getInvoices = (page = 1) =>
-  getJson<Paginated<InvoiceRow>>(`/invoices?page=${page}&pageSize=25`);
+export const getInvoices = (page = 1, status = '') =>
+  getJson<Paginated<InvoiceRow>>(
+    `/invoices?page=${page}&pageSize=25${status ? `&status=${status}` : ''}`,
+  );
 
 export interface WorkOrderRow {
   id: string;
@@ -660,6 +663,14 @@ export async function uploadInspectionPhoto(file: File): Promise<UploadedPhoto> 
   return uploadPhoto(file, '/uploads/inspection-photo');
 }
 
+export async function uploadExpenseReceipt(file: File): Promise<UploadedPhoto> {
+  return uploadPhoto(file, '/uploads/expense-receipt');
+}
+
+export async function uploadSupplierBill(file: File): Promise<UploadedPhoto> {
+  return uploadPhoto(file, '/uploads/supplier-bill');
+}
+
 async function uploadPhoto(file: File, path: string): Promise<UploadedPhoto> {
   const body = new FormData();
   body.append('file', file);
@@ -776,8 +787,20 @@ export const issueInvoice = (id: string) =>
 
 export const recordPayment = (
   id: string,
-  input: { amount: number; method: string; reference?: string; paidAt?: string },
+  input: {
+    amount: number;
+    method: string;
+    reference?: string;
+    paidAt?: string;
+    treasuryAccountId?: string;
+  },
 ) => postJson<InvoiceRow>(`/invoices/${id}/payments`, input);
+
+export const cancelInvoice = (id: string, reason: string) =>
+  postJson<InvoiceRow>(`/invoices/${id}/cancel`, { reason });
+
+export const reverseInvoicePayment = (id: string, paymentId: string, reason: string) =>
+  postJson<InvoiceRow>(`/invoices/${id}/payments/${paymentId}/reverse`, { reason });
 
 // --- inventory movements (§11) -----------------------------------------------
 
@@ -849,6 +872,7 @@ export interface SupplierRow {
   address: string | null;
   notes: string | null;
   isActive: boolean;
+  paymentTermsDays?: number | null;
   _count: { purchaseOrders: number };
 }
 
@@ -860,6 +884,7 @@ export interface PurchaseOrderLineRow {
   receivedQuantity: string;
   unitCost: string;
   lineTotal: string;
+  billedQuantity?: string;
   product: ProductRow;
 }
 
@@ -883,6 +908,7 @@ export interface PurchaseOrderRow {
   branch: BranchSummary | null;
   createdBy: { id: string; fullName: string } | null;
   approvedBy: { id: string; fullName: string } | null;
+  requisition?: { id: string; reference: string } | null;
   lines: PurchaseOrderLineRow[];
   receipts: {
     id: string;
@@ -927,6 +953,64 @@ export const approvePurchaseOrder = (id: string) =>
   postJson<PurchaseOrderRow>(`/procurement/orders/${id}/approve`, {});
 export const rejectPurchaseOrder = (id: string, reason: string) =>
   postJson<PurchaseOrderRow>(`/procurement/orders/${id}/reject`, { reason });
+export const cancelPurchaseOrder = (id: string, reason: string) =>
+  postJson<PurchaseOrderRow>(`/procurement/orders/${id}/cancel`, { reason });
+
+export interface PurchaseRequisitionRow {
+  id: string;
+  reference: string;
+  status: string;
+  neededBy: string | null;
+  justification: string;
+  createdAt: string;
+  submittedAt: string | null;
+  approvedAt: string | null;
+  rejectedReason: string | null;
+  branchId: string | null;
+  warehouseId: string | null;
+  requestedById: string;
+  branch: BranchSummary | null;
+  warehouse: WarehouseRow | null;
+  requestedBy: { id: string; fullName: string };
+  approvedBy: { id: string; fullName: string } | null;
+  lines: {
+    id: string;
+    productId: string;
+    quantity: string;
+    estimatedUnitCost: string | null;
+    notes: string | null;
+    product: ProductRow;
+  }[];
+  purchaseOrders: { id: string; reference: string; status: string }[];
+}
+
+export const getRequisitions = (page = 1, status = '', mine = false) =>
+  getJson<Paginated<PurchaseRequisitionRow>>(
+    `/procurement/requisitions?page=${page}&pageSize=25${status ? `&status=${status}` : ''}${mine ? '&mine=true' : ''}`,
+  );
+export const createRequisition = (input: {
+  branchId?: string;
+  warehouseId?: string;
+  neededBy?: string;
+  justification: string;
+  lines: { productId: string; quantity: number; estimatedUnitCost?: number; notes?: string }[];
+}) => postJson<PurchaseRequisitionRow>('/procurement/requisitions', input);
+export const requisitionAction = (
+  id: string,
+  action: 'submit' | 'approve' | 'cancel',
+) => postJson<PurchaseRequisitionRow>(`/procurement/requisitions/${id}/${action}`, {});
+export const rejectRequisition = (id: string, reason: string) =>
+  postJson<PurchaseRequisitionRow>(`/procurement/requisitions/${id}/reject`, { reason });
+export const convertRequisition = (
+  id: string,
+  input: {
+    supplierId: string;
+    warehouseId?: string;
+    taxRate?: number;
+    expectedAt?: string;
+    lines: { requisitionLineId: string; unitCost: number; quantity?: number }[];
+  },
+) => postJson<PurchaseOrderRow>(`/procurement/requisitions/${id}/convert`, input);
 export const receivePurchaseOrder = (
   id: string,
   input: {
@@ -1433,12 +1517,22 @@ export interface ExpenseRow {
   incurredOn: string;
   description: string;
   reference: string | null;
+  status: string;
+  payee: string | null;
+  receiptUrl: string | null;
+  rejectedReason: string | null;
+  paidAt: string | null;
   asset: { id: string; code: string; name: string } | null;
   project: { id: string; reference: string; name: string } | null;
+  branch: BranchSummary | null;
   recordedBy: { id: string; fullName: string };
+  approvedBy: { id: string; fullName: string } | null;
+  paidFrom: { id: string; code: string; name: string } | null;
 }
-export const getExpenses = (page = 1) =>
-  getJson<Paginated<ExpenseRow>>(`/expenses?page=${page}&pageSize=25`);
+export const getExpenses = (page = 1, filters: { status?: string; mine?: boolean } = {}) =>
+  getJson<Paginated<ExpenseRow>>(
+    `/expenses?page=${page}&pageSize=25${filters.status ? `&status=${filters.status}` : ''}${filters.mine ? '&mine=true' : ''}`,
+  );
 
 export const createExpense = (input: {
   category: string;
@@ -1447,8 +1541,18 @@ export const createExpense = (input: {
   description: string;
   assetId?: string;
   projectId?: string;
+  branchId?: string;
   reference?: string;
+  payee?: string;
+  receiptKey?: string;
+  paidFromId?: string;
 }) => postJson<ExpenseRow>('/expenses', input);
+export const approveExpense = (id: string) =>
+  postJson<ExpenseRow>(`/expenses/${id}/approve`, {});
+export const rejectExpense = (id: string, reason: string) =>
+  postJson<ExpenseRow>(`/expenses/${id}/reject`, { reason });
+export const payExpense = (id: string, input: { treasuryAccountId: string; paidAt?: string }) =>
+  postJson<ExpenseRow>(`/expenses/${id}/pay`, input);
 
 export interface RevenueAndExpenses {
   from: string;
@@ -1864,3 +1968,450 @@ export async function postInspectionRequestEcho(
   if (!res.ok) throw new ApiError(await parseError(res), res.status);
   return res.json();
 }
+
+// --- finance (§16, §17) ------------------------------------------------------
+// Money is a string throughout, exactly as the ledger returns it.
+
+export interface LedgerAccountRow {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  type: 'ASSET' | 'LIABILITY' | 'EQUITY' | 'INCOME' | 'EXPENSE';
+  parentId: string | null;
+  isPostable: boolean;
+  systemKey: string | null;
+  isActive: boolean;
+  depth: number;
+  balance: string;
+  treasury: { id: string; code: string } | null;
+  _count: { lines: number };
+}
+export const getLedgerAccounts = (asOf?: string) =>
+  getJson<LedgerAccountRow[]>(`/finance/accounts${asOf ? `?asOf=${asOf}` : ''}`);
+export const createLedgerAccount = (input: {
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  type: string;
+  parentId?: string;
+  isPostable?: boolean;
+}) => postJson<LedgerAccountRow>('/finance/accounts', input);
+export const updateLedgerAccount = (
+  id: string,
+  input: Partial<{
+    code: string;
+    nameAr: string;
+    nameEn: string;
+    type: string;
+    parentId: string;
+    isPostable: boolean;
+    isActive: boolean;
+  }>,
+) => patchJson<LedgerAccountRow>(`/finance/accounts/${id}`, input);
+
+export interface LedgerLine {
+  id: string;
+  debit: string;
+  credit: string;
+  description: string | null;
+  balance: string;
+  entry: { id: string; reference: string; date: string; memo: string; sourceType: string };
+  customer: { id: string; name: string } | null;
+  supplier: { id: string; name: string } | null;
+}
+export interface AccountLedger {
+  account: LedgerAccountRow;
+  from: string;
+  to: string;
+  opening: string;
+  closing: string;
+  lines: LedgerLine[];
+}
+export const getAccountLedger = (id: string, from: string, to: string) =>
+  getJson<AccountLedger>(`/finance/accounts/${id}/ledger?from=${from}&to=${to}`);
+
+export interface TreasuryAccountRow {
+  id: string;
+  code: string;
+  name: string;
+  kind: 'CASH' | 'BANK';
+  bankName: string | null;
+  accountNumber: string | null;
+  iban: string | null;
+  currency: string;
+  isActive: boolean;
+  branchId: string | null;
+  branch: BranchSummary | null;
+  ledgerAccount: { id: string; code: string };
+  balance: string;
+}
+export interface TreasuryOption {
+  id: string;
+  code: string;
+  name: string;
+  kind: 'CASH' | 'BANK';
+}
+export const getTreasuryAccounts = () => getJson<TreasuryAccountRow[]>('/finance/treasury');
+export const getTreasuryOptions = () => getJson<TreasuryOption[]>('/finance/treasury/options');
+export const createTreasuryAccount = (input: {
+  code: string;
+  name: string;
+  kind: string;
+  bankName?: string;
+  accountNumber?: string;
+  iban?: string;
+  branchId?: string;
+  openingBalance?: number;
+  openingDate?: string;
+}) => postJson<TreasuryAccountRow>('/finance/treasury', input);
+export const updateTreasuryAccount = (
+  id: string,
+  input: Partial<{
+    name: string;
+    bankName: string;
+    accountNumber: string;
+    iban: string;
+    branchId: string;
+    isActive: boolean;
+  }>,
+) => patchJson<TreasuryAccountRow>(`/finance/treasury/${id}`, input);
+export const transferBetweenTreasury = (input: {
+  fromId: string;
+  toId: string;
+  amount: number;
+  date: string;
+  memo?: string;
+}) => postJson<JournalEntryRow>('/finance/treasury/transfers', input);
+
+export interface TreasuryStatement {
+  account: TreasuryAccountRow;
+  from: string;
+  to: string;
+  opening: string;
+  inflow: string;
+  outflow: string;
+  closing: string;
+  lines: {
+    id: string;
+    date: string;
+    reference: string;
+    memo: string;
+    sourceType: string;
+    debit: string;
+    credit: string;
+    balance: string;
+  }[];
+}
+export const getTreasuryStatement = (id: string, from: string, to: string) =>
+  getJson<TreasuryStatement>(`/finance/treasury/${id}/statement?from=${from}&to=${to}`);
+
+export interface JournalEntryRow {
+  id: string;
+  reference: string;
+  date: string;
+  memo: string;
+  sourceType: string;
+  sourceId: string | null;
+  status: 'POSTED' | 'REVERSED';
+  total: string;
+  postedBy: { id: string; fullName: string } | null;
+}
+export interface JournalEntryDetail extends Omit<JournalEntryRow, 'total'> {
+  reversalOf: { id: string; reference: string } | null;
+  reversedBy: { id: string; reference: string } | null;
+  lines: {
+    id: string;
+    debit: string;
+    credit: string;
+    description: string | null;
+    account: { id: string; code: string; nameAr: string; nameEn: string };
+    customer: { id: string; name: string } | null;
+    supplier: { id: string; name: string } | null;
+    branch: { id: string; code: string } | null;
+    project: { id: string; reference: string } | null;
+  }[];
+}
+export const getJournals = (
+  page = 1,
+  filters: { sourceType?: string; q?: string; from?: string; to?: string } = {},
+) =>
+  getJson<Paginated<JournalEntryRow>>(
+    `/finance/journals?page=${page}&pageSize=25${filters.sourceType ? `&sourceType=${filters.sourceType}` : ''}${filters.q ? `&q=${encodeURIComponent(filters.q)}` : ''}${filters.from ? `&from=${filters.from}` : ''}${filters.to ? `&to=${filters.to}` : ''}`,
+  );
+export const getJournal = (id: string) => getJson<JournalEntryDetail>(`/finance/journals/${id}`);
+export const createManualJournal = (input: {
+  date: string;
+  memo: string;
+  lines: { accountId: string; debit?: number; credit?: number; description?: string }[];
+}) => postJson<JournalEntryRow>('/finance/journals', input);
+export const reverseJournal = (id: string, input: { reason: string; date?: string }) =>
+  postJson<JournalEntryRow>(`/finance/journals/${id}/reverse`, input);
+
+export interface FinanceSettings {
+  currency: string;
+  booksClosedThrough: string | null;
+  expenseApprovalLimit: string | null;
+}
+export const getFinanceSettings = () => getJson<FinanceSettings>('/finance/settings');
+export const updateFinanceSettings = (input: {
+  booksClosedThrough?: string | null;
+  expenseApprovalLimit?: number | null;
+}) => patchJson<FinanceSettings>('/finance/settings', input);
+export const runFinanceBackfill = () =>
+  postJson<{ invoices: number; payments: number; expenses: number; skippedClosed: number }>(
+    '/finance/backfill',
+    {},
+  );
+
+export interface FinanceOverview {
+  cashPosition: string;
+  treasury: { id: string; code: string; name: string; opening: string; closing: string }[];
+  receivables: string;
+  receivablesOverdue: string;
+  payables: string;
+  payablesDueIn7Days: string;
+  expensesAwaitingApproval: { count: number; amount: string };
+  netProfitMonthToDate: string;
+}
+export const getFinanceOverview = () => getJson<FinanceOverview>('/finance/overview');
+
+export interface AgingRow {
+  id: string;
+  name: string;
+  notDue: string;
+  d1_30: string;
+  d31_60: string;
+  d61_90: string;
+  d90plus: string;
+  total: string;
+}
+export interface AgingReport {
+  asOf: string;
+  rows: AgingRow[];
+  totals: Omit<AgingRow, 'id' | 'name'>;
+}
+export const getReceivablesAging = (asOf: string) =>
+  getJson<AgingReport>(`/finance/receivables/aging?asOf=${asOf}`);
+export const getPayablesAging = (asOf: string) =>
+  getJson<AgingReport>(`/finance/payables/aging?asOf=${asOf}`);
+
+export interface CustomerStatement {
+  customer: { id: string; code: string; name: string; taxNumber: string | null };
+  from: string;
+  to: string;
+  opening: string;
+  debits: string;
+  credits: string;
+  closing: string;
+  lines: {
+    id: string;
+    date: string;
+    kind: 'INVOICE' | 'PAYMENT';
+    reference: string;
+    description: string;
+    debit: string;
+    credit: string;
+    balance: string;
+  }[];
+}
+export const getCustomerStatement = (customerId: string, from: string, to: string) =>
+  getJson<CustomerStatement>(
+    `/finance/receivables/customers/${customerId}/statement?from=${from}&to=${to}`,
+  );
+
+export interface SupplierBillRow {
+  id: string;
+  reference: string;
+  supplierId: string;
+  supplierInvoiceNo: string;
+  status: string;
+  billDate: string;
+  dueDate: string;
+  subtotal: string;
+  taxRate: string;
+  taxTotal: string;
+  total: string;
+  amountPaid: string;
+  voidReason: string | null;
+  supplier: { id: string; code: string; name: string };
+  purchaseOrder: { id: string; reference: string } | null;
+}
+export interface SupplierBillDetail extends SupplierBillRow {
+  notes: string | null;
+  attachmentUrl: string | null;
+  lines: {
+    id: string;
+    description: string;
+    quantity: string;
+    unitCost: string;
+    lineTotal: string;
+    ledgerAccount: { id: string; code: string; nameAr: string; nameEn: string };
+    purchaseOrderLine: { id: string; unitCost: string; product: ProductRow } | null;
+  }[];
+  allocations: {
+    id: string;
+    amount: string;
+    payment: { id: string; reference: string; paidAt: string; method: string; voidedAt: string | null };
+  }[];
+}
+export interface BillableOrder {
+  id: string;
+  reference: string;
+  supplier: { id: string; name: string; paymentTermsDays: number | null };
+  branchId: string | null;
+  taxRate: string;
+  lines: {
+    id: string;
+    product: ProductRow;
+    description: string | null;
+    quantity: string;
+    receivedQuantity: string;
+    billedQuantity: string;
+    unitCost: string;
+    billable: string;
+  }[];
+}
+export const getSupplierBills = (page = 1, filters: { status?: string; q?: string } = {}) =>
+  getJson<Paginated<SupplierBillRow>>(
+    `/finance/payables/bills?page=${page}&pageSize=25${filters.status ? `&status=${filters.status}` : ''}${filters.q ? `&q=${encodeURIComponent(filters.q)}` : ''}`,
+  );
+export const getSupplierBill = (id: string) =>
+  getJson<SupplierBillDetail>(`/finance/payables/bills/${id}`);
+export const getBillableOrder = (purchaseOrderId: string) =>
+  getJson<BillableOrder>(`/finance/payables/billable?purchaseOrderId=${purchaseOrderId}`);
+export const createSupplierBill = (input: {
+  supplierId: string;
+  supplierInvoiceNo: string;
+  billDate: string;
+  dueDate?: string;
+  purchaseOrderId?: string;
+  taxRate?: number;
+  notes?: string;
+  attachmentKey?: string;
+  lines: {
+    description: string;
+    purchaseOrderLineId?: string;
+    ledgerAccountId?: string;
+    quantity: number;
+    unitCost: number;
+  }[];
+}) => postJson<SupplierBillRow>('/finance/payables/bills', input);
+export const postSupplierBill = (id: string) =>
+  postJson<{ bill: SupplierBillRow; warnings: string[] }>(`/finance/payables/bills/${id}/post`, {});
+export const voidSupplierBill = (id: string, reason: string) =>
+  postJson<SupplierBillRow>(`/finance/payables/bills/${id}/void`, { reason });
+
+export interface OpenBill {
+  id: string;
+  reference: string;
+  supplierInvoiceNo: string;
+  billDate: string;
+  dueDate: string;
+  total: string;
+  amountPaid: string;
+  outstanding: string;
+}
+export const getOpenBills = (supplierId: string) =>
+  getJson<OpenBill[]>(`/finance/payables/open-bills?supplierId=${supplierId}`);
+
+export interface SupplierPaymentRow {
+  id: string;
+  reference: string;
+  amount: string;
+  method: string;
+  paidAt: string;
+  externalReference: string | null;
+  voidedAt: string | null;
+  supplier: { id: string; code: string; name: string };
+  treasuryAccount: { id: string; code: string; name: string };
+  allocations: {
+    id: string;
+    amount: string;
+    bill: { id: string; reference: string; supplierInvoiceNo: string };
+  }[];
+}
+export const getSupplierPayments = (page = 1, q = '') =>
+  getJson<Paginated<SupplierPaymentRow>>(
+    `/finance/payables/payments?page=${page}&pageSize=25${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+  );
+export const createSupplierPayment = (input: {
+  supplierId: string;
+  treasuryAccountId: string;
+  amount: number;
+  method: string;
+  paidAt: string;
+  externalReference?: string;
+  allocations: { billId: string; amount: number }[];
+}) => postJson<SupplierPaymentRow>('/finance/payables/payments', input);
+export const voidSupplierPayment = (id: string, reason: string) =>
+  postJson<SupplierPaymentRow>(`/finance/payables/payments/${id}/void`, { reason });
+
+export interface StatementRow {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  depth: number;
+  isPostable: boolean;
+  amount: string;
+}
+export interface StatementSection {
+  rows: StatementRow[];
+  total: string;
+}
+export interface ProfitAndLoss {
+  from: string;
+  to: string;
+  income: StatementSection;
+  expenses: StatementSection;
+  netProfit: string;
+}
+export interface BalanceSheet {
+  asOf: string;
+  assets: StatementSection;
+  liabilities: StatementSection;
+  equity: StatementSection;
+  currentEarnings: string;
+  liabilitiesAndEquity: string;
+  balanced: boolean;
+}
+export interface TrialBalance {
+  from: string;
+  to: string;
+  rows: {
+    id: string;
+    code: string;
+    nameAr: string;
+    nameEn: string;
+    type: string;
+    debit: string;
+    credit: string;
+    closingDebit: string;
+    closingCredit: string;
+  }[];
+  totals: { debit: string; credit: string; closingDebit: string; closingCredit: string };
+  balanced: boolean;
+}
+export interface CashFlowSummary {
+  from: string;
+  to: string;
+  collections: string;
+  supplierPayments: string;
+  expensePayments: string;
+  operating: string;
+  other: string;
+  transfers: string;
+  netChange: string;
+  opening: string;
+  closing: string;
+  accounts: { id: string; code: string; name: string; opening: string; closing: string }[];
+}
+export const getProfitAndLoss = (from: string, to: string) =>
+  getJson<ProfitAndLoss>(`/finance/statements/profit-and-loss?from=${from}&to=${to}`);
+export const getBalanceSheet = (asOf: string) =>
+  getJson<BalanceSheet>(`/finance/statements/balance-sheet?asOf=${asOf}`);
+export const getTrialBalance = (from: string, to: string) =>
+  getJson<TrialBalance>(`/finance/statements/trial-balance?from=${from}&to=${to}`);
+export const getCashFlow = (from: string, to: string) =>
+  getJson<CashFlowSummary>(`/finance/statements/cash-flow?from=${from}&to=${to}`);

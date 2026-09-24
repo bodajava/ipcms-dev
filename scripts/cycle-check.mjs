@@ -202,6 +202,14 @@ async function main() {
     method: 'BANK_TRANSFER',
   });
   if (paid.status !== 'PAID') throw new Error(`invoice is ${paid.status}, not PAID`);
+  // Issuing and collecting must both reach the general ledger.
+  for (const sourceType of ['INVOICE', 'CUSTOMER_PAYMENT']) {
+    const journals = await call('GET', `/finance/journals?sourceType=${sourceType}&pageSize=100`);
+    const memo = sourceType === 'INVOICE' ? `Invoice ${invoice.reference}` : `Payment on ${invoice.reference}`;
+    if (!journals.items.some((j) => j.memo === memo)) {
+      throw new Error(`no ${sourceType} journal entry for ${invoice.reference}`);
+    }
+  }
   step(16, 'invoice issued and collected', `${invoice.reference} · ${invoice.total}`);
 
   // 17 the next visit is already on the calendar

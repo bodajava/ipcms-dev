@@ -24,7 +24,8 @@ import { Badge } from "@/components/ui/badge";
 import { OfficialPdfButton } from "@/components/reports/official-pdf-button";
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Money, Panel } from "@/components/reports/panel";
+import { Link } from "@/i18n/navigation";
 import {
   Table,
   TableBody,
@@ -38,6 +39,8 @@ const WINDOWS = [7, 30, 90] as const;
 
 export default function ReportsPage() {
   const t = useTranslations("reports");
+  const tFinance = useTranslations("finance.statements");
+  const { user } = useAuth();
   const [days, setDays] = useState<number>(30);
 
   return (
@@ -56,6 +59,13 @@ export default function ReportsPage() {
         ))}
       </div>
 
+      {can(user, "finance.statements") ? (
+        <div className="flex justify-end">
+          <Button asChild size="sm" variant="outline">
+            <Link href="/finance/statements">{tFinance("fullStatements")}</Link>
+          </Button>
+        </div>
+      ) : null}
       <ActivityReport days={days} />
       <RevenueAndExpensesReport days={days} />
       <RevenueReport days={days} />
@@ -73,57 +83,6 @@ export default function ReportsPage() {
   );
 }
 
-function Money({ value }: { value: string }) {
-  const locale = useLocale();
-  return (
-    <span className="tabular-nums">
-      {new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Number(value))}
-    </span>
-  );
-}
-
-function Panel({
-  title,
-  isLoading,
-  error,
-  isEmpty,
-  emptyLabel,
-  action,
-  children,
-}: {
-  title: string;
-  isLoading: boolean;
-  error: unknown;
-  isEmpty?: boolean;
-  emptyLabel?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  const t = useTranslations("reports");
-  const forbidden = (error as { status?: number } | null)?.status === 403;
-
-  return (
-    <Card>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-        <CardTitle className="text-base">{title}</CardTitle>
-        {action}
-      </CardHeader>
-      <CardContent className="overflow-x-auto">
-        {isLoading ? (
-          <div className="h-24 animate-pulse rounded bg-muted" />
-        ) : forbidden ? (
-          <p className="py-6 text-sm text-muted-foreground">{t("forbidden")}</p>
-        ) : error ? (
-          <p className="py-6 text-sm text-destructive">{t("error")}</p>
-        ) : isEmpty ? (
-          <p className="py-6 text-sm text-muted-foreground">{emptyLabel ?? t("empty")}</p>
-        ) : (
-          children
-        )}
-      </CardContent>
-    </Card>
-  );
-}
 
 function RevenueReport({ days }: { days: number }) {
   const t = useTranslations("reports.revenue");

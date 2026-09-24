@@ -76,9 +76,7 @@ export class SitesService {
   async findAll(dto: PaginationDto, customerId?: string) {
     const where = {
       ...(customerId ? { customerId } : {}),
-      ...(dto.q
-        ? { name: { contains: dto.q, mode: 'insensitive' as const } }
-        : {}),
+      ...(dto.q ? { name: { contains: dto.q } } : {}),
     };
     const [items, total] = await Promise.all([
       this.prisma.site.findMany({

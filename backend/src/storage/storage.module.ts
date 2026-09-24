@@ -81,6 +81,57 @@ export class UploadsController {
   ) {
     return this.storage.save(file, 'inspections');
   }
+
+  // A photo of the till receipt behind an expense claim. Anyone who can
+  // submit a claim can attach one.
+  @RequirePermission('expenses.submit')
+  @Post('expense-receipt')
+  @ApiOperation({ summary: 'Upload an expense receipt photo' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES } }),
+  )
+  async uploadExpenseReceipt(
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [new MaxFileSizeValidator({ maxSize: MAX_UPLOAD_BYTES })],
+      }),
+    )
+    file: Express.Multer.File,
+  ) {
+    return this.storage.save(file, 'expenses');
+  }
+
+  // A scan or photo of a supplier's paper invoice.
+  @RequirePermission('finance.manageBills')
+  @Post('supplier-bill')
+  @ApiOperation({ summary: 'Upload a photo of a supplier bill' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES } }),
+  )
+  async uploadSupplierBill(
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [new MaxFileSizeValidator({ maxSize: MAX_UPLOAD_BYTES })],
+      }),
+    )
+    file: Express.Multer.File,
+  ) {
+    return this.storage.save(file, 'bills');
+  }
 }
 
 @Global()

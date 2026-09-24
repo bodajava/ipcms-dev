@@ -164,9 +164,9 @@ export class InventoryService {
     const where = dto.q
       ? {
           OR: [
-            { nameEn: { contains: dto.q, mode: 'insensitive' as const } },
+            { nameEn: { contains: dto.q } },
             { nameAr: { contains: dto.q } },
-            { code: { contains: dto.q, mode: 'insensitive' as const } },
+            { code: { contains: dto.q } },
           ],
         }
       : {};

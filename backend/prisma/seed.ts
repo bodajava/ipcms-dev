@@ -2,6 +2,7 @@ import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient, RoleName } from '../generated/prisma/client';
+import { ensureChartOfAccounts } from '../src/finance/chart-of-accounts';
 
 // Dev-only seed: the 9 roles (the manual's 8 plus marketing), plus one
 // account per role so every permission path can be exercised. Not for production —
@@ -65,6 +66,10 @@ async function main() {
       },
     });
   }
+
+  // The default chart of accounts and main cash box, so invoices and
+  // payments can post from the first request.
+  await ensureChartOfAccounts(prisma);
 
   console.log(`Seeded ${roleSeeds.length} roles and users. Dev password for all: "${SEED_PASSWORD}"`);
 }

@@ -79,9 +79,7 @@ export class ProjectsService {
   async findAll(dto: PaginationDto, status?: ProjectStatus) {
     const where = {
       ...(status ? { status } : {}),
-      ...(dto.q
-        ? { name: { contains: dto.q, mode: 'insensitive' as const } }
-        : {}),
+      ...(dto.q ? { name: { contains: dto.q } } : {}),
     };
 
     const [items, total] = await Promise.all([

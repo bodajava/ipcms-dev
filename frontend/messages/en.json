@@ -27,7 +27,8 @@
     "expenses": "Expenses",
     "branches": "Branches",
     "purchases": "Purchasing",
-    "permissions": "Roles & permissions"
+    "permissions": "Roles & permissions",
+    "finance": "Finance"
   },
   "theme": {
     "light": "Light",
@@ -245,7 +246,12 @@
     "UNDER_MAINTENANCE": "Under maintenance",
     "RETIRED": "Retired",
     "INACTIVE": "Inactive",
-    "UNDER_INVESTIGATION": "Under investigation"
+    "UNDER_INVESTIGATION": "Under investigation",
+    "POSTED": "Posted",
+    "VOID": "Void",
+    "REVERSED": "Reversed",
+    "PENDING_APPROVAL": "Pending approval",
+    "ORDERED": "Ordered"
   },
   "severity": {
     "LOW": "Low",
@@ -977,7 +983,9 @@
       "fields": {
         "amount": "Amount",
         "method": "Method",
-        "reference": "Reference"
+        "reference": "Reference",
+        "treasury": "Received into",
+        "paidAt": "Received on"
       },
       "placeholders": {
         "reference": "Transfer or cheque number"
@@ -985,6 +993,24 @@
       "validation": {
         "amount": "Enter an amount above zero.",
         "tooMuch": "That is more than the {outstanding} outstanding."
+      }
+    },
+    "allStatuses": "All statuses",
+    "statuses": {
+      "DRAFT": "Draft",
+      "ISSUED": "Issued",
+      "PARTIALLY_PAID": "Partially paid",
+      "PAID": "Paid",
+      "OVERDUE": "Overdue",
+      "CANCELLED": "Cancelled"
+    },
+    "cancelAction": "Cancel",
+    "cancel": {
+      "title": "Cancel {reference}",
+      "description": "Only an invoice with nothing paid against it can be cancelled. Its journal entry is reversed.",
+      "reason": "Reason",
+      "validation": {
+        "reason": "Say why, in a few words."
       }
     }
   },
@@ -1713,11 +1739,14 @@
       "APPROVED": "Approved",
       "REJECTED": "Rejected",
       "PARTIALLY_RECEIVED": "Partially received",
-      "RECEIVED": "Received"
+      "RECEIVED": "Received",
+      "CANCELLED": "Cancelled"
     },
     "actions": {
       "submit": "Submit",
-      "approve": "Approve"
+      "approve": "Approve",
+      "cancel": "Cancel",
+      "bill": "Bill"
     },
     "suppliers": {
       "trigger": "Suppliers",
@@ -1802,6 +1831,88 @@
       "expiryDate": "Expiry date",
       "notes": "Receipt notes",
       "confirm": "Post receipt"
+    },
+    "requisitionsLink": "Requisitions",
+    "cancel": {
+      "title": "Cancel {reference}",
+      "description": "An order nothing was received against can be cancelled.",
+      "reason": "Reason",
+      "validation": {
+        "reason": "Say why, in a few words."
+      }
+    },
+    "requisitionStatuses": {
+      "DRAFT": "Draft",
+      "PENDING_APPROVAL": "Pending approval",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "ORDERED": "Ordered",
+      "CANCELLED": "Cancelled"
+    },
+    "requisitions": {
+      "title": "Purchase requisitions",
+      "subtitle": "Internal requests to buy, approved before they become purchase orders.",
+      "backToOrders": "Purchase orders",
+      "mine": "Only mine",
+      "allStatuses": "All statuses",
+      "columns": {
+        "reference": "Request",
+        "requestedBy": "Requested by",
+        "neededBy": "Needed by",
+        "items": "Items",
+        "status": "Status",
+        "action": "Action"
+      },
+      "items": "{count, plural, one {# item} other {# items}}",
+      "orderedAs": "Ordered as {reference}",
+      "actions": {
+        "submit": "Submit",
+        "approve": "Approve",
+        "reject": "Reject",
+        "cancel": "Cancel",
+        "convert": "Create order"
+      },
+      "form": {
+        "trigger": "New requisition",
+        "title": "New purchase requisition",
+        "description": "Say what is needed and why. A manager approves it before purchasing orders it.",
+        "warehouse": "Deliver to",
+        "warehouseNone": "Decide later",
+        "neededBy": "Needed by",
+        "justification": "Why it is needed",
+        "justificationHint": "Glue traps will run out before next month's hotel visits",
+        "lines": "Items",
+        "product": "Product",
+        "quantity": "Quantity",
+        "estimatedCost": "Estimated unit cost",
+        "addLine": "Add item",
+        "removeLine": "Remove item {number}",
+        "validation": {
+          "justification": "Say why this is needed.",
+          "lines": "Every item needs a product and a quantity above zero."
+        }
+      },
+      "reject": {
+        "title": "Reject {reference}",
+        "reason": "Reason",
+        "validation": {
+          "reason": "Say why, in a few words."
+        }
+      },
+      "convert": {
+        "title": "Order {reference}",
+        "description": "Creates a draft purchase order with these lines. It then goes through the usual order approval.",
+        "supplier": "Supplier",
+        "warehouse": "Receiving warehouse",
+        "taxRate": "Tax rate (%)",
+        "requested": "Requested",
+        "quantity": "Order quantity",
+        "unitCost": "Unit cost",
+        "validation": {
+          "supplier": "Choose the supplier and warehouse.",
+          "lines": "Every line needs a quantity within what was requested and a unit cost."
+        }
+      }
     }
   },
   "expenseCategory": {
@@ -1825,7 +1936,9 @@
       "description": "Description",
       "against": "Against",
       "recordedBy": "Recorded by",
-      "amount": "Amount (EGP)"
+      "amount": "Amount (EGP)",
+      "status": "Status",
+      "action": "Action"
     },
     "form": {
       "trigger": "Record expense",
@@ -1851,6 +1964,49 @@
       "validation": {
         "amount": "Enter an amount above zero.",
         "description": "Say what the expense was for."
+      },
+      "payee": "Paid to",
+      "payeeHint": "The petrol station, the garage…",
+      "receipt": "Receipt photo",
+      "receiptUploading": "Uploading…",
+      "receiptAttached": "Receipt attached",
+      "receiptError": "The photo could not be uploaded.",
+      "paidFrom": "Already paid from",
+      "paidFromNone": "Not paid yet — send for approval",
+      "branch": "Branch",
+      "branchNone": "No branch",
+      "materialsNote": "Materials are bought on a supplier bill, not claimed here."
+    },
+    "statuses": {
+      "PENDING_APPROVAL": "Pending approval",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "PAID": "Paid"
+    },
+    "allStatuses": "All statuses",
+    "mine": "Only my claims",
+    "receipt": "Receipt",
+    "rejectedBecause": "Rejected: {reason}",
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "pay": "Pay"
+    },
+    "reject": {
+      "title": "Reject this claim",
+      "description": "{description} — the person who submitted it can correct it and resubmit.",
+      "reason": "Reason",
+      "validation": {
+        "reason": "Say why, in a few words."
+      }
+    },
+    "pay": {
+      "title": "Pay this claim",
+      "description": "{description} · {amount}",
+      "treasury": "Paid from",
+      "paidAt": "Paid on",
+      "validation": {
+        "treasury": "Choose the cash box or bank account."
       }
     }
   },
@@ -1907,7 +2063,8 @@
       "users": "User accounts",
       "permissions": "Permissions",
       "reports": "Reports",
-      "search": "Search"
+      "search": "Search",
+      "finance": "Finance & accounts"
     },
     "actions": {
       "dashboard": {
@@ -1982,7 +2139,9 @@
       "procurement": {
         "read": "View",
         "write": "Suppliers & purchase orders",
-        "approve": "Approve purchase orders"
+        "approve": "Approve purchase orders",
+        "request": "Raise purchase requisitions",
+        "approveRequisition": "Approve requisitions"
       },
       "complaints": {
         "read": "View",
@@ -1999,11 +2158,14 @@
       "invoices": {
         "read": "View",
         "write": "Create & issue",
-        "recordPayment": "Record payments"
+        "recordPayment": "Record payments",
+        "cancel": "Cancel invoices & reverse payments"
       },
       "expenses": {
-        "read": "View",
-        "create": "Record expenses"
+        "read": "See everyone's claims",
+        "submit": "Submit expense claims",
+        "approve": "Approve claims",
+        "pay": "Pay out claims"
       },
       "staff": {
         "read": "View",
@@ -2034,6 +2196,17 @@
       },
       "search": {
         "use": "Use global search"
+      },
+      "finance": {
+        "view": "View the books & treasury",
+        "manageLedger": "Chart of accounts & manual journals",
+        "manageTreasury": "Cash & bank accounts, transfers",
+        "receivables": "Receivables aging & statements",
+        "payables": "View supplier bills & payments",
+        "manageBills": "Enter & post supplier bills",
+        "paySuppliers": "Pay suppliers",
+        "statements": "Financial statements",
+        "closeBooks": "Close periods & finance settings"
       }
     },
     "overrides": {
@@ -2059,6 +2232,395 @@
       "saved": "Exceptions saved.",
       "error": "Could not save. Check that end dates are in the future.",
       "locked": "Senior management holds every permission; exceptions do not apply."
+    }
+  },
+  "finance": {
+    "title": "Finance",
+    "subtitle": "Treasury, receivables, payables and the general ledger.",
+    "tabs": {
+      "overview": "Overview",
+      "treasury": "Cash & banks",
+      "receivables": "Receivables",
+      "payables": "Payables",
+      "journals": "Journals",
+      "accounts": "Chart of accounts",
+      "statements": "Statements"
+    },
+    "common": {
+      "asOf": "As of",
+      "from": "From",
+      "to": "To",
+      "amount": "Amount",
+      "date": "Date",
+      "memo": "Memo",
+      "reference": "Reference",
+      "total": "Total",
+      "debit": "Debit",
+      "credit": "Credit",
+      "balance": "Balance",
+      "opening": "Opening balance",
+      "closing": "Closing balance",
+      "noAccess": "Your role does not open this part of finance.",
+      "empty": "Nothing in this period.",
+      "account": "Account",
+      "close": "Close"
+    },
+    "overview": {
+      "cashPosition": "Cash position",
+      "cashHint": "All cash boxes and bank accounts",
+      "receivables": "Receivables",
+      "receivablesOverdue": "{amount} overdue",
+      "payables": "Payables",
+      "payablesDue": "{amount} due within 7 days",
+      "claims": "Claims awaiting approval",
+      "claimsHint": "{count, plural, =0 {None waiting} one {# claim} other {# claims}}",
+      "netProfit": "Net profit",
+      "netProfitHint": "Month to date",
+      "treasuryTitle": "Cash & bank balances",
+      "periodicNote": "Goods receipts do not post to the ledger: purchases are recognised on the supplier bill, and the stock-position report is the valuation of stock.",
+      "settings": {
+        "title": "Period close & settings",
+        "booksClosedThrough": "Books closed through",
+        "booksOpen": "No period closed",
+        "approvalLimit": "Expense approval limit",
+        "noLimit": "No limit",
+        "save": "Save settings",
+        "saved": "Saved",
+        "backfill": "Post historical documents",
+        "backfillHint": "Journals invoices, payments and expenses recorded before the ledger existed. Safe to run again.",
+        "backfillDone": "Posted {invoices} invoices, {payments} payments and {expenses} expenses. Skipped {skipped} in closed periods."
+      }
+    },
+    "accountType": {
+      "ASSET": "Asset",
+      "LIABILITY": "Liability",
+      "EQUITY": "Equity",
+      "INCOME": "Income",
+      "EXPENSE": "Expense"
+    },
+    "accounts": {
+      "columns": {
+        "code": "Code",
+        "name": "Account",
+        "type": "Type",
+        "balance": "Balance",
+        "action": "Action"
+      },
+      "system": "System",
+      "header": "Header",
+      "inactive": "Inactive",
+      "actions": {
+        "edit": "Edit",
+        "ledger": "Ledger"
+      },
+      "form": {
+        "trigger": "New account",
+        "title": "New ledger account",
+        "editTitle": "Edit {code}",
+        "code": "Code",
+        "nameAr": "Arabic name",
+        "nameEn": "English name",
+        "type": "Type",
+        "parent": "Parent (header)",
+        "parentNone": "Top level",
+        "isPostable": "Takes postings (not a header)",
+        "isActive": "Active",
+        "systemNote": "A system account is used by the posting rules: it can be renamed or renumbered, but not re-typed or deactivated.",
+        "validation": {
+          "code": "Enter a code of letters, digits, dots or dashes.",
+          "name": "Enter both names."
+        }
+      },
+      "ledger": {
+        "title": "Ledger · {code} {name}"
+      }
+    },
+    "treasury": {
+      "columns": {
+        "code": "Code",
+        "name": "Account",
+        "kind": "Kind",
+        "bank": "Bank",
+        "balance": "Balance",
+        "action": "Action"
+      },
+      "kind": {
+        "CASH": "Cash box",
+        "BANK": "Bank account"
+      },
+      "inactive": "Closed",
+      "actions": {
+        "statement": "Statement",
+        "edit": "Edit"
+      },
+      "form": {
+        "trigger": "New cash or bank account",
+        "title": "New cash or bank account",
+        "editTitle": "Edit {code}",
+        "code": "Code",
+        "name": "Name",
+        "kind": "Kind",
+        "bankName": "Bank",
+        "accountNumber": "Account number",
+        "iban": "IBAN",
+        "openingBalance": "Opening balance",
+        "openingDate": "Opening date",
+        "isActive": "Active",
+        "validation": {
+          "code": "Enter a short code, letters and digits.",
+          "name": "Enter a name."
+        },
+        "branch": "Branch"
+      },
+      "transfer": {
+        "trigger": "Transfer",
+        "title": "Transfer between accounts",
+        "from": "From",
+        "to": "To",
+        "amount": "Amount",
+        "date": "Date",
+        "memo": "Memo",
+        "validation": {
+          "accounts": "Choose two different accounts.",
+          "amount": "Enter an amount above zero."
+        }
+      },
+      "statement": {
+        "title": "Statement · {name}",
+        "inflow": "Money in",
+        "outflow": "Money out"
+      }
+    },
+    "journalSource": {
+      "MANUAL": "Manual",
+      "OPENING_BALANCE": "Opening balance",
+      "INVOICE": "Invoice",
+      "CUSTOMER_PAYMENT": "Customer payment",
+      "SUPPLIER_BILL": "Supplier bill",
+      "SUPPLIER_PAYMENT": "Supplier payment",
+      "EXPENSE": "Expense accrual",
+      "EXPENSE_PAYMENT": "Expense payment",
+      "TREASURY_TRANSFER": "Transfer",
+      "REVERSAL": "Reversal"
+    },
+    "journals": {
+      "searchPlaceholder": "Search by reference or memo…",
+      "allSources": "All sources",
+      "columns": {
+        "reference": "Entry",
+        "date": "Date",
+        "source": "Source",
+        "memo": "Memo",
+        "total": "Amount",
+        "status": "Status"
+      },
+      "detail": {
+        "title": "Journal entry {reference}",
+        "reversalOf": "Reverses {reference}",
+        "reversedBy": "Reversed by {reference}",
+        "postedBy": "Posted by {name}",
+        "reverse": "Reverse",
+        "party": "Party"
+      },
+      "manual": {
+        "trigger": "Manual entry",
+        "title": "Manual journal entry",
+        "description": "Receivable and payable control accounts move only through invoices and bills.",
+        "date": "Date",
+        "memo": "Memo",
+        "account": "Account",
+        "accountPlaceholder": "Choose an account",
+        "debit": "Debit",
+        "credit": "Credit",
+        "addLine": "Add line",
+        "removeLine": "Remove line {number}",
+        "difference": "Out of balance by {amount}",
+        "balanced": "Balanced",
+        "validation": {
+          "memo": "Describe the entry.",
+          "lines": "Every line needs an account and either a debit or a credit.",
+          "balance": "Debits and credits must be equal."
+        }
+      },
+      "reverse": {
+        "title": "Reverse {reference}",
+        "description": "Posts a mirror entry. Both stay on the books.",
+        "reason": "Reason",
+        "date": "Reversal date",
+        "validation": {
+          "reason": "Say why, in a few words."
+        }
+      }
+    },
+    "aging": {
+      "notDue": "Not due",
+      "d1_30": "1–30 days",
+      "d31_60": "31–60",
+      "d61_90": "61–90",
+      "d90plus": "Over 90",
+      "total": "Total",
+      "totals": "Total"
+    },
+    "receivables": {
+      "title": "Receivables aging",
+      "party": "Customer",
+      "statementAction": "Statement",
+      "invoicesLink": "Invoices"
+    },
+    "statement": {
+      "title": "Customer statement · {name}",
+      "invoice": "Invoice",
+      "payment": "Payment",
+      "description": "Details"
+    },
+    "billStatus": {
+      "DRAFT": "Draft",
+      "POSTED": "Posted",
+      "PARTIALLY_PAID": "Partially paid",
+      "PAID": "Paid",
+      "VOID": "Void"
+    },
+    "payables": {
+      "tabs": {
+        "bills": "Supplier bills",
+        "payments": "Payments",
+        "aging": "Aging"
+      },
+      "party": "Supplier",
+      "bills": {
+        "searchPlaceholder": "Search by bill, invoice number or supplier…",
+        "allStatuses": "All statuses",
+        "columns": {
+          "reference": "Bill",
+          "supplier": "Supplier",
+          "invoiceNo": "Supplier invoice",
+          "billDate": "Bill date",
+          "dueDate": "Due",
+          "total": "Total",
+          "outstanding": "Outstanding",
+          "status": "Status",
+          "action": "Action"
+        },
+        "actions": {
+          "post": "Post",
+          "void": "Void"
+        },
+        "warnings": "Posted. Check: {warnings}",
+        "form": {
+          "trigger": "New bill",
+          "title": "New supplier bill",
+          "description": "Saved as a draft. Posting checks it against what was ordered and received.",
+          "supplier": "Supplier",
+          "supplierPlaceholder": "Choose a supplier",
+          "invoiceNo": "Supplier invoice number",
+          "billDate": "Bill date",
+          "dueDate": "Due date",
+          "dueHint": "Leave empty for the supplier's payment terms",
+          "order": "Purchase order",
+          "orderNone": "No order (services, repairs…)",
+          "taxRate": "Tax rate (%)",
+          "notes": "Notes",
+          "lines": "Lines",
+          "account": "Charged to",
+          "accountPlaceholder": "Choose an account",
+          "quantity": "Qty",
+          "unitCost": "Unit cost",
+          "billable": "{quantity} received, not yet billed",
+          "addLine": "Add line",
+          "removeLine": "Remove line {number}",
+          "attachment": "Photo of the bill",
+          "total": "Bill total",
+          "validation": {
+            "supplier": "Choose the supplier and enter their invoice number.",
+            "lines": "Every line needs a description, a quantity, a unit cost and an account."
+          },
+          "lineDescription": "Description"
+        },
+        "void": {
+          "title": "Void {reference}",
+          "description": "An unpaid bill can be voided; its entry is reversed and the order quantities are freed.",
+          "reason": "Reason",
+          "validation": {
+            "reason": "Say why, in a few words."
+          }
+        }
+      },
+      "payments": {
+        "searchPlaceholder": "Search by payment, cheque number or supplier…",
+        "columns": {
+          "reference": "Payment",
+          "supplier": "Supplier",
+          "paidAt": "Paid on",
+          "method": "Method",
+          "account": "Paid from",
+          "amount": "Amount",
+          "bills": "Bills",
+          "status": "Status"
+        },
+        "voided": "Void",
+        "actions": {
+          "void": "Void"
+        },
+        "form": {
+          "trigger": "Pay supplier",
+          "title": "Pay a supplier",
+          "description": "Allocate the payment to open bills; the oldest due are filled first.",
+          "supplier": "Supplier",
+          "supplierPlaceholder": "Choose a supplier",
+          "treasury": "Paid from",
+          "treasuryPlaceholder": "Choose a cash box or bank",
+          "method": "Method",
+          "paidAt": "Paid on",
+          "externalReference": "Cheque or transfer number",
+          "amount": "Amount to pay",
+          "bills": "Allocation",
+          "outstanding": "{amount} outstanding",
+          "none": "This supplier has no open bills.",
+          "validation": {
+            "supplier": "Choose the supplier and the account paid from.",
+            "amount": "Allocate an amount above zero, within what each bill owes."
+          }
+        },
+        "void": {
+          "title": "Void {reference}",
+          "description": "For a cheque that bounced or a transfer sent in error. The bills it paid are reopened.",
+          "reason": "Reason",
+          "validation": {
+            "reason": "Say why, in a few words."
+          }
+        }
+      }
+    },
+    "statements": {
+      "pnl": "Profit and loss",
+      "balanceSheet": "Balance sheet",
+      "trialBalance": "Trial balance",
+      "cashFlow": "Cash-flow summary",
+      "income": "Income",
+      "expenses": "Expenses",
+      "netProfit": "Net profit",
+      "assets": "Assets",
+      "liabilities": "Liabilities",
+      "equity": "Equity",
+      "currentEarnings": "Profit to date (not yet closed)",
+      "liabilitiesAndEquity": "Liabilities and equity",
+      "balanced": "Balanced",
+      "unbalanced": "Does not balance — check the chart",
+      "account": "Account",
+      "debit": "Debit",
+      "credit": "Credit",
+      "closingDebit": "Closing debit",
+      "closingCredit": "Closing credit",
+      "collections": "Collections from customers",
+      "supplierPayments": "Paid to suppliers",
+      "expensePayments": "Expenses paid",
+      "operating": "Net operating cash flow",
+      "other": "Other movements",
+      "transfers": "Transfers between accounts",
+      "netChange": "Net change in cash",
+      "opening": "Cash at start",
+      "closing": "Cash at end",
+      "fullStatements": "Full financial statements"
     }
   }
 }

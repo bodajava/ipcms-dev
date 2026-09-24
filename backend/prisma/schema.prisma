@@ -155,6 +155,12 @@ model User {
   permissionOverrides        UserPermissionOverride[]   @relation("UserPermissionOverrides")
   permissionOverridesGranted UserPermissionOverride[]   @relation("PermissionOverrideGrantedBy")
   rolePermissionsGranted     RolePermission[]           @relation("RolePermissionGrantedBy")
+  requisitionsRequested      PurchaseRequisition[]      @relation("RequisitionRequester")
+  requisitionsApproved       PurchaseRequisition[]      @relation("RequisitionApprover")
+  supplierBillsCreated       SupplierBill[]             @relation("SupplierBillCreatedBy")
+  supplierPaymentsRecorded   SupplierPayment[]          @relation("SupplierPaymentRecordedBy")
+  journalEntriesPosted       JournalEntry[]             @relation("JournalPostedBy")
+  expensesApproved           Expense[]                  @relation("ExpenseApprover")
 
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -185,6 +191,12 @@ model Branch {
   assets         Asset[]
   sites          Site[]
   purchaseOrders PurchaseOrder[]
+
+  treasuryAccounts TreasuryAccount[]
+  requisitions     PurchaseRequisition[]
+  supplierBills    SupplierBill[]
+  expenses         Expense[]
+  journalLines     JournalLine[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -273,6 +285,10 @@ model Customer {
   complaints  Complaint[]
   invoices    Invoice[]
   projects    Project[]
+
+  // Default days between issue and due date on this customer's invoices.
+  paymentTermsDays Int?
+  journalLines     JournalLine[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -798,6 +814,7 @@ model Product {
 
   batches            ProductBatch[]
   purchaseOrderLines PurchaseOrderLine[]
+  requisitionLines   PurchaseRequisitionLine[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -853,6 +870,7 @@ model Warehouse {
   batches        ProductBatch[]
   movements      StockMovement[]
   purchaseOrders PurchaseOrder[]
+  requisitions   PurchaseRequisition[]
 
   @@index([branchId])
 }
@@ -917,18 +935,23 @@ enum PurchaseOrderStatus {
 }
 
 model Supplier {
-  id          String  @id @default(uuid())
-  code        String  @unique
-  name        String
-  taxNumber   String?
-  contactName String?
-  phone       String?
-  email       String?
-  address     String?
-  notes       String?
-  isActive    Boolean @default(true)
+  id               String  @id @default(uuid())
+  code             String  @unique
+  name             String
+  taxNumber        String?
+  contactName      String?
+  phone            String?
+  email            String?
+  address          String?
+  notes            String?
+  isActive         Boolean @default(true)
+  // Default days between a bill's date and its due date.
+  paymentTermsDays Int?
 
   purchaseOrders PurchaseOrder[]
+  bills          SupplierBill[]
+  payments       SupplierPayment[]
+  journalLines   JournalLine[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -967,9 +990,16 @@ model PurchaseOrder {
   lines    PurchaseOrderLine[]
   receipts PurchaseReceipt[]
 
+  // The approved requisition this order was raised from, if any.
+  requisition   PurchaseRequisition? @relation(fields: [requisitionId], references: [id])
+  requisitionId String?
+  bills         SupplierBill[]
+  cancelledAt   DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([requisitionId])
   @@index([supplierId])
   @@index([warehouseId])
   @@index([branchId])
@@ -988,8 +1018,12 @@ model PurchaseOrderLine {
   receivedQuantity Decimal       @default(0) @db.Decimal(10, 3)
   unitCost         Decimal       @db.Decimal(12, 4)
   lineTotal        Decimal       @db.Decimal(12, 2)
+  // How much of the received quantity supplier bills have charged for.
+  // received − billed is what the next bill may still claim (3-way match).
+  billedQuantity   Decimal       @default(0) @db.Decimal(10, 3)
 
   receiptLines PurchaseReceiptLine[]
+  billLines    SupplierBillLine[]
 
   @@index([purchaseOrderId])
   @@index([productId])
@@ -1154,6 +1188,9 @@ model Invoice {
   lines    InvoiceLine[]
   payments Payment[]
 
+  cancelledAt  DateTime?
+  cancelReason String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1198,7 +1235,17 @@ model Payment {
   recordedById String?
   createdAt    DateTime @default(now())
 
+  // Where the money landed. Null only on rows recorded before the ledger
+  // existed; posting treats those as the main cash box.
+  treasuryAccount   TreasuryAccount? @relation(fields: [treasuryAccountId], references: [id])
+  treasuryAccountId String?
+  // A bounced cheque or a payment entered against the wrong invoice.
+  reversedAt        DateTime?
+  reversalReason    String?
+
   @@index([invoiceId])
+  @@index([paidAt])
+  @@index([treasuryAccountId])
 }
 
 // ---------------------------------------------------------------------------
@@ -1239,6 +1286,9 @@ model Project {
   updatedAt DateTime  @updatedAt
   invoices  Invoice[]
   expenses  Expense[]
+
+  journalLines JournalLine[]
+  billLines    SupplierBillLine[]
 
   @@index([customerId])
   @@index([status])
@@ -1572,11 +1622,41 @@ model Expense {
   recordedBy   User   @relation("ExpenseRecorder", fields: [recordedById], references: [id])
   recordedById String
 
+  // Approval workflow. Anyone can submit a claim; it reaches the books when
+  // it is approved (Dr expense / Cr claims payable) and leaves a cash box or
+  // bank when it is paid (Dr claims payable / Cr treasury).
+  status          ExpenseStatus    @default(PENDING_APPROVAL)
+  branch          Branch?          @relation(fields: [branchId], references: [id])
+  branchId        String?
+  // Who was paid: the petrol station, the garage.
+  payee           String?
+  // Overrides the category's default ledger account.
+  ledgerAccount   LedgerAccount?   @relation(fields: [ledgerAccountId], references: [id])
+  ledgerAccountId String?
+  // Storage key of the receipt photo, never a URL.
+  receiptUrl      String?
+  approvedBy      User?            @relation("ExpenseApprover", fields: [approvedById], references: [id])
+  approvedById    String?
+  approvedAt      DateTime?
+  rejectedReason  String?
+  paidFrom        TreasuryAccount? @relation("ExpensePaidFrom", fields: [paidFromId], references: [id])
+  paidFromId      String?
+  paidAt          DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([incurredOn])
   @@index([category])
+  @@index([status])
+  @@index([branchId])
+}
+
+enum ExpenseStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PAID
 }
 
 // ---------------------------------------------------------------------------
@@ -1620,6 +1700,348 @@ model CompanySettings {
   currency  String  @default("EGP")
   timezone  String  @default("Africa/Cairo")
 
+  // Journal dates on or before this are closed: posting and reversal refuse
+  // them. Null means no period has been closed yet.
+  booksClosedThrough   DateTime?
+  // Expenses above this need senior management to approve. Null: no ceiling.
+  expenseApprovalLimit Decimal?  @db.Decimal(12, 2)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Finance: chart of accounts, general ledger, treasury (manual §16/§17)
+// ---------------------------------------------------------------------------
+
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+// The chart of accounts. Header accounts group; only postable accounts take
+// journal lines. Posting rules find their accounts by systemKey, never by
+// code, so an accountant can renumber or rename the chart freely.
+model LedgerAccount {
+  id         String            @id @default(uuid())
+  code       String            @unique
+  nameAr     String
+  nameEn     String
+  type       LedgerAccountType
+  parent     LedgerAccount?    @relation("LedgerAccountTree", fields: [parentId], references: [id])
+  parentId   String?
+  children   LedgerAccount[]   @relation("LedgerAccountTree")
+  isPostable Boolean           @default(true)
+  // AR, AP, VAT_OUTPUT, EXPENSE_FUEL… A system account can be renamed, never
+  // re-typed or deactivated.
+  systemKey  String?           @unique
+  isActive   Boolean           @default(true)
+
+  lines     JournalLine[]
+  treasury  TreasuryAccount?
+  billLines SupplierBillLine[]
+  expenses  Expense[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([type])
+  @@index([parentId])
+}
+
+enum TreasuryAccountKind {
+  CASH
+  BANK
+}
+
+// A cash box or bank account. Its balance is never stored: it is the sum of
+// the journal lines on its ledger account, so there is no second balance to
+// drift away from the books.
+model TreasuryAccount {
+  id              String              @id @default(uuid())
+  code            String              @unique
+  name            String
+  kind            TreasuryAccountKind
+  bankName        String?
+  accountNumber   String?
+  iban            String?
+  currency        String              @default("EGP")
+  branch          Branch?             @relation(fields: [branchId], references: [id])
+  branchId        String?
+  ledgerAccount   LedgerAccount       @relation(fields: [ledgerAccountId], references: [id])
+  ledgerAccountId String              @unique
+  isActive        Boolean             @default(true)
+
+  customerPayments Payment[]
+  supplierPayments SupplierPayment[]
+  expensesPaid     Expense[]         @relation("ExpensePaidFrom")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([branchId])
+}
+
+enum JournalSource {
+  MANUAL
+  OPENING_BALANCE
+  INVOICE
+  CUSTOMER_PAYMENT
+  SUPPLIER_BILL
+  SUPPLIER_PAYMENT
+  EXPENSE
+  EXPENSE_PAYMENT
+  TREASURY_TRANSFER
+  REVERSAL
+}
+
+enum JournalEntryStatus {
+  POSTED
+  REVERSED
+}
+
+// A balanced double-entry journal. Entries are never edited or deleted: a
+// mistake is undone by a reversal entry that mirrors the lines.
+model JournalEntry {
+  id           String             @id @default(uuid())
+  reference    String             @unique
+  // Accounting date, normalised to midnight UTC; the period lock applies to it.
+  date         DateTime
+  memo         String
+  sourceType   JournalSource
+  // Id of the invoice, payment, bill or expense it came from; null for MANUAL.
+  sourceId     String?
+  status       JournalEntryStatus @default(POSTED)
+  reversalOf   JournalEntry?      @relation("JournalReversal", fields: [reversalOfId], references: [id])
+  reversalOfId String?            @unique
+  reversedBy   JournalEntry?      @relation("JournalReversal")
+  postedBy     User?              @relation("JournalPostedBy", fields: [postedById], references: [id])
+  postedById   String?
+  lines        JournalLine[]
+  createdAt    DateTime           @default(now())
+
+  // Makes posting idempotent: the same invoice cannot be journalled twice.
+  // NULL sourceIds never collide, so any number of MANUAL entries can exist.
+  @@unique([sourceType, sourceId])
+  @@index([date])
+  @@index([postedById])
+}
+
+model JournalLine {
+  id          String        @id @default(uuid())
+  entry       JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  entryId     String
+  account     LedgerAccount @relation(fields: [accountId], references: [id])
+  accountId   String
+  debit       Decimal       @default(0) @db.Decimal(12, 2)
+  credit      Decimal       @default(0) @db.Decimal(12, 2)
+  description String?
+  // Sub-ledger dimensions: AR lines always carry their customer, AP lines
+  // their supplier.
+  customer    Customer?     @relation(fields: [customerId], references: [id])
+  customerId  String?
+  supplier    Supplier?     @relation(fields: [supplierId], references: [id])
+  supplierId  String?
+  branch      Branch?       @relation(fields: [branchId], references: [id])
+  branchId    String?
+  project     Project?      @relation(fields: [projectId], references: [id])
+  projectId   String?
+
+  @@index([entryId])
+  @@index([accountId])
+  @@index([customerId])
+  @@index([supplierId])
+  @@index([branchId])
+  @@index([projectId])
+}
+
+// Per-prefix, per-year counters taken inside the caller's transaction.
+// ReferenceService counts committed rows, so it cannot number a bill and its
+// journal entry created in the same transaction. The row lock the upsert
+// takes serialises concurrent posts.
+model DocumentSequence {
+  key       String   @id
+  value     Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Purchase requisitions and accounts payable (manual §2, §11, §16)
+// ---------------------------------------------------------------------------
+
+enum PurchaseRequisitionStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  ORDERED
+  CANCELLED
+}
+
+// The internal request that comes before a purchase order: a branch or a
+// storekeeper asks, a manager approves, purchasing turns it into an order.
+model PurchaseRequisition {
+  id             String                    @id @default(uuid())
+  reference      String                    @unique
+  branch         Branch?                   @relation(fields: [branchId], references: [id])
+  branchId       String?
+  warehouse      Warehouse?                @relation(fields: [warehouseId], references: [id])
+  warehouseId    String?
+  status         PurchaseRequisitionStatus @default(DRAFT)
+  neededBy       DateTime?
+  justification  String                    @db.Text
+  requestedBy    User                      @relation("RequisitionRequester", fields: [requestedById], references: [id])
+  requestedById  String
+  approvedBy     User?                     @relation("RequisitionApprover", fields: [approvedById], references: [id])
+  approvedById   String?
+  submittedAt    DateTime?
+  approvedAt     DateTime?
+  rejectedAt     DateTime?
+  rejectedReason String?
+
+  lines          PurchaseRequisitionLine[]
+  purchaseOrders PurchaseOrder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([branchId])
+  @@index([warehouseId])
+  @@index([requestedById])
+  @@index([approvedById])
+}
+
+model PurchaseRequisitionLine {
+  id                String              @id @default(uuid())
+  requisition       PurchaseRequisition @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  requisitionId     String
+  product           Product             @relation(fields: [productId], references: [id])
+  productId         String
+  quantity          Decimal             @db.Decimal(10, 3)
+  estimatedUnitCost Decimal?            @db.Decimal(12, 4)
+  notes             String?
+
+  @@index([requisitionId])
+  @@index([productId])
+}
+
+enum SupplierBillStatus {
+  DRAFT
+  POSTED
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+// A supplier's invoice to us (accounts payable).
+model SupplierBill {
+  id                String             @id @default(uuid())
+  reference         String             @unique
+  supplier          Supplier           @relation(fields: [supplierId], references: [id])
+  supplierId        String
+  // The number printed on the supplier's own invoice. Unique per supplier, so
+  // the same paper bill cannot be entered twice.
+  supplierInvoiceNo String
+  purchaseOrder     PurchaseOrder?     @relation(fields: [purchaseOrderId], references: [id])
+  purchaseOrderId   String?
+  branch            Branch?            @relation(fields: [branchId], references: [id])
+  branchId          String?
+  status            SupplierBillStatus @default(DRAFT)
+  billDate          DateTime
+  dueDate           DateTime
+  notes             String?            @db.Text
+  attachmentUrl     String?
+
+  subtotal   Decimal @default(0) @db.Decimal(12, 2)
+  taxRate    Decimal @default(0) @db.Decimal(5, 2)
+  taxTotal   Decimal @default(0) @db.Decimal(12, 2)
+  total      Decimal @default(0) @db.Decimal(12, 2)
+  amountPaid Decimal @default(0) @db.Decimal(12, 2)
+
+  postedAt   DateTime?
+  voidedAt   DateTime?
+  voidReason String?
+
+  createdBy   User?   @relation("SupplierBillCreatedBy", fields: [createdById], references: [id])
+  createdById String?
+
+  lines       SupplierBillLine[]
+  allocations SupplierPaymentAllocation[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([supplierId, supplierInvoiceNo])
+  @@index([status])
+  @@index([dueDate])
+  @@index([purchaseOrderId])
+  @@index([branchId])
+  @@index([createdById])
+}
+
+model SupplierBillLine {
+  id                  String             @id @default(uuid())
+  bill                SupplierBill       @relation(fields: [billId], references: [id], onDelete: Cascade)
+  billId              String
+  description         String
+  // Goods billed against a PO line; the quantity is capped by received −
+  // billed (3-way match).
+  purchaseOrderLine   PurchaseOrderLine? @relation(fields: [purchaseOrderLineId], references: [id])
+  purchaseOrderLineId String?
+  // The account the line is charged to. PO lines default to materials
+  // purchases; a service bill names its expense account.
+  ledgerAccount       LedgerAccount      @relation(fields: [ledgerAccountId], references: [id])
+  ledgerAccountId     String
+  project             Project?           @relation(fields: [projectId], references: [id])
+  projectId           String?
+  quantity            Decimal            @default(1) @db.Decimal(10, 3)
+  unitCost            Decimal            @db.Decimal(12, 4)
+  lineTotal           Decimal            @db.Decimal(12, 2)
+
+  @@index([billId])
+  @@index([purchaseOrderLineId])
+  @@index([ledgerAccountId])
+  @@index([projectId])
+}
+
+model SupplierPayment {
+  id                String                      @id @default(uuid())
+  reference         String                      @unique
+  supplier          Supplier                    @relation(fields: [supplierId], references: [id])
+  supplierId        String
+  treasuryAccount   TreasuryAccount             @relation(fields: [treasuryAccountId], references: [id])
+  treasuryAccountId String
+  amount            Decimal                     @db.Decimal(12, 2)
+  method            PaymentMethod
+  paidAt            DateTime
+  // Cheque or transfer number.
+  externalReference String?
+  notes             String?
+  voidedAt          DateTime?
+  voidReason        String?
+  recordedBy        User?                       @relation("SupplierPaymentRecordedBy", fields: [recordedById], references: [id])
+  recordedById      String?
+  allocations       SupplierPaymentAllocation[]
+  createdAt         DateTime                    @default(now())
+
+  @@index([supplierId])
+  @@index([paidAt])
+  @@index([treasuryAccountId])
+  @@index([recordedById])
+}
+
+model SupplierPaymentAllocation {
+  id        String          @id @default(uuid())
+  payment   SupplierPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  paymentId String
+  bill      SupplierBill    @relation(fields: [billId], references: [id])
+  billId    String
+  amount    Decimal         @db.Decimal(12, 2)
+
+  @@unique([paymentId, billId])
+  @@index([billId])
 }

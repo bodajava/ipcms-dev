@@ -41,6 +41,8 @@ import { InvoicesModule } from './invoices/invoices.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { BranchesModule } from './branches/branches.module';
 import { ProcurementModule } from './procurement/procurement.module';
+import { LedgerModule } from './finance/ledger.service';
+import { FinanceModule } from './finance/finance.module';
 
 @Module({
   imports: [
@@ -74,6 +76,7 @@ import { ProcurementModule } from './procurement/procurement.module';
     PermissionsModule,
     AuthModule,
     AuditModule,
+    LedgerModule,
     // Business modules, in the order the manual's operating cycle runs.
     ReferenceDataModule,
     BranchesModule,
@@ -97,6 +100,7 @@ import { ProcurementModule } from './procurement/procurement.module';
     ProcurementModule,
     ComplaintsModule,
     InvoicesModule,
+    FinanceModule,
     DashboardModule,
   ],
   providers: [

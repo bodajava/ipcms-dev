@@ -8,6 +8,7 @@ import {
   FileText,
   IdCard,
   KeyRound,
+  Landmark,
   LayoutDashboard,
   MapPin,
   MessageCircleWarning,
@@ -75,8 +76,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "staff", href: "/staff", icon: IdCard, anyOf: ["staff.read", "users.read"] },
   { key: "complaints", href: "/complaints", icon: MessageCircleWarning, anyOf: ["complaints.read"] },
   { key: "quality", href: "/quality", icon: ShieldCheck, anyOf: ["quality.read"] },
+  {
+    key: "finance",
+    href: "/finance",
+    icon: Landmark,
+    anyOf: ["finance.view", "finance.receivables", "finance.payables", "finance.statements"],
+  },
   { key: "invoices", href: "/invoices", icon: Receipt, anyOf: ["invoices.read"] },
-  { key: "expenses", href: "/expenses", icon: Wallet, anyOf: ["expenses.read"] },
+  // Everyone can submit a claim, so everyone sees their own expenses.
+  { key: "expenses", href: "/expenses", icon: Wallet, anyOf: ["expenses.submit", "expenses.read"] },
   { key: "reports", href: "/reports", icon: BarChart3, anyOf: REPORT_KEYS },
   { key: "permissions", href: "/permissions", icon: KeyRound, anyOf: ["permissions.manage"] },
 ];

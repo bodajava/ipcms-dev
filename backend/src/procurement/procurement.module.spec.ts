@@ -27,7 +27,11 @@ describe('ProcurementService', () => {
     return {
       prisma,
       reference,
-      service: new ProcurementService(prisma as never, reference as never),
+      service: new ProcurementService(
+        prisma as never,
+        reference as never,
+        { has: jest.fn().mockResolvedValue(true) } as never,
+      ),
     };
   }
 

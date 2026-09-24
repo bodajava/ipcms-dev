@@ -32,6 +32,12 @@ const VARIANTS: Record<string, Variant> = {
   OVERDUE: "destructive",
   MISSED: "destructive",
   REJECTED: "destructive",
+  // finance
+  POSTED: "default",
+  REVERSED: "outline",
+  VOID: "outline",
+  PENDING_APPROVAL: "secondary",
+  ORDERED: "default",
   // severity
   LOW: "outline",
   MEDIUM: "secondary",

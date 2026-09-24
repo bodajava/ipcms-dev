@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient } from '../generated/prisma/client';
+import { ensureChartOfAccounts } from '../src/finance/chart-of-accounts';
 
 /**
  * The pest and service catalogues, safe to run against a real database.
@@ -68,6 +69,11 @@ async function main() {
     if (!before) servicesAdded++;
   }
 
+  // Additive like the catalogues above: accounts an accountant renamed or
+  // renumbered are matched by their system key and left alone.
+  const chart = await ensureChartOfAccounts(prisma);
+
+  console.log(`Ledger accounts: ${chart.created} added`);
   console.log(
     `Pest types:    ${pestsAdded} added, ${PESTS.length - pestsAdded} already there`,
   );
