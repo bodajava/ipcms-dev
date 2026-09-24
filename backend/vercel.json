@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "pnpm prisma generate && pnpm build",
+  "buildCommand": "pnpm prisma generate && if [ \"$VERCEL_ENV\" = \"production\" ]; then pnpm prisma migrate deploy; fi && pnpm build",
   "installCommand": "pnpm install --frozen-lockfile",
   "framework": null,
   "outputDirectory": "public",
@@ -11,6 +11,12 @@
       "memory": 1024
     }
   },
+  "crons": [
+    {
+      "path": "/stock-alerts/sweep",
+      "schedule": "0 5 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",

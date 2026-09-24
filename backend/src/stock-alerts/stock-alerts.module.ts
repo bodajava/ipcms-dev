@@ -98,6 +98,26 @@ export class StockAlertsController {
     return this.service.sweep();
   }
 
+  /**
+   * The same sweep for Vercel Cron (backend/vercel.json "crons"), which can
+   * only send a GET and authenticates with `Authorization: Bearer $CRON_SECRET`.
+   */
+  @Public()
+  @RateLimit(6, 60)
+  @Get('sweep')
+  @ApiOperation({
+    summary: 'Sweep for Vercel Cron (Authorization: Bearer CRON_SECRET)',
+  })
+  cronSweep(@Headers('authorization') authorization?: string) {
+    const expected = process.env.CRON_SECRET;
+    if (!expected) throw new NotFoundException();
+    const token = authorization?.startsWith('Bearer ')
+      ? authorization.slice('Bearer '.length)
+      : undefined;
+    if (!secretMatches(token, expected)) throw new UnauthorizedException();
+    return this.service.sweep();
+  }
+
   @RequirePermission('stockAlerts.acknowledge')
   @Patch(':id/acknowledge')
   acknowledge(
