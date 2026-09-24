@@ -17,8 +17,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { MAX_UPLOAD_BYTES, StorageService } from './storage.service';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { RoleName } from '../../generated/prisma/enums';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 
 @ApiTags('uploads')
 @ApiBearerAuth()
@@ -26,13 +25,7 @@ import { RoleName } from '../../generated/prisma/enums';
 export class UploadsController {
   constructor(private readonly storage: StorageService) {}
 
-  @Roles(
-    RoleName.TECHNICIAN,
-    RoleName.SUPERVISOR,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SENIOR_MANAGEMENT,
-    RoleName.QUALITY_OFFICER,
-  )
+  @RequirePermission('uploads.photos')
   @Post('work-order-photo')
   @ApiOperation({
     summary: 'Upload one work-order photo; returns its key and public URL',
@@ -63,13 +56,7 @@ export class UploadsController {
     return this.storage.save(file, 'work-orders');
   }
 
-  @Roles(
-    RoleName.TECHNICIAN,
-    RoleName.SUPERVISOR,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SENIOR_MANAGEMENT,
-    RoleName.QUALITY_OFFICER,
-  )
+  @RequirePermission('uploads.photos')
   @Post('inspection-photo')
   @ApiOperation({
     summary: 'Upload one inspection photo; returns its key and public URL',

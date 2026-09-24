@@ -11,6 +11,7 @@ import { RateLimitGuard } from './rate-limit/rate-limit.guard';
 import { HealthModule } from './health/health.module';
 import { SetupModule } from './setup/setup.module';
 import { RealtimeModule } from './realtime/realtime.module';
+import { PermissionsModule } from './permissions/permissions.module';
 import { AuthModule } from './auth/auth.module';
 import { AuditModule } from './audit/audit.module';
 import { AuditInterceptor } from './audit/audit.interceptor';
@@ -70,6 +71,7 @@ import { ProcurementModule } from './procurement/procurement.module';
     HealthModule,
     SetupModule,
     RealtimeModule,
+    PermissionsModule,
     AuthModule,
     AuditModule,
     // Business modules, in the order the manual's operating cycle runs.

@@ -1,0 +1,100 @@
+import {
+  BarChart3,
+  Briefcase,
+  Building2,
+  CalendarClock,
+  ClipboardList,
+  FileSpreadsheet,
+  FileText,
+  IdCard,
+  KeyRound,
+  LayoutDashboard,
+  MapPin,
+  MessageCircleWarning,
+  Package,
+  Receipt,
+  ShieldCheck,
+  ShoppingCart,
+  Truck,
+  Users,
+  UsersRound,
+  Wallet,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
+import { canAny, type PermissionKey } from "@/lib/permissions";
+import type { AuthUser } from "@/lib/api";
+
+/**
+ * Every section of the app, in sidebar order. The sidebar and the command
+ * palette both read this list, and each entry names the permissions that
+ * open it (any one is enough), so a user only sees the sections the API will
+ * actually serve them.
+ *
+ * To add a section: add an entry here, a `nav.<key>` label in both message
+ * files, and the route under app/[locale]/<href>.
+ */
+export interface NavItem {
+  key: string;
+  href: string;
+  icon: LucideIcon;
+  /** Shown when the user holds at least one of these. */
+  anyOf: readonly PermissionKey[];
+}
+
+const REPORT_KEYS: PermissionKey[] = [
+  "reports.materialConsumption",
+  "reports.siteHistory",
+  "reports.complaints",
+  "reports.inspection",
+  "reports.service",
+  "reports.customerHistory",
+  "reports.contractVisits",
+  "reports.activity",
+  "reports.stockPosition",
+  "reports.retreatments",
+  "reports.profitability",
+  "reports.revenueAndExpenses",
+];
+
+export const NAV_ITEMS: readonly NavItem[] = [
+  { key: "dashboard", href: "/", icon: LayoutDashboard, anyOf: ["dashboard.view"] },
+  { key: "customers", href: "/customers", icon: Users, anyOf: ["customers.read"] },
+  { key: "sites", href: "/sites", icon: MapPin, anyOf: ["sites.read"] },
+  { key: "inspections", href: "/inspections", icon: ClipboardList, anyOf: ["inspections.read"] },
+  { key: "quotes", href: "/quotes", icon: FileSpreadsheet, anyOf: ["quotes.read"] },
+  { key: "contracts", href: "/contracts", icon: FileText, anyOf: ["contracts.read"] },
+  { key: "schedule", href: "/schedule", icon: CalendarClock, anyOf: ["visits.list"] },
+  { key: "workOrders", href: "/work-orders", icon: Wrench, anyOf: ["workOrders.list"] },
+  { key: "projects", href: "/projects", icon: Briefcase, anyOf: ["projects.read"] },
+  { key: "branches", href: "/branches", icon: Building2, anyOf: ["branches.read"] },
+  { key: "inventory", href: "/inventory", icon: Package, anyOf: ["inventory.read"] },
+  { key: "purchases", href: "/purchases", icon: ShoppingCart, anyOf: ["procurement.read"] },
+  { key: "assets", href: "/assets", icon: Truck, anyOf: ["assets.read"] },
+  { key: "teams", href: "/teams", icon: UsersRound, anyOf: ["teams.read"] },
+  { key: "staff", href: "/staff", icon: IdCard, anyOf: ["staff.read", "users.read"] },
+  { key: "complaints", href: "/complaints", icon: MessageCircleWarning, anyOf: ["complaints.read"] },
+  { key: "quality", href: "/quality", icon: ShieldCheck, anyOf: ["quality.read"] },
+  { key: "invoices", href: "/invoices", icon: Receipt, anyOf: ["invoices.read"] },
+  { key: "expenses", href: "/expenses", icon: Wallet, anyOf: ["expenses.read"] },
+  { key: "reports", href: "/reports", icon: BarChart3, anyOf: REPORT_KEYS },
+  { key: "permissions", href: "/permissions", icon: KeyRound, anyOf: ["permissions.manage"] },
+];
+
+type WithPermissions = Pick<AuthUser, "permissions"> | null | undefined;
+
+export function mayOpen(user: WithPermissions, item: NavItem): boolean {
+  return canAny(user, ...item.anyOf);
+}
+
+/**
+ * Where a user belongs after signing in: the dashboard if they may see it,
+ * otherwise the field view for whoever carries out work (manual §9),
+ * otherwise the first section their permissions open. Landing someone on a
+ * page that answers "you do not have access" is a poor first screen.
+ */
+export function landingPathFor(user: WithPermissions): string {
+  if (canAny(user, "dashboard.view")) return "/";
+  if (canAny(user, "workOrders.execute")) return "/my-day";
+  return NAV_ITEMS.find((item) => item.href !== "/" && mayOpen(user, item))?.href ?? "/";
+}

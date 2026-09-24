@@ -72,7 +72,7 @@ export function NewExpenseDialog() {
     onError: () => setError(tForms("error")),
   });
 
-  if (!can(user?.role, "recordExpense")) return null;
+  if (!can(user, "expenses.create")) return null;
 
   return (
     <FormDialog

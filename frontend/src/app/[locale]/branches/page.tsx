@@ -15,7 +15,7 @@ export default function BranchesPage() {
   const locale = useLocale();
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const mayManage = can(user?.role, "manageBranches");
+  const mayManage = can(user, "branches.write");
   const { data, isLoading, error } = useQuery({
     queryKey: ["branches"],
     queryFn: getBranches,

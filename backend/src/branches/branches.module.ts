@@ -24,8 +24,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { RoleName } from '../../generated/prisma/enums';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 
 export class CreateBranchDto {
   @ApiProperty() @IsString() @MinLength(2) code: string;
@@ -102,34 +101,31 @@ export class BranchesService {
   }
 }
 
-const READ = Object.values(RoleName);
-const WRITE = [RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER];
-
 @ApiTags('branches')
 @ApiBearerAuth()
 @Controller('branches')
 export class BranchesController {
   constructor(private readonly service: BranchesService) {}
 
-  @Roles(...READ)
+  @RequirePermission('branches.read')
   @Get()
   findAll() {
     return this.service.findAll();
   }
 
-  @Roles(...READ)
+  @RequirePermission('branches.read')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('branches.write')
   @Post()
   create(@Body() dto: CreateBranchDto) {
     return this.service.create(dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('branches.write')
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateBranchDto) {
     return this.service.update(id, dto);

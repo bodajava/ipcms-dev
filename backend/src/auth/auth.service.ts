@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -10,6 +11,7 @@ import bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtPayload } from './jwt-payload.interface';
 import { RoleName } from '../../generated/prisma/enums';
+import { PermissionsService } from '../permissions/permissions.service';
 
 export const REFRESH_TOKEN_COOKIE = 'refresh_token';
 const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -29,7 +31,21 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly permissions: PermissionsService,
   ) {}
+
+  /**
+   * The caller's effective permission keys, sent with the session so the app
+   * can hide what the API would refuse. Presentation only: every request is
+   * checked again by PermissionsGuard.
+   */
+  async permissionsFor(user: { id: string; role: { name: string } }) {
+    const granted = await this.permissions.forUser({
+      sub: user.id,
+      role: user.role.name as RoleName,
+    });
+    return [...granted];
+  }
 
   async login(email: string, password: string) {
     const user = await this.prisma.user.findUnique({
@@ -126,13 +142,17 @@ export class AuthService {
     return { success: true };
   }
 
-  async createUser(dto: {
-    email: string;
-    fullName: string;
-    role: RoleName;
-    password: string;
-    branchId?: string;
-  }) {
+  async createUser(
+    dto: {
+      email: string;
+      fullName: string;
+      role: RoleName;
+      password: string;
+      branchId?: string;
+    },
+    actorRole: RoleName,
+  ) {
+    assertMayAssignRole(actorRole, dto.role);
     const existing = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
@@ -174,6 +194,11 @@ export class AuthService {
    * administrator ends up locked out of their own system. And the last active
    * senior manager cannot be removed either way, because an installation with
    * nobody able to administer it cannot be recovered from inside the app.
+   *
+   * A third lock applies once `users.manage` is granted beyond senior
+   * management: only a senior manager may make someone a senior manager or
+   * change a senior manager's account. Otherwise holding `users.manage` would
+   * be a way to promote yourself to superuser.
    */
   async updateUser(
     actorId: string,
@@ -184,12 +209,22 @@ export class AuthService {
       fullName?: string;
       branchId?: string;
     },
+    actorRole: RoleName,
   ) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: { role: true },
     });
     if (!user) throw new NotFoundException('User not found');
+    if (dto.role !== undefined) assertMayAssignRole(actorRole, dto.role);
+    if (
+      user.role.name === RoleName.SENIOR_MANAGEMENT &&
+      actorRole !== RoleName.SENIOR_MANAGEMENT
+    ) {
+      throw new ForbiddenException(
+        'Only senior management can change a senior manager account',
+      );
+    }
 
     const losingAdmin =
       user.role.name === RoleName.SENIOR_MANAGEMENT &&
@@ -278,6 +313,7 @@ export class AuthService {
         fullName: user.fullName,
         role: user.role.name,
         branch: user.branch ?? null,
+        permissions: await this.permissionsFor(user),
       },
     };
   }
@@ -291,5 +327,16 @@ export class AuthService {
 
   private hashToken(raw: string): string {
     return createHash('sha256').update(raw).digest('hex');
+  }
+}
+
+function assertMayAssignRole(actorRole: RoleName, role: RoleName) {
+  if (
+    role === RoleName.SENIOR_MANAGEMENT &&
+    actorRole !== RoleName.SENIOR_MANAGEMENT
+  ) {
+    throw new ForbiddenException(
+      'Only senior management can grant the senior management role',
+    );
   }
 }

@@ -129,7 +129,7 @@ export function NewInvoiceDialog() {
   const setLine = (i: number, patch: Partial<Line>) =>
     setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
 
-  if (!can(user?.role, "manageInvoices")) return null;
+  if (!can(user, "invoices.write")) return null;
 
   return (
     <FormDialog

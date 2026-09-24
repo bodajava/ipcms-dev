@@ -91,7 +91,7 @@ export function NewInspectionDialog() {
     },
   });
 
-  if (!can(user?.role, "createInspection")) return null;
+  if (!can(user, "inspections.write")) return null;
 
   return (
     <FormDialog

@@ -1,5 +1,9 @@
 import { SearchService } from './search.module';
 import { RoleName } from '../../generated/prisma/enums';
+import {
+  PERMISSION_KEYS,
+  defaultPermissionsFor,
+} from '../permissions/permission-catalogue';
 import type { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -28,9 +32,17 @@ function stubPrisma() {
   return { prisma, queried };
 }
 
+// Each role searched with its default grants, as a fresh install has them.
 const groupsFor = async (role: RoleName) => {
   const { prisma, queried } = stubPrisma();
-  await new SearchService(prisma).search('anything', role);
+  await new SearchService(prisma).search(
+    'anything',
+    new Set(
+      role === RoleName.SENIOR_MANAGEMENT
+        ? PERMISSION_KEYS
+        : defaultPermissionsFor(role),
+    ),
+  );
   return queried.sort();
 };
 
@@ -44,8 +56,9 @@ describe('SearchService — what each role may find', () => {
     expect(await groupsFor(RoleName.TECHNICIAN)).not.toContain('customers');
   });
 
-  it('gives a technician their sites and work orders', async () => {
+  it('gives a technician their sites, work orders and the products they can list', async () => {
     expect(await groupsFor(RoleName.TECHNICIAN)).toEqual([
+      'products',
       'sites',
       'workOrders',
     ]);
@@ -74,11 +87,27 @@ describe('SearchService — what each role may find', () => {
     ]);
   });
 
-  it('reads nothing at all for a role with no visibility anywhere', async () => {
-    // Not a real assignment today, but the default must be closed rather than
-    // open if the matrix ever gains a role and this one is forgotten.
+  it('reads nothing at all for a caller with no read permission anywhere', async () => {
+    // Search itself is open, so the default must be closed rather than open
+    // for someone whose grants were all removed.
     const { prisma, queried } = stubPrisma();
-    await new SearchService(prisma).search('x', 'NOT_A_ROLE' as RoleName);
+    await new SearchService(prisma).search(
+      'x',
+      new Set(['search.use'] as const),
+    );
     expect(queried).toEqual([]);
+  });
+
+  it('follows an exception: a supervisor denied work orders stops finding them', async () => {
+    const { prisma, queried } = stubPrisma();
+    const granted = new Set(defaultPermissionsFor(RoleName.SUPERVISOR));
+    granted.delete('workOrders.list');
+    granted.delete('workOrders.execute');
+    await new SearchService(prisma).search('x', granted);
+    expect(queried).not.toContain('workOrders');
+  });
+
+  it('gives marketing nothing from the operational modules by default', async () => {
+    expect(await groupsFor(RoleName.MARKETING)).toEqual([]);
   });
 });

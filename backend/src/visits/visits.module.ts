@@ -28,11 +28,13 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
+import {
+  AnyAuthenticated,
+  RequirePermission,
+} from '../permissions/require-permission.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import {
-  RoleName,
   VisitKind,
   VisitPriority,
   VisitStatus,
@@ -193,26 +195,13 @@ export class VisitsService {
   }
 }
 
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SUPERVISOR,
-  RoleName.SALES,
-  RoleName.QUALITY_OFFICER,
-];
-const SCHEDULE = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SUPERVISOR,
-];
-
 @ApiTags('visits')
 @ApiBearerAuth()
 @Controller('visits')
 export class VisitsController {
   constructor(private readonly service: VisitsService) {}
 
-  @Roles(...READ)
+  @RequirePermission('visits.list')
   @Get()
   findAll(
     @Query() dto: PaginationDto,
@@ -226,6 +215,7 @@ export class VisitsController {
 
   // Any authenticated user can read their own day — that's the technician's
   // home screen, and it is scoped to the caller by the token, not a param.
+  @AnyAuthenticated()
   @Get('my-day')
   @ApiOperation({
     summary: "The signed-in technician's visits for a given day",
@@ -234,26 +224,26 @@ export class VisitsController {
     return this.service.myDay(user, date);
   }
 
-  @Roles(...READ, RoleName.TECHNICIAN)
+  @RequirePermission('visits.view')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
-  @Roles(...SCHEDULE)
+  @RequirePermission('visits.schedule')
   @Post()
   create(@Body() dto: CreateVisitDto) {
     return this.service.create(dto);
   }
 
-  @Roles(...SCHEDULE)
+  @RequirePermission('visits.schedule')
   @Patch(':id/assign')
   @ApiOperation({ summary: 'Assign or reschedule a visit' })
   assign(@Param('id') id: string, @Body() dto: AssignVisitDto) {
     return this.service.assign(id, dto);
   }
 
-  @Roles(...SCHEDULE)
+  @RequirePermission('visits.schedule')
   @Patch(':id/status/:status')
   setStatus(@Param('id') id: string, @Param('status') status: VisitStatus) {
     return this.service.setStatus(id, status);

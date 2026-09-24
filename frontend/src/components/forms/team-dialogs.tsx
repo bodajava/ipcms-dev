@@ -52,7 +52,7 @@ export function NewTeamDialog() {
     enabled: open,
   });
 
-  if (!can(user?.role, "manageTeams")) return null;
+  if (!can(user, "teams.write")) return null;
 
   return (
     <FormDialog

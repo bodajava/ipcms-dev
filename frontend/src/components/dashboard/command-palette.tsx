@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { search, type SearchHit } from "@/lib/api";
 import { useRouter } from "@/i18n/navigation";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useAuth } from "@/components/auth-provider";
+import { NAV_ITEMS, mayOpen } from "@/lib/navigation";
 
 /**
  * Jump to anything from the keyboard.
@@ -31,25 +33,9 @@ const ROUTES: Record<string, string> = {
   products: "/inventory",
 };
 
-// Straight navigation, always available and always first: most of the time
-// the thing wanted is a section, not a record.
-const DESTINATIONS = [
-  { key: "dashboard", href: "/" },
-  { key: "customers", href: "/customers" },
-  { key: "sites", href: "/sites" },
-  { key: "inspections", href: "/inspections" },
-  { key: "quotes", href: "/quotes" },
-  { key: "contracts", href: "/contracts" },
-  { key: "schedule", href: "/schedule" },
-  { key: "workOrders", href: "/work-orders" },
-  { key: "projects", href: "/projects" },
-  { key: "inventory", href: "/inventory" },
-  { key: "assets", href: "/assets" },
-  { key: "teams", href: "/teams" },
-  { key: "complaints", href: "/complaints" },
-  { key: "invoices", href: "/invoices" },
-  { key: "reports", href: "/reports" },
-] as const;
+// Straight navigation always comes first: most of the time the thing wanted
+// is a section, not a record. The sections are the sidebar's, limited to the
+// ones the signed-in user may open.
 
 type Row =
   | { kind: "nav"; id: string; label: string; href: string }
@@ -60,6 +46,7 @@ export function CommandPalette() {
   const tNav = useTranslations("nav");
   const locale = useLocale();
   const router = useRouter();
+  const { user } = useAuth();
 
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState("");
@@ -94,9 +81,9 @@ export function CommandPalette() {
 
   const rows = useMemo<Row[]>(() => {
     const needle = term.trim().toLowerCase();
-    const nav: Row[] = DESTINATIONS.filter((d) =>
-      needle ? tNav(d.key).toLowerCase().includes(needle) : true,
-    ).map((d) => ({
+    const nav: Row[] = NAV_ITEMS.filter((d) => mayOpen(user, d))
+      .filter((d) => (needle ? tNav(d.key).toLowerCase().includes(needle) : true))
+      .map((d) => ({
       kind: "nav",
       id: `nav:${d.key}`,
       label: tNav(d.key),
@@ -115,7 +102,7 @@ export function CommandPalette() {
       }));
 
     return [...nav, ...found];
-  }, [hits, term, tNav]);
+  }, [hits, term, tNav, user]);
 
   // Clamped during render rather than reset from an effect: a shrinking
   // result list must never leave the highlight past the end, and doing it

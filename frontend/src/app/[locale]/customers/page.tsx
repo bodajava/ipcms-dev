@@ -32,7 +32,7 @@ export default function CustomersPage() {
   const [profiling, setProfiling] = useState<CustomerRow | null>(null);
   const { user } = useAuth();
   // Cost and margin are finance's to see, not everyone's.
-  const mayseeMoney = can(user?.role, "seeProfitability");
+  const mayseeMoney = can(user, "reports.profitability");
 
   const columns: Column<CustomerRow>[] = [
     { header: t("columns.code"), cell: (r) => r.code, className: "font-mono text-xs" },

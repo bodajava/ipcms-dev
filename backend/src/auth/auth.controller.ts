@@ -27,8 +27,10 @@ import { readCookie } from './authenticated-request';
 import { PrismaService } from '../prisma/prisma.service';
 import { RateLimit } from '../rate-limit/rate-limit.decorator';
 import { OtpService } from './otp/otp.service';
-import { Roles } from './decorators/roles.decorator';
-import { RoleName } from '../../generated/prisma/enums';
+import {
+  AnyAuthenticated,
+  RequirePermission,
+} from '../permissions/require-permission.decorator';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -149,6 +151,7 @@ export class AuthController {
     return { success: true };
   }
 
+  @AnyAuthenticated()
   @Get('me')
   @ApiOperation({
     summary: 'Current authenticated user, resolved fresh from the database',
@@ -165,14 +168,14 @@ export class AuthController {
       fullName: record.fullName,
       role: record.role.name,
       branch: record.branch,
+      permissions: await this.authService.permissionsFor(record),
     };
   }
 
-  @Roles(RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER)
+  @RequirePermission('users.read')
   @Get('users')
   @ApiOperation({
-    summary:
-      'Lists user accounts — senior management / operations manager only',
+    summary: 'Lists user accounts (users.read)',
   })
   async listUsers() {
     const users = await this.prisma.user.findMany({
@@ -189,16 +192,16 @@ export class AuthController {
     }));
   }
 
-  @Roles(RoleName.SENIOR_MANAGEMENT)
+  @RequirePermission('users.manage')
   @Post('users')
   @ApiOperation({
-    summary: 'Creates a user account — senior management only',
+    summary: 'Creates a user account (users.manage)',
   })
-  createUser(@Body() dto: CreateUserDto) {
-    return this.authService.createUser(dto);
+  createUser(@Body() dto: CreateUserDto, @CurrentUser() user: JwtPayload) {
+    return this.authService.createUser(dto, user.role);
   }
 
-  @Roles(RoleName.SENIOR_MANAGEMENT)
+  @RequirePermission('users.manage')
   @Patch('users/:id')
   @ApiOperation({ summary: 'Changes a role, name, or active state' })
   updateUser(
@@ -206,11 +209,12 @@ export class AuthController {
     @Body() dto: UpdateUserDto,
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.authService.updateUser(user.sub, id, dto);
+    return this.authService.updateUser(user.sub, id, dto, user.role);
   }
 
   // Any signed-in user, for their own account only — the id comes from the
   // token, never from the body, so this cannot be aimed at someone else.
+  @AnyAuthenticated()
   @Post('change-password')
   @ApiOperation({ summary: 'Changes your own password' })
   changePassword(

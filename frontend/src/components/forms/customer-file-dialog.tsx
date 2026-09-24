@@ -42,7 +42,7 @@ export function CustomerFileDialog({ customer, onClose }: { customer: CustomerRo
   const tType = useTranslations("customerType");
   const tForms = useTranslations("forms");
   const { user } = useAuth();
-  const mayManage = can(user?.role, "createCustomer");
+  const mayManage = can(user, "customers.write");
   const queryClient = useQueryClient();
   const detail = useQuery({ queryKey: ["customer", customer.id], queryFn: () => getCustomer(customer.id) });
   const [nameDraft, setName] = useState<string | null>(null);

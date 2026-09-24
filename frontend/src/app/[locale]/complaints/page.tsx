@@ -25,7 +25,9 @@ export default function ComplaintsPage() {
   const [retreating, setRetreating] = useState<ComplaintRow | null>(null);
   const [assigning, setAssigning] = useState<ComplaintRow | null>(null);
   const { user } = useAuth();
-  const mayManage = can(user?.role, "createComplaint");
+  const mayManage = can(user, "complaints.write");
+  const mayResolve = can(user, "complaints.resolve");
+  const mayRetreat = can(user, "planning.createRetreatment");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["complaints", page],
@@ -60,16 +62,18 @@ export default function ComplaintsPage() {
               {t("assignAction")}
             </Button>
           ) : null}
-          {r.status !== "CLOSED" && r.status !== "RESOLVED" && (
+          {mayResolve && r.status !== "CLOSED" && r.status !== "RESOLVED" && (
             <Button size="sm" variant="outline" onClick={() => setResolving(r)}>
               {t("resolveAction")}
             </Button>
           )}
           {/* Rework can be booked at any point in a complaint's life,
               including after it is closed: a customer can call back. */}
-          <Button size="sm" variant="ghost" onClick={() => setRetreating(r)}>
-            {t("retreatAction")}
-          </Button>
+          {mayRetreat && (
+            <Button size="sm" variant="ghost" onClick={() => setRetreating(r)}>
+              {t("retreatAction")}
+            </Button>
+          )}
         </div>
       ),
     },

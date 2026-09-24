@@ -29,8 +29,8 @@ import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { ExpenseCategory, RoleName } from '../../generated/prisma/enums';
+import { RequirePermission } from '../permissions/require-permission.decorator';
+import { ExpenseCategory } from '../../generated/prisma/enums';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 
 export class CreateExpenseDto {
@@ -152,16 +152,13 @@ export class ExpensesService {
   }
 }
 
-const FINANCE = [RoleName.SENIOR_MANAGEMENT, RoleName.FINANCE];
-const CAN_RECORD = [...FINANCE, RoleName.OPERATIONS_MANAGER];
-
 @ApiTags('expenses')
 @ApiBearerAuth()
 @Controller()
 export class ExpensesController {
   constructor(private readonly service: ExpensesService) {}
 
-  @Roles(...CAN_RECORD)
+  @RequirePermission('expenses.read')
   @Get('expenses')
   findAll(
     @Query() dto: PaginationDto,
@@ -170,14 +167,14 @@ export class ExpensesController {
     return this.service.findAll(dto, category);
   }
 
-  @Roles(...CAN_RECORD)
+  @RequirePermission('expenses.create')
   @Post('expenses')
   @ApiOperation({ summary: 'Record an operating expense (§2, §17)' })
   create(@Body() dto: CreateExpenseDto, @CurrentUser() user: JwtPayload) {
     return this.service.create(dto, user);
   }
 
-  @Roles(...FINANCE)
+  @RequirePermission('reports.revenueAndExpenses')
   @Get('reports/revenue-and-expenses')
   @ApiOperation({ summary: 'Operating revenue against expenses (§17)' })
   revenueAndExpenses(@Query('from') from?: string, @Query('to') to?: string) {

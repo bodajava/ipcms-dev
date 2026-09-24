@@ -23,7 +23,7 @@ export default function InspectionsPage() {
   const [recording, setRecording] = useState<InspectionRow | null>(null);
   const [planning, setPlanning] = useState<InspectionRow | null>(null);
   const { user } = useAuth();
-  const mayRecord = can(user?.role, "completeInspection");
+  const mayRecord = can(user, "inspections.complete");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["inspections", page],

@@ -19,7 +19,7 @@ export default function TeamsPage() {
   const queryClient = useQueryClient();
   const [addingTo, setAddingTo] = useState<TeamRow | null>(null);
   const { user } = useAuth();
-  const mayManage = can(user?.role, "manageTeams");
+  const mayManage = can(user, "teams.write");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["teams"],

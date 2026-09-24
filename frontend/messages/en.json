@@ -26,7 +26,8 @@
     "staff": "Staff",
     "expenses": "Expenses",
     "branches": "Branches",
-    "purchases": "Purchasing"
+    "purchases": "Purchasing",
+    "permissions": "Roles & permissions"
   },
   "theme": {
     "light": "Light",
@@ -67,7 +68,8 @@
       "TECHNICIAN": "Technician",
       "WAREHOUSE": "Warehouse",
       "FINANCE": "Finance",
-      "QUALITY_OFFICER": "Quality Officer"
+      "QUALITY_OFFICER": "Quality Officer",
+      "MARKETING": "Marketing"
     },
     "changePassword": {
       "trigger": "Change password",
@@ -518,8 +520,8 @@
       "entryPoints": "Cracks, openings and entry points",
       "entryPointsHint": "How they are getting in",
       "hygiene": "Hygiene, storage and drainage",
-      "hygieneHint": "Housekeeping conditions that let the problem continue"
-      ,"previousTreatment": "Previous treatment and its result",
+      "hygieneHint": "Housekeeping conditions that let the problem continue",
+      "previousTreatment": "Previous treatment and its result",
       "previousTreatmentHint": "What was previously applied, when, and whether it worked",
       "sitePhotos": "General site photos",
       "notes": "Additional notes",
@@ -946,9 +948,9 @@
       "issueNow": "Issue immediately",
       "fields": {
         "customer": "Customer",
-      "contract": "Contract",
-      "project": "Project",
-      "visit": "Visit",
+        "contract": "Contract",
+        "project": "Project",
+        "visit": "Visit",
         "lines": "Lines",
         "quantity": "Qty",
         "unitPrice": "Unit price",
@@ -958,9 +960,9 @@
       },
       "placeholders": {
         "customer": "Choose a customer",
-      "contract": "Optional",
-      "project": "Optional project",
-      "visit": "Optional visit for this line",
+        "contract": "Optional",
+        "project": "Optional project",
+        "visit": "Optional visit for this line",
         "description": "Description"
       },
       "validation": {
@@ -1447,7 +1449,8 @@
       "SALES": "Sales",
       "WAREHOUSE": "Warehouse",
       "FINANCE": "Finance",
-      "QUALITY_OFFICER": "Quality officer"
+      "QUALITY_OFFICER": "Quality officer",
+      "MARKETING": "Marketing"
     },
     "form": {
       "trigger": "New team",
@@ -1589,7 +1592,8 @@
       "SALES": "Sales",
       "WAREHOUSE": "Warehouse",
       "FINANCE": "Finance",
-      "QUALITY_OFFICER": "Quality officer"
+      "QUALITY_OFFICER": "Quality officer",
+      "MARKETING": "Marketing"
     },
     "form": {
       "trigger": "Add record",
@@ -1651,7 +1655,8 @@
         "validation": {
           "password": "Use at least 8 characters."
         }
-      }
+      },
+      "permissions": "Permissions"
     }
   },
   "branches": {
@@ -1847,6 +1852,213 @@
         "amount": "Enter an amount above zero.",
         "description": "Say what the expense was for."
       }
+    }
+  },
+  "permissions": {
+    "title": "Roles & permissions",
+    "subtitle": "Who can do what. Senior management always holds every permission.",
+    "forbidden": "Only senior management can manage permissions.",
+    "propagation": "Changes apply within a minute. People already signed in see new buttons after their next reload.",
+    "tabs": {
+      "matrix": "Role matrix",
+      "users": "User exceptions"
+    },
+    "loading": "Loading…",
+    "error": "Could not load permissions.",
+    "permission": "Permission",
+    "role": "Role",
+    "locked": "Senior management holds every permission",
+    "adminOnly": "Senior management only",
+    "modified": "Changed from defaults",
+    "selectModule": "All of {module} for {role}",
+    "granted": "{count} of {total} granted",
+    "unsaved": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "discard": "Discard",
+    "saved": "Permissions saved.",
+    "saveError": "Could not save the permissions. Nothing was lost; try again.",
+    "reset": "Reset to defaults",
+    "resetTitle": "Reset {role} to defaults?",
+    "resetConfirm": "Every permission this role was given or lost since installation goes back to the standard set. Personal exceptions are kept.",
+    "resetAction": "Reset",
+    "modules": {
+      "dashboard": "Dashboard",
+      "customers": "Customers",
+      "sites": "Sites",
+      "inspections": "Inspections",
+      "planning": "Treatment plans",
+      "quotes": "Quotes",
+      "contracts": "Contracts",
+      "visits": "Visits & schedule",
+      "workOrders": "Work orders",
+      "uploads": "Photo uploads",
+      "projects": "Projects",
+      "assets": "Equipment & vehicles",
+      "teams": "Teams",
+      "branches": "Branches",
+      "inventory": "Inventory",
+      "procurement": "Purchasing",
+      "complaints": "Complaints",
+      "quality": "Quality & safety",
+      "invoices": "Invoices",
+      "expenses": "Expenses",
+      "staff": "Staff",
+      "users": "User accounts",
+      "permissions": "Permissions",
+      "reports": "Reports",
+      "search": "Search"
+    },
+    "actions": {
+      "dashboard": {
+        "view": "View the dashboard",
+        "revenue": "See revenue figures",
+        "technicianPerformance": "See technician performance"
+      },
+      "customers": {
+        "read": "View",
+        "write": "Add & edit",
+        "delete": "Deactivate"
+      },
+      "sites": {
+        "read": "View",
+        "write": "Add & edit"
+      },
+      "inspections": {
+        "read": "View",
+        "write": "Book & edit",
+        "complete": "Record findings"
+      },
+      "planning": {
+        "readPlan": "View plans",
+        "writePlan": "Write plans",
+        "agreePlan": "Agree with customer",
+        "createRetreatment": "Book re-treatments"
+      },
+      "quotes": {
+        "read": "View",
+        "write": "Create & send"
+      },
+      "contracts": {
+        "read": "View",
+        "write": "Renew & change status",
+        "generateSchedule": "Generate visit schedule"
+      },
+      "visits": {
+        "list": "View the schedule",
+        "view": "Open a visit",
+        "schedule": "Schedule & assign"
+      },
+      "workOrders": {
+        "list": "View the list",
+        "view": "Open a work order",
+        "execute": "Start & complete jobs",
+        "actForOthers": "Act on another technician's job",
+        "review": "Review & approve"
+      },
+      "uploads": {
+        "photos": "Upload photos"
+      },
+      "projects": {
+        "read": "View",
+        "write": "Add & edit"
+      },
+      "assets": {
+        "read": "View",
+        "write": "Add, assign & service"
+      },
+      "teams": {
+        "read": "View",
+        "write": "Manage teams"
+      },
+      "branches": {
+        "read": "View",
+        "write": "Add & edit"
+      },
+      "inventory": {
+        "read": "View stock",
+        "write": "Receive, adjust & transfer"
+      },
+      "procurement": {
+        "read": "View",
+        "write": "Suppliers & purchase orders",
+        "approve": "Approve purchase orders"
+      },
+      "complaints": {
+        "read": "View",
+        "write": "Log & assign",
+        "resolve": "Resolve & close"
+      },
+      "quality": {
+        "read": "View",
+        "reportIncident": "Report incidents",
+        "manageIncidents": "Investigate & close incidents",
+        "manageChecklists": "Manage checklist templates",
+        "submitChecklist": "Submit job checklists"
+      },
+      "invoices": {
+        "read": "View",
+        "write": "Create & issue",
+        "recordPayment": "Record payments"
+      },
+      "expenses": {
+        "read": "View",
+        "create": "Record expenses"
+      },
+      "staff": {
+        "read": "View",
+        "recordAttendance": "Record attendance",
+        "manageCredentials": "Manage licences & certificates"
+      },
+      "users": {
+        "read": "View accounts",
+        "manage": "Create & edit accounts"
+      },
+      "permissions": {
+        "manage": "Manage roles & permissions"
+      },
+      "reports": {
+        "pdf": "Download official PDFs",
+        "materialConsumption": "Material consumption",
+        "siteHistory": "Site history",
+        "complaints": "Complaints report",
+        "inspection": "Inspection report",
+        "service": "Service report",
+        "customerHistory": "Customer history",
+        "contractVisits": "Contract visits",
+        "activity": "Activity report",
+        "stockPosition": "Stock position",
+        "retreatments": "Re-treatments",
+        "profitability": "Costs & profitability",
+        "revenueAndExpenses": "Revenue & expenses"
+      },
+      "search": {
+        "use": "Use global search"
+      }
+    },
+    "overrides": {
+      "title": "Exceptions for {name}",
+      "description": "On top of their role. An exception can grant something the role lacks or take away something it has, and can expire.",
+      "selectUser": "Choose a person",
+      "noUsers": "No accounts can take exceptions.",
+      "search": "Filter permissions",
+      "onlyExceptions": "Only exceptions",
+      "inherit": "Role",
+      "allow": "Allow",
+      "deny": "Deny",
+      "fromRole": "Role: yes",
+      "notFromRole": "Role: no",
+      "reason": "Reason",
+      "reasonPlaceholder": "e.g. covering while finance is on leave",
+      "expiresAt": "Until",
+      "noExpiry": "No end date",
+      "effective": "{count} effective permissions",
+      "active": "{count, plural, =0 {No exceptions} one {# exception} other {# exceptions}}",
+      "none": "No permissions match.",
+      "save": "Save exceptions",
+      "saved": "Exceptions saved.",
+      "error": "Could not save. Check that end dates are in the future.",
+      "locked": "Senior management holds every permission; exceptions do not apply."
     }
   }
 }

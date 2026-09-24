@@ -1,11 +1,18 @@
 /**
- * Mirrors the backend's @Roles() matrix (the manual's §19) so the UI does not
- * offer actions the API will reject with a 403.
+ * What the signed-in user may do, for the UI's benefit only — the server
+ * checks every request again, and is the actual control.
  *
- * This is presentation only — the guard on the server is the actual control.
- * When a role list changes there, change it here too, or the UI will show a
- * button that fails on click.
+ * The server sends each user's effective permission keys with the session
+ * (role grants plus any personal exceptions, everything for senior
+ * management), so the UI hides exactly what the API would refuse. Controls a
+ * user cannot use are hidden, not disabled.
+ *
+ * PERMISSION_KEYS mirrors backend/src/permissions/permission-catalogue.ts.
+ * A backend spec fails if the two lists drift, and if a key has no label in
+ * messages/{en,ar}.json under `permissions.modules` / `permissions.actions`.
  */
+import type { AuthUser } from "@/lib/api";
+
 export const ROLES = {
   SENIOR_MANAGEMENT: "SENIOR_MANAGEMENT",
   OPERATIONS_MANAGER: "OPERATIONS_MANAGER",
@@ -15,66 +22,102 @@ export const ROLES = {
   WAREHOUSE: "WAREHOUSE",
   FINANCE: "FINANCE",
   QUALITY_OFFICER: "QUALITY_OFFICER",
+  MARKETING: "MARKETING",
 } as const;
 
 export type Role = keyof typeof ROLES;
 
-const MANAGEMENT: Role[] = ["SENIOR_MANAGEMENT", "OPERATIONS_MANAGER"];
+/** Every role, in the order role pickers and the matrix show them. */
+export const ROLE_LIST = Object.values(ROLES) as Role[];
 
-export const CAN = {
-  createCustomer: [...MANAGEMENT, "SALES"] as Role[],
-  createSite: [...MANAGEMENT, "SALES"] as Role[],
-  createInspection: [...MANAGEMENT, "SALES", "SUPERVISOR"] as Role[],
-  manageVisits: [...MANAGEMENT, "SUPERVISOR"] as Role[],
-  manageContracts: [...MANAGEMENT, "SALES"] as Role[],
-  createComplaint: [...MANAGEMENT, "QUALITY_OFFICER", "SALES"] as Role[],
-  manageStock: [...MANAGEMENT, "WAREHOUSE"] as Role[],
-  manageInvoices: ["SENIOR_MANAGEMENT", "FINANCE"] as Role[],
-  // Field roles carry out inspections; sales books them but does not record
-  // what was found.
-  completeInspection: [...MANAGEMENT, "SUPERVISOR", "TECHNICIAN"] as Role[],
-  manageProjects: [...MANAGEMENT] as Role[],
-  manageAssets: [...MANAGEMENT, "WAREHOUSE"] as Role[],
-  manageTeams: [...MANAGEMENT] as Role[],
-  // §15: anyone in the field can raise an incident — a register only the
-  // office can write to is a register that goes quiet.
-  reportIncident: [
-    ...MANAGEMENT,
-    "QUALITY_OFFICER",
-    "SUPERVISOR",
-    "TECHNICIAN",
-    "WAREHOUSE",
-  ] as Role[],
-  closeIncident: [...MANAGEMENT, "QUALITY_OFFICER", "SUPERVISOR"] as Role[],
-  manageStaff: [...MANAGEMENT] as Role[],
-  // Mirrors the @Roles on /reports/customer-profitability.
-  seeProfitability: ["SENIOR_MANAGEMENT", "FINANCE"] as Role[],
-  reviewWork: [...MANAGEMENT, "SUPERVISOR", "QUALITY_OFFICER"] as Role[],
-  // Supervisors record their own crew, so they are included alongside
-  // management — mirroring the @Roles on POST /staff/attendance.
-  recordAttendance: [...MANAGEMENT, "SUPERVISOR"] as Role[],
-  // Mirrors the @Roles on /expenses.
-  recordExpense: ["SENIOR_MANAGEMENT", "FINANCE", "OPERATIONS_MANAGER"] as Role[],
-  // Creating accounts and changing roles is senior management only,
-  // mirroring the @Roles on /auth/users.
-  manageAccounts: ["SENIOR_MANAGEMENT"] as Role[],
-  manageBranches: [...MANAGEMENT] as Role[],
-  manageProcurement: [...MANAGEMENT, "WAREHOUSE"] as Role[],
-  approveProcurement: ["SENIOR_MANAGEMENT", "FINANCE"] as Role[],
-} as const;
+export const PERMISSION_KEYS = [
+  "dashboard.view",
+  "dashboard.revenue",
+  "dashboard.technicianPerformance",
+  "customers.read",
+  "customers.write",
+  "customers.delete",
+  "sites.read",
+  "sites.write",
+  "inspections.read",
+  "inspections.write",
+  "inspections.complete",
+  "planning.readPlan",
+  "planning.writePlan",
+  "planning.agreePlan",
+  "planning.createRetreatment",
+  "quotes.read",
+  "quotes.write",
+  "contracts.read",
+  "contracts.write",
+  "contracts.generateSchedule",
+  "visits.list",
+  "visits.view",
+  "visits.schedule",
+  "workOrders.list",
+  "workOrders.view",
+  "workOrders.execute",
+  "workOrders.actForOthers",
+  "workOrders.review",
+  "uploads.photos",
+  "projects.read",
+  "projects.write",
+  "assets.read",
+  "assets.write",
+  "teams.read",
+  "teams.write",
+  "branches.read",
+  "branches.write",
+  "inventory.read",
+  "inventory.write",
+  "procurement.read",
+  "procurement.write",
+  "procurement.approve",
+  "complaints.read",
+  "complaints.write",
+  "complaints.resolve",
+  "quality.read",
+  "quality.reportIncident",
+  "quality.manageIncidents",
+  "quality.manageChecklists",
+  "quality.submitChecklist",
+  "invoices.read",
+  "invoices.write",
+  "invoices.recordPayment",
+  "expenses.read",
+  "expenses.create",
+  "staff.read",
+  "staff.recordAttendance",
+  "staff.manageCredentials",
+  "users.read",
+  "users.manage",
+  "permissions.manage",
+  "reports.pdf",
+  "reports.materialConsumption",
+  "reports.siteHistory",
+  "reports.complaints",
+  "reports.inspection",
+  "reports.service",
+  "reports.customerHistory",
+  "reports.contractVisits",
+  "reports.activity",
+  "reports.stockPosition",
+  "reports.retreatments",
+  "reports.profitability",
+  "reports.revenueAndExpenses",
+  "search.use",
+] as const;
 
-export function can(role: string | undefined, action: keyof typeof CAN): boolean {
-  if (!role) return false;
-  return (CAN[action] as string[]).includes(role);
+export type PermissionKey = (typeof PERMISSION_KEYS)[number];
+
+type WithPermissions = Pick<AuthUser, "permissions"> | null | undefined;
+
+/** Whether the user holds the permission. */
+export function can(user: WithPermissions, key: PermissionKey): boolean {
+  return !!user?.permissions?.includes(key);
 }
 
-/**
- * Where a role belongs after signing in.
- *
- * Technicians are not on the management dashboard's role list, so landing
- * them there shows a "your role does not have access" page as the first thing
- * they see. Their home is the field view (manual §9).
- */
-export function landingPathFor(role: string | undefined): string {
-  return role === ROLES.TECHNICIAN ? "/my-day" : "/";
+/** Whether the user holds at least one of the permissions. */
+export function canAny(user: WithPermissions, ...keys: PermissionKey[]): boolean {
+  return keys.some((key) => can(user, key));
 }

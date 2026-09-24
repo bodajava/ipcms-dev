@@ -37,12 +37,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import {
   ChecklistResult,
   IncidentKind,
   IncidentStatus,
-  RoleName,
   SeverityLevel,
 } from '../../generated/prisma/enums';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
@@ -329,36 +328,26 @@ export class QualityService {
   }
 }
 
-const QUALITY = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.QUALITY_OFFICER,
-  RoleName.SUPERVISOR,
-];
-// Anyone in the field can raise an incident. Someone who cannot report a
-// spill because of their job title is how a register goes quiet.
-const REPORTERS = [...QUALITY, RoleName.TECHNICIAN, RoleName.WAREHOUSE];
-
 @ApiTags('quality')
 @ApiBearerAuth()
 @Controller('quality')
 export class QualityController {
   constructor(private readonly service: QualityService) {}
 
-  @Roles(...REPORTERS)
+  @RequirePermission('quality.read')
   @Get('checklist-templates')
   @ApiOperation({ summary: 'Active service checklists (§15)' })
   templates() {
     return this.service.templates();
   }
 
-  @Roles(...QUALITY)
+  @RequirePermission('quality.manageChecklists')
   @Post('checklist-templates')
   createTemplate(@Body() dto: CreateChecklistTemplateDto) {
     return this.service.createTemplate(dto);
   }
 
-  @Roles(...QUALITY)
+  @RequirePermission('quality.manageChecklists')
   @Patch('checklist-templates/:id')
   updateTemplate(
     @Param('id') id: string,
@@ -367,13 +356,13 @@ export class QualityController {
     return this.service.updateTemplate(id, dto);
   }
 
-  @Roles(...REPORTERS)
+  @RequirePermission('quality.read')
   @Get('work-orders/:id/checklist')
   workOrderChecklist(@Param('id') id: string) {
     return this.service.workOrderChecklist(id);
   }
 
-  @Roles(...QUALITY)
+  @RequirePermission('quality.submitChecklist')
   @Post('work-orders/:id/checklist')
   @ApiOperation({ summary: 'Record a completed service checklist (§15)' })
   submitChecklist(
@@ -384,7 +373,7 @@ export class QualityController {
     return this.service.submitChecklist(id, dto, user);
   }
 
-  @Roles(...REPORTERS)
+  @RequirePermission('quality.read')
   @Get('incidents')
   incidents(
     @Query() dto: PaginationDto,
@@ -393,7 +382,7 @@ export class QualityController {
     return this.service.incidents(dto, status);
   }
 
-  @Roles(...REPORTERS)
+  @RequirePermission('quality.reportIncident')
   @Post('incidents')
   @ApiOperation({ summary: 'Report a safety incident or near miss (§15)' })
   createIncident(
@@ -403,13 +392,13 @@ export class QualityController {
     return this.service.createIncident(dto, user);
   }
 
-  @Roles(...QUALITY)
+  @RequirePermission('quality.manageIncidents')
   @Patch('incidents/:id/investigate')
   investigate(@Param('id') id: string) {
     return this.service.investigateIncident(id);
   }
 
-  @Roles(...QUALITY)
+  @RequirePermission('quality.manageIncidents')
   @Post('incidents/:id/close')
   @ApiOperation({ summary: 'Close with a root cause and corrective action' })
   close(@Param('id') id: string, @Body() dto: CloseIncidentDto) {

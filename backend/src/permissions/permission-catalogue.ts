@@ -1,0 +1,232 @@
+import { RoleName } from '../../generated/prisma/enums';
+import {
+  definePermissions,
+  NOBODY,
+  type KeysOf,
+  type PermissionModule,
+} from './define-permissions';
+
+/**
+ * The permission catalogue (نظام الصلاحيات): every right the application can
+ * grant, and which roles hold it on a fresh install. This file is the single
+ * source of truth. The `Permission` table mirrors it on boot, and an
+ * administrator edits the actual role grants from the Roles & permissions
+ * screen, so what is written here is only the starting point.
+ *
+ * The defaults reproduce the fixed role matrix the controllers carried as
+ * `@Roles(...)` lists before permissions became editable, route for route.
+ * permission-catalogue.spec.ts pins them.
+ *
+ * ADDING A MODULE'S PERMISSIONS (see also the header of permissions.module.ts):
+ *   1. Declare them with `definePermissions('<module>', { <action>: [roles] })`,
+ *      either below or in `src/<module>/<module>.permissions.ts` for a new
+ *      module, and add the declaration to PERMISSION_MODULES.
+ *   2. Put `@RequirePermission('<module>.<action>')` on each route.
+ *   3. Mirror the keys in frontend/src/lib/permissions.ts PERMISSION_KEYS and
+ *      label them in both message files under `permissions.modules.<module>`
+ *      and `permissions.actions.<module>.<action>`. A spec fails until you do.
+ * On the next boot the new keys are inserted and their default roles granted,
+ * even on installs whose matrix an administrator has already edited.
+ */
+
+const {
+  OPERATIONS_MANAGER: OM,
+  SALES: SA,
+  SUPERVISOR: SU,
+  TECHNICIAN: TE,
+  WAREHOUSE: WH,
+  FINANCE: FI,
+  QUALITY_OFFICER: QO,
+  MARKETING: MK,
+} = RoleName;
+
+/** Every role but SENIOR_MANAGEMENT, which holds everything regardless. */
+const EVERYONE = [OM, SA, SU, TE, WH, FI, QO, MK];
+
+export const PERMISSION_MODULES = [
+  definePermissions('dashboard', {
+    view: [OM, SA, SU, FI, QO],
+    revenue: [OM, FI],
+    technicianPerformance: [OM, SU],
+  }),
+  // Manual §19: sales owns the customer relationship; management and
+  // operations can see everything.
+  definePermissions('customers', {
+    read: [OM, SA, SU, FI, QO],
+    write: [OM, SA],
+    delete: [OM],
+  }),
+  definePermissions('sites', {
+    read: [OM, SA, SU, TE, QO],
+    write: [OM, SA],
+  }),
+  definePermissions('inspections', {
+    read: [OM, SA, SU, TE, QO],
+    write: [OM, SA, SU],
+    complete: [OM, SU, TE],
+  }),
+  definePermissions('planning', {
+    readPlan: [OM, SA, SU, TE],
+    writePlan: [OM, SU],
+    agreePlan: [OM, SA, SU],
+    createRetreatment: [OM, SU, QO],
+  }),
+  definePermissions('quotes', {
+    read: [OM, SA, FI],
+    write: [OM, SA],
+  }),
+  definePermissions('contracts', {
+    read: [OM, SA, SU, FI],
+    write: [OM, SA],
+    generateSchedule: [OM, SU],
+  }),
+  definePermissions('visits', {
+    list: [OM, SA, SU, QO],
+    view: [OM, SA, SU, TE, QO],
+    schedule: [OM, SU],
+  }),
+  definePermissions('workOrders', {
+    list: [OM, SU, QO],
+    // Was open to any signed-in user before permissions existed; kept that
+    // way for every pre-existing role so nothing breaks on upgrade.
+    view: [OM, SA, SU, TE, WH, FI, QO],
+    execute: [OM, SU, TE],
+    // Start or complete a job assigned to another technician.
+    actForOthers: [OM, SU],
+    review: [OM, SU, QO],
+  }),
+  definePermissions('uploads', {
+    photos: [OM, SU, TE, QO],
+  }),
+  definePermissions('projects', {
+    read: [OM, SA, SU],
+    write: [OM],
+  }),
+  definePermissions('assets', {
+    read: [OM, SU, WH],
+    write: [OM, WH],
+  }),
+  definePermissions('teams', {
+    read: [OM, SU],
+    write: [OM],
+  }),
+  definePermissions('branches', {
+    read: EVERYONE,
+    write: [OM],
+  }),
+  definePermissions('inventory', {
+    read: [OM, SU, TE, WH, QO],
+    write: [OM, WH],
+  }),
+  definePermissions('procurement', {
+    read: [OM, SU, WH, FI],
+    write: [OM, WH],
+    approve: [FI],
+  }),
+  definePermissions('complaints', {
+    read: [OM, SA, SU, QO],
+    write: [OM, SA, QO],
+    resolve: [OM, QO],
+  }),
+  definePermissions('quality', {
+    read: [OM, SU, TE, WH, QO],
+    // Anyone in the field can raise an incident. Someone who cannot report a
+    // spill because of their job title is how a register goes quiet.
+    reportIncident: [OM, SU, TE, WH, QO],
+    manageIncidents: [OM, SU, QO],
+    manageChecklists: [OM, SU, QO],
+    submitChecklist: [OM, SU, QO],
+  }),
+  definePermissions('invoices', {
+    read: [OM, SA, FI],
+    write: [FI],
+    recordPayment: [FI],
+  }),
+  definePermissions('expenses', {
+    read: [OM, FI],
+    create: [OM, FI],
+  }),
+  definePermissions('staff', {
+    read: [OM, SU, QO],
+    recordAttendance: [OM, SU],
+    manageCredentials: [OM],
+  }),
+  definePermissions('users', {
+    read: [OM],
+    // Grantable, but whoever holds it still cannot create, promote or edit a
+    // senior manager (AuthService enforces that), so it is not an escalation.
+    manage: NOBODY,
+  }),
+  definePermissions('permissions', {
+    // Whoever holds this can grant themselves anything, so it never leaves
+    // senior management.
+    manage: { roles: NOBODY, adminOnly: true },
+  }),
+  definePermissions('reports', {
+    pdf: EVERYONE,
+    materialConsumption: [OM, SU, WH],
+    siteHistory: [OM, SA, SU],
+    complaints: [OM, SU, QO],
+    inspection: [OM, SA, SU, TE],
+    service: [OM, SU, TE, QO],
+    customerHistory: [OM, SA, SU, FI],
+    contractVisits: [OM, SA, SU],
+    activity: [OM, SU, FI],
+    stockPosition: [OM, SU, WH],
+    retreatments: [OM, SU, FI, QO],
+    profitability: [FI],
+    revenueAndExpenses: [FI],
+  }),
+  definePermissions('search', {
+    use: EVERYONE,
+  }),
+] as const satisfies readonly PermissionModule[];
+
+export type PermissionKey = KeysOf<(typeof PERMISSION_MODULES)[number]>;
+
+export interface CatalogueEntry {
+  key: PermissionKey;
+  module: string;
+  action: string;
+  adminOnly: boolean;
+  defaultRoles: RoleName[];
+}
+
+/** The catalogue flattened, in declaration order. */
+export const PERMISSION_CATALOGUE: readonly CatalogueEntry[] =
+  PERMISSION_MODULES.flatMap((m: PermissionModule) =>
+    Object.entries(m.actions).map(([action, spec]) => ({
+      key: `${m.module}.${action}` as PermissionKey,
+      module: m.module,
+      action,
+      adminOnly: spec.adminOnly ?? false,
+      defaultRoles: spec.adminOnly
+        ? []
+        : spec.roles.filter((r) => r !== RoleName.SENIOR_MANAGEMENT),
+    })),
+  );
+
+export const PERMISSION_KEYS: readonly PermissionKey[] =
+  PERMISSION_CATALOGUE.map((e) => e.key);
+
+const KNOWN = new Set<string>(PERMISSION_KEYS);
+
+export function isPermissionKey(value: string): value is PermissionKey {
+  return KNOWN.has(value);
+}
+
+/** Pinned to SENIOR_MANAGEMENT and never grantable, to prevent self-escalation. */
+export const ADMIN_ONLY: ReadonlySet<PermissionKey> = new Set(
+  PERMISSION_CATALOGUE.filter((e) => e.adminOnly).map((e) => e.key),
+);
+
+/** The role that holds every permission and whose grants cannot be edited. */
+export const SUPERUSER_ROLE = RoleName.SENIOR_MANAGEMENT;
+
+/** Default grants per role, derived from the catalogue. */
+export function defaultPermissionsFor(role: RoleName): PermissionKey[] {
+  if (role === SUPERUSER_ROLE) return [...PERMISSION_KEYS];
+  return PERMISSION_CATALOGUE.filter((e) => e.defaultRoles.includes(role)).map(
+    (e) => e.key,
+  );
+}

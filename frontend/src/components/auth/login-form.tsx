@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useAuth } from "@/components/auth-provider";
+import type { AuthUser } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,7 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function LoginForm({ onSuccess }: { onSuccess: (role: string) => void }) {
+export function LoginForm({ onSuccess }: { onSuccess: (user: AuthUser) => void }) {
   const t = useTranslations("auth.login");
   const tApp = useTranslations("app");
   const { login } = useAuth();
@@ -37,8 +38,9 @@ export function LoginForm({ onSuccess }: { onSuccess: (role: string) => void }) 
 
   const mutation = useMutation({
     mutationFn: ({ email, password }: FormValues) => login(email, password),
-    // The role decides the landing page, so it has to come back out of here.
-    onSuccess: (session) => onSuccess(session.user.role),
+    // The user's permissions decide the landing page, so it has to come back
+    // out of here.
+    onSuccess: (session) => onSuccess(session.user),
   });
 
   const errorMessage = () => {

@@ -31,12 +31,8 @@ import {
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
-import {
-  FacilityType,
-  RoleName,
-  SiteAreaKind,
-} from '../../generated/prisma/enums';
+import { RequirePermission } from '../permissions/require-permission.decorator';
+import { FacilityType, SiteAreaKind } from '../../generated/prisma/enums';
 
 export class CreateSiteDto {
   @ApiProperty() @IsUUID() customerId: string;
@@ -202,27 +198,13 @@ export class SitesService {
   }
 }
 
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES,
-  RoleName.SUPERVISOR,
-  RoleName.TECHNICIAN,
-  RoleName.QUALITY_OFFICER,
-];
-const WRITE = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES,
-];
-
 @ApiTags('sites')
 @ApiBearerAuth()
 @Controller('sites')
 export class SitesController {
   constructor(private readonly service: SitesService) {}
 
-  @Roles(...READ)
+  @RequirePermission('sites.read')
   @Get()
   @ApiOperation({ summary: 'List sites, optionally filtered by customer' })
   findAll(
@@ -232,7 +214,7 @@ export class SitesController {
     return this.service.findAll(dto, customerId);
   }
 
-  @Roles(...READ)
+  @RequirePermission('sites.read')
   @Get(':id')
   @ApiOperation({
     summary: 'Site with its area tree, contracts and visit history',
@@ -241,26 +223,26 @@ export class SitesController {
     return this.service.findOne(id);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('sites.write')
   @Post()
   create(@Body() dto: CreateSiteDto) {
     return this.service.create(dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('sites.write')
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateSiteDto) {
     return this.service.update(id, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('sites.write')
   @Post(':id/areas')
   @ApiOperation({ summary: 'Add a building / floor / zone / room to the site' })
   addArea(@Param('id') id: string, @Body() dto: CreateSiteAreaDto) {
     return this.service.addArea(id, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('sites.write')
   @Patch(':siteId/areas/:areaId')
   updateArea(
     @Param('siteId') siteId: string,
@@ -270,7 +252,7 @@ export class SitesController {
     return this.service.updateArea(siteId, areaId, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('sites.write')
   @Delete(':siteId/areas/:areaId')
   removeArea(@Param('siteId') siteId: string, @Param('areaId') areaId: string) {
     return this.service.removeArea(siteId, areaId);

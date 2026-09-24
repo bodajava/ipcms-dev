@@ -31,8 +31,8 @@ export default function PurchasesPage() {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("ALL");
-  const mayManage = can(user?.role, "manageProcurement");
-  const mayApprove = can(user?.role, "approveProcurement");
+  const mayManage = can(user, "procurement.write");
+  const mayApprove = can(user, "procurement.approve");
   const orders = useQuery({ queryKey: ["purchase-orders", page, q, status], queryFn: () => getPurchaseOrders(page, q, status === "ALL" ? "" : status), placeholderData: keepPreviousData });
   const action = useMutation({ mutationFn: ({ id, kind }: { id: string; kind: "submit" | "approve" }) => kind === "submit" ? submitPurchaseOrder(id) : approvePurchaseOrder(id), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["purchase-orders"] }) });
   const money = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-US", { style: "currency", currency: "EGP" });

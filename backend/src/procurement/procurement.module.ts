@@ -38,13 +38,12 @@ import {
 import { Prisma } from '../../generated/prisma/client';
 import {
   PurchaseOrderStatus,
-  RoleName,
   StockMovementKind,
 } from '../../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { ReferenceService } from '../common/reference.service';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 
@@ -517,45 +516,31 @@ export class ProcurementService {
   }
 }
 
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.WAREHOUSE,
-  RoleName.FINANCE,
-  RoleName.SUPERVISOR,
-];
-const WRITE = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.WAREHOUSE,
-];
-const APPROVE = [RoleName.SENIOR_MANAGEMENT, RoleName.FINANCE];
-
 @ApiTags('procurement')
 @ApiBearerAuth()
 @Controller('procurement')
 export class ProcurementController {
   constructor(private readonly service: ProcurementService) {}
 
-  @Roles(...READ)
+  @RequirePermission('procurement.read')
   @Get('suppliers')
   suppliers() {
     return this.service.listSuppliers();
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('procurement.write')
   @Post('suppliers')
   createSupplier(@Body() dto: CreateSupplierDto) {
     return this.service.createSupplier(dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('procurement.write')
   @Patch('suppliers/:id')
   updateSupplier(@Param('id') id: string, @Body() dto: UpdateSupplierDto) {
     return this.service.updateSupplier(id, dto);
   }
 
-  @Roles(...READ)
+  @RequirePermission('procurement.read')
   @Get('orders')
   orders(
     @Query() dto: PaginationDto,
@@ -565,13 +550,13 @@ export class ProcurementController {
     return this.service.listOrders(dto, status, branchId);
   }
 
-  @Roles(...READ)
+  @RequirePermission('procurement.read')
   @Get('orders/:id')
   order(@Param('id') id: string) {
     return this.service.findOrder(id);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('procurement.write')
   @Post('orders')
   createOrder(
     @Body() dto: CreatePurchaseOrderDto,
@@ -580,26 +565,26 @@ export class ProcurementController {
     return this.service.createOrder(dto, user);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('procurement.write')
   @Patch('orders/:id')
   updateOrder(@Param('id') id: string, @Body() dto: UpdatePurchaseOrderDto) {
     return this.service.updateOrder(id, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('procurement.write')
   @Post('orders/:id/submit')
   @ApiOperation({ summary: 'Submit a draft purchase order for approval' })
   submit(@Param('id') id: string) {
     return this.service.submit(id);
   }
 
-  @Roles(...APPROVE)
+  @RequirePermission('procurement.approve')
   @Post('orders/:id/approve')
   approve(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
     return this.service.approve(id, user);
   }
 
-  @Roles(...APPROVE)
+  @RequirePermission('procurement.approve')
   @Post('orders/:id/reject')
   reject(
     @Param('id') id: string,
@@ -609,7 +594,7 @@ export class ProcurementController {
     return this.service.reject(id, dto, user);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('procurement.write')
   @Post('orders/:id/receipts')
   @ApiOperation({
     summary:

@@ -33,14 +33,14 @@ import {
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
+import { PermissionsService } from '../permissions/permissions.service';
 import { StorageService } from '../storage/storage.service';
 import { asStringArray } from '../common/json-array';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import {
-  RoleName,
   SeverityLevel,
   StockMovementKind,
   VisitStatus,
@@ -107,6 +107,7 @@ export class WorkOrdersService {
     private readonly prisma: PrismaService,
     private readonly reference: ReferenceService,
     private readonly storage: StorageService,
+    private readonly permissions: PermissionsService,
   ) {}
 
   async findAll(dto: PaginationDto, status?: WorkOrderStatus) {
@@ -161,7 +162,8 @@ export class WorkOrdersService {
   }
 
   // Starting a visit creates its work order (one per visit) and flips the
-  // visit to IN_PROGRESS. Only the assigned technician may start it.
+  // visit to IN_PROGRESS. Only the assigned technician may start it, or
+  // someone holding workOrders.actForOthers (a supervisor covering the job).
   async start(visitId: string, user: JwtPayload) {
     const visit = await this.prisma.visit.findUnique({
       where: { id: visitId },
@@ -171,12 +173,10 @@ export class WorkOrdersService {
     if (visit.workOrder) return this.findOne(visit.workOrder.id);
 
     const isAssigned = visit.technicianId === user.sub;
-    const isManager: string[] = [
-      RoleName.SENIOR_MANAGEMENT,
-      RoleName.OPERATIONS_MANAGER,
-      RoleName.SUPERVISOR,
-    ];
-    if (!isAssigned && !isManager.includes(user.role)) {
+    if (
+      !isAssigned &&
+      !(await this.permissions.has(user, 'workOrders.actForOthers'))
+    ) {
       throw new ForbiddenException(
         'This visit is assigned to another technician',
       );
@@ -213,12 +213,7 @@ export class WorkOrdersService {
       throw new BadRequestException('This work order is already closed');
     }
     if (wo.visit.technicianId && wo.visit.technicianId !== user.sub) {
-      const managers: string[] = [
-        RoleName.SENIOR_MANAGEMENT,
-        RoleName.OPERATIONS_MANAGER,
-        RoleName.SUPERVISOR,
-      ];
-      if (!managers.includes(user.role)) {
+      if (!(await this.permissions.has(user, 'workOrders.actForOthers'))) {
         throw new ForbiddenException(
           'This work order belongs to another technician',
         );
@@ -331,12 +326,7 @@ export class WorkOrdersService {
 export class WorkOrdersController {
   constructor(private readonly service: WorkOrdersService) {}
 
-  @Roles(
-    RoleName.SENIOR_MANAGEMENT,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SUPERVISOR,
-    RoleName.QUALITY_OFFICER,
-  )
+  @RequirePermission('workOrders.list')
   @Get()
   findAll(
     @Query() dto: PaginationDto,
@@ -345,30 +335,21 @@ export class WorkOrdersController {
     return this.service.findAll(dto, status);
   }
 
+  @RequirePermission('workOrders.view')
   @Get(':id')
   @ApiOperation({ summary: 'Work order with materials used and review state' })
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
-  @Roles(
-    RoleName.TECHNICIAN,
-    RoleName.SUPERVISOR,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SENIOR_MANAGEMENT,
-  )
+  @RequirePermission('workOrders.execute')
   @Post('start/:visitId')
   @ApiOperation({ summary: 'Start the visit — creates its work order' })
   start(@Param('visitId') visitId: string, @CurrentUser() user: JwtPayload) {
     return this.service.start(visitId, user);
   }
 
-  @Roles(
-    RoleName.TECHNICIAN,
-    RoleName.SUPERVISOR,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SENIOR_MANAGEMENT,
-  )
+  @RequirePermission('workOrders.execute')
   @Post(':id/complete')
   @ApiOperation({
     summary: 'Record treatment, materials and signature; draws stock down',
@@ -381,12 +362,7 @@ export class WorkOrdersController {
     return this.service.complete(id, dto, user);
   }
 
-  @Roles(
-    RoleName.SUPERVISOR,
-    RoleName.QUALITY_OFFICER,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SENIOR_MANAGEMENT,
-  )
+  @RequirePermission('workOrders.review')
   @Post(':id/review')
   @ApiOperation({ summary: 'Approve or reject the completed work' })
   review(

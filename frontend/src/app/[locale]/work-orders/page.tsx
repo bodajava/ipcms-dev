@@ -22,7 +22,7 @@ export default function WorkOrdersPage() {
   const [checking, setChecking] = useState<WorkOrderRow | null>(null);
   const [reviewing, setReviewing] = useState<WorkOrderRow | null>(null);
   const { user } = useAuth();
-  const mayReview = can(user?.role, "reviewWork");
+  const mayReview = can(user, "workOrders.review");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["work-orders", page],

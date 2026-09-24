@@ -1,6 +1,7 @@
 import { Controller, Get, Injectable, Module } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
+import { AnyAuthenticated } from '../permissions/require-permission.decorator';
 import { RoleName } from '../../generated/prisma/enums';
 
 // Lookup lists every form needs (pest types, services, teams, technicians).
@@ -76,6 +77,8 @@ export class ReferenceDataService {
 
 @ApiTags('reference-data')
 @ApiBearerAuth()
+// Lookup lists every screen needs, open to any signed-in user.
+@AnyAuthenticated()
 @Controller('reference-data')
 export class ReferenceDataController {
   constructor(private readonly service: ReferenceDataService) {}

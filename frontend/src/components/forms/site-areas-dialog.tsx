@@ -39,7 +39,7 @@ export function SiteAreasDialog({ site, onClose }: { site: SiteRow; onClose: () 
   const t = useTranslations("sites.areas");
   const tForms = useTranslations("forms");
   const { user } = useAuth();
-  const mayManage = can(user?.role, "createSite");
+  const mayManage = can(user, "sites.write");
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<SiteAreaRow | null>(null);
   const [name, setName] = useState("");

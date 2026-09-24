@@ -23,6 +23,7 @@ const ROUTES = [
   "branches",
   "purchases",
   "reports",
+  "permissions",
 ] as const;
 
 function routeName(route: string) {

@@ -66,6 +66,12 @@ async function main() {
   await prisma.inspectionFinding.deleteMany();
   await prisma.inspection.deleteMany();
   await prisma.complaint.deleteMany();
+  // Purchase orders point at products and warehouses, so they go first;
+  // without this a database the e2e suite has written to cannot be re-seeded.
+  await prisma.purchaseReceiptLine.deleteMany();
+  await prisma.purchaseReceipt.deleteMany();
+  await prisma.purchaseOrderLine.deleteMany();
+  await prisma.purchaseOrder.deleteMany();
   await prisma.stockMovement.deleteMany();
   await prisma.productBatch.deleteMany();
   await prisma.product.deleteMany();
@@ -753,6 +759,35 @@ async function main() {
   });
   await prisma.payment.create({
     data: { invoiceId: partial.id, amount: new Prisma.Decimal(2000), method: 'CASH', paidAt: daysFromNow(-1) },
+  });
+
+  console.log('Permission exceptions…');
+  // One temporary exception, so the Roles & permissions screen has something
+  // to show: the supervisor covers purchase approvals while finance is away.
+  // The Permission row is normally written by the API on boot; upserted here
+  // because this script may run against a database the API has never seen.
+  await prisma.permission.upsert({
+    where: { key: 'procurement.approve' },
+    update: {},
+    create: { key: 'procurement.approve', module: 'procurement', action: 'approve' },
+  });
+  const admin = users.find((u) => u.role.name === 'SENIOR_MANAGEMENT');
+  await prisma.userPermissionOverride.upsert({
+    where: {
+      userId_permissionKey: {
+        userId: supervisor.id,
+        permissionKey: 'procurement.approve',
+      },
+    },
+    update: { expiresAt: daysFromNow(14) },
+    create: {
+      userId: supervisor.id,
+      permissionKey: 'procurement.approve',
+      effect: 'ALLOW',
+      reason: 'Covering purchase approvals while finance is on leave',
+      expiresAt: daysFromNow(14),
+      grantedById: admin?.id,
+    },
   });
 
   console.log('\nDemo data seeded.');

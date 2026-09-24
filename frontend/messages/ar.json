@@ -26,7 +26,8 @@
     "staff": "الموظفون",
     "expenses": "المصروفات",
     "branches": "الفروع",
-    "purchases": "المشتريات"
+    "purchases": "المشتريات",
+    "permissions": "الأدوار والصلاحيات"
   },
   "theme": {
     "light": "فاتح",
@@ -67,7 +68,8 @@
       "TECHNICIAN": "الفني",
       "WAREHOUSE": "المخزن",
       "FINANCE": "المالية",
-      "QUALITY_OFFICER": "مسؤول الجودة"
+      "QUALITY_OFFICER": "مسؤول الجودة",
+      "MARKETING": "التسويق"
     },
     "changePassword": {
       "trigger": "تغيير كلمة المرور",
@@ -518,8 +520,8 @@
       "entryPoints": "الشقوق والفتحات ومصادر الدخول",
       "entryPointsHint": "كيف تدخل الآفة إلى المكان",
       "hygiene": "النظافة والتخزين والصرف",
-      "hygieneHint": "الظروف التي تسمح باستمرار المشكلة"
-      ,"previousTreatment": "المعالجة السابقة ونتيجتها",
+      "hygieneHint": "الظروف التي تسمح باستمرار المشكلة",
+      "previousTreatment": "المعالجة السابقة ونتيجتها",
       "previousTreatmentHint": "ما الذي طُبق سابقًا ومتى وهل نجح",
       "sitePhotos": "صور عامة للموقع",
       "notes": "ملاحظات إضافية",
@@ -946,9 +948,9 @@
       "issueNow": "إصدار فوري",
       "fields": {
         "customer": "العميل",
-      "contract": "العقد",
-      "project": "المشروع",
-      "visit": "الزيارة",
+        "contract": "العقد",
+        "project": "المشروع",
+        "visit": "الزيارة",
         "lines": "البنود",
         "quantity": "الكمية",
         "unitPrice": "سعر الوحدة",
@@ -958,9 +960,9 @@
       },
       "placeholders": {
         "customer": "اختر عميلاً",
-      "contract": "اختياري",
-      "project": "مشروع اختياري",
-      "visit": "زيارة اختيارية لهذا البند",
+        "contract": "اختياري",
+        "project": "مشروع اختياري",
+        "visit": "زيارة اختيارية لهذا البند",
         "description": "الوصف"
       },
       "validation": {
@@ -1447,7 +1449,8 @@
       "SALES": "مبيعات",
       "WAREHOUSE": "المخازن",
       "FINANCE": "المالية",
-      "QUALITY_OFFICER": "مسؤول الجودة"
+      "QUALITY_OFFICER": "مسؤول الجودة",
+      "MARKETING": "التسويق"
     },
     "form": {
       "trigger": "فريق جديد",
@@ -1589,7 +1592,8 @@
       "SALES": "مبيعات",
       "WAREHOUSE": "المخازن",
       "FINANCE": "المالية",
-      "QUALITY_OFFICER": "مسؤول الجودة"
+      "QUALITY_OFFICER": "مسؤول الجودة",
+      "MARKETING": "التسويق"
     },
     "form": {
       "trigger": "إضافة سجل",
@@ -1651,7 +1655,8 @@
         "validation": {
           "password": "استخدم 8 أحرف على الأقل."
         }
-      }
+      },
+      "permissions": "الصلاحيات"
     }
   },
   "branches": {
@@ -1847,6 +1852,213 @@
         "amount": "أدخل مبلغًا أكبر من صفر.",
         "description": "اذكر المصروف على إيه."
       }
+    }
+  },
+  "permissions": {
+    "title": "الأدوار والصلاحيات",
+    "subtitle": "من يستطيع فعل ماذا. الإدارة العليا تملك جميع الصلاحيات دائماً.",
+    "forbidden": "إدارة الصلاحيات متاحة للإدارة العليا فقط.",
+    "propagation": "تسري التغييرات خلال دقيقة. من سجّل دخوله بالفعل يرى الأزرار الجديدة بعد إعادة تحميل الصفحة.",
+    "tabs": {
+      "matrix": "مصفوفة الأدوار",
+      "users": "استثناءات المستخدمين"
+    },
+    "loading": "جارٍ التحميل…",
+    "error": "تعذّر تحميل الصلاحيات.",
+    "permission": "الصلاحية",
+    "role": "الدور",
+    "locked": "الإدارة العليا تملك جميع الصلاحيات",
+    "adminOnly": "للإدارة العليا فقط",
+    "modified": "معدّل عن الافتراضي",
+    "selectModule": "كل صلاحيات {module} لـ {role}",
+    "granted": "ممنوحة {count} من {total}",
+    "unsaved": "{count, plural, zero {لا تغييرات} one {تغيير واحد غير محفوظ} two {تغييران غير محفوظين} few {# تغييرات غير محفوظة} many {# تغييرًا غير محفوظ} other {# تغيير غير محفوظ}}",
+    "save": "حفظ التغييرات",
+    "saving": "جارٍ الحفظ…",
+    "discard": "تجاهل",
+    "saved": "تم حفظ الصلاحيات.",
+    "saveError": "تعذّر حفظ الصلاحيات. لم يُفقد شيء؛ حاول مرة أخرى.",
+    "reset": "استعادة الافتراضي",
+    "resetTitle": "استعادة الصلاحيات الافتراضية لـ {role}؟",
+    "resetConfirm": "تعود صلاحيات هذا الدور إلى المجموعة القياسية، وتُلغى أي تعديلات أُجريت عليه. تبقى الاستثناءات الشخصية كما هي.",
+    "resetAction": "استعادة",
+    "modules": {
+      "dashboard": "لوحة التحكم",
+      "customers": "العملاء",
+      "sites": "المواقع",
+      "inspections": "المعاينات",
+      "planning": "خطط المكافحة",
+      "quotes": "عروض الأسعار",
+      "contracts": "العقود",
+      "visits": "الزيارات والجدولة",
+      "workOrders": "أوامر العمل",
+      "uploads": "رفع الصور",
+      "projects": "المشاريع",
+      "assets": "المعدات والسيارات",
+      "teams": "الفرق",
+      "branches": "الفروع",
+      "inventory": "المخازن",
+      "procurement": "المشتريات",
+      "complaints": "الشكاوى",
+      "quality": "الجودة والسلامة",
+      "invoices": "الفواتير",
+      "expenses": "المصروفات",
+      "staff": "الموظفون",
+      "users": "حسابات المستخدمين",
+      "permissions": "الصلاحيات",
+      "reports": "التقارير",
+      "search": "البحث"
+    },
+    "actions": {
+      "dashboard": {
+        "view": "عرض لوحة التحكم",
+        "revenue": "عرض أرقام الإيرادات",
+        "technicianPerformance": "عرض أداء الفنيين"
+      },
+      "customers": {
+        "read": "عرض",
+        "write": "إضافة وتعديل",
+        "delete": "إيقاف"
+      },
+      "sites": {
+        "read": "عرض",
+        "write": "إضافة وتعديل"
+      },
+      "inspections": {
+        "read": "عرض",
+        "write": "حجز وتعديل",
+        "complete": "تسجيل نتائج المعاينة"
+      },
+      "planning": {
+        "readPlan": "عرض الخطط",
+        "writePlan": "إعداد الخطط",
+        "agreePlan": "اعتماد الخطة مع العميل",
+        "createRetreatment": "حجز إعادة المعالجة"
+      },
+      "quotes": {
+        "read": "عرض",
+        "write": "إنشاء وإرسال"
+      },
+      "contracts": {
+        "read": "عرض",
+        "write": "تجديد وتغيير الحالة",
+        "generateSchedule": "توليد جدول الزيارات"
+      },
+      "visits": {
+        "list": "عرض الجدول",
+        "view": "فتح زيارة",
+        "schedule": "جدولة وإسناد"
+      },
+      "workOrders": {
+        "list": "عرض القائمة",
+        "view": "فتح أمر عمل",
+        "execute": "بدء وإنهاء الأعمال",
+        "actForOthers": "التصرف في عمل فني آخر",
+        "review": "مراجعة واعتماد"
+      },
+      "uploads": {
+        "photos": "رفع الصور"
+      },
+      "projects": {
+        "read": "عرض",
+        "write": "إضافة وتعديل"
+      },
+      "assets": {
+        "read": "عرض",
+        "write": "إضافة وتسليم وصيانة"
+      },
+      "teams": {
+        "read": "عرض",
+        "write": "إدارة الفرق"
+      },
+      "branches": {
+        "read": "عرض",
+        "write": "إضافة وتعديل"
+      },
+      "inventory": {
+        "read": "عرض المخزون",
+        "write": "استلام وتسوية وتحويل"
+      },
+      "procurement": {
+        "read": "عرض",
+        "write": "الموردون وأوامر الشراء",
+        "approve": "اعتماد أوامر الشراء"
+      },
+      "complaints": {
+        "read": "عرض",
+        "write": "تسجيل وإسناد",
+        "resolve": "حل وإغلاق"
+      },
+      "quality": {
+        "read": "عرض",
+        "reportIncident": "الإبلاغ عن الحوادث",
+        "manageIncidents": "التحقيق في الحوادث وإغلاقها",
+        "manageChecklists": "إدارة نماذج قوائم الفحص",
+        "submitChecklist": "تعبئة قوائم فحص الأعمال"
+      },
+      "invoices": {
+        "read": "عرض",
+        "write": "إنشاء وإصدار",
+        "recordPayment": "تسجيل التحصيلات"
+      },
+      "expenses": {
+        "read": "عرض",
+        "create": "تسجيل المصروفات"
+      },
+      "staff": {
+        "read": "عرض",
+        "recordAttendance": "تسجيل الحضور",
+        "manageCredentials": "إدارة التراخيص والشهادات"
+      },
+      "users": {
+        "read": "عرض الحسابات",
+        "manage": "إنشاء الحسابات وتعديلها"
+      },
+      "permissions": {
+        "manage": "إدارة الأدوار والصلاحيات"
+      },
+      "reports": {
+        "pdf": "تنزيل التقارير الرسمية PDF",
+        "materialConsumption": "استهلاك المواد",
+        "siteHistory": "سجل الموقع",
+        "complaints": "تقرير الشكاوى",
+        "inspection": "تقرير المعاينة",
+        "service": "تقرير الخدمة",
+        "customerHistory": "سجل العميل",
+        "contractVisits": "زيارات العقد",
+        "activity": "تقرير النشاط",
+        "stockPosition": "موقف المخزون",
+        "retreatments": "إعادة المعالجة",
+        "profitability": "التكاليف والربحية",
+        "revenueAndExpenses": "الإيرادات والمصروفات"
+      },
+      "search": {
+        "use": "استخدام البحث الشامل"
+      }
+    },
+    "overrides": {
+      "title": "استثناءات {name}",
+      "description": "فوق صلاحيات دوره. يمكن للاستثناء أن يمنح ما لا يملكه الدور أو يسحب ما يملكه، ويمكن أن ينتهي في تاريخ محدد.",
+      "selectUser": "اختر شخصاً",
+      "noUsers": "لا توجد حسابات يمكن منحها استثناءات.",
+      "search": "تصفية الصلاحيات",
+      "onlyExceptions": "الاستثناءات فقط",
+      "inherit": "حسب الدور",
+      "allow": "سماح",
+      "deny": "منع",
+      "fromRole": "الدور: نعم",
+      "notFromRole": "الدور: لا",
+      "reason": "السبب",
+      "reasonPlaceholder": "مثال: تغطية أثناء إجازة المالية",
+      "expiresAt": "حتى",
+      "noExpiry": "بلا تاريخ انتهاء",
+      "effective": "الصلاحيات الفعلية: {count}",
+      "active": "{count, plural, =0 {لا استثناءات} one {استثناء واحد} two {استثناءان} few {# استثناءات} many {# استثناءً} other {# استثناء}}",
+      "none": "لا توجد صلاحيات مطابقة.",
+      "save": "حفظ الاستثناءات",
+      "saved": "تم حفظ الاستثناءات.",
+      "error": "تعذّر الحفظ. تأكد أن تواريخ الانتهاء في المستقبل.",
+      "locked": "الإدارة العليا تملك جميع الصلاحيات؛ لا تنطبق عليها الاستثناءات."
     }
   }
 }

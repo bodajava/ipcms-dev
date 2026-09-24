@@ -19,7 +19,7 @@ export default function SchedulePage() {
   const [page, setPage] = useState(1);
   const [managing, setManaging] = useState<VisitRow | null>(null);
   const { user } = useAuth();
-  const mayManage = can(user?.role, "manageVisits");
+  const mayManage = can(user, "visits.schedule");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["visits", page],

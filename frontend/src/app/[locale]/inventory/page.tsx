@@ -29,7 +29,7 @@ export default function InventoryPage() {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
   const { user } = useAuth();
-  const mayManage = can(user?.role, "manageStock");
+  const mayManage = can(user, "inventory.write");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["products", page, q],

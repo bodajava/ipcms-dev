@@ -12,12 +12,16 @@ import {
   RecordPaymentDialog,
 } from "@/components/forms/invoice-dialogs";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 
 export default function InvoicesPage() {
   const t = useTranslations("invoices");
   const locale = useLocale();
   const [page, setPage] = useState(1);
   const [paying, setPaying] = useState<InvoiceRow | null>(null);
+  const { user } = useAuth();
+  const mayRecordPayment = can(user, "invoices.recordPayment");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["invoices", page],
@@ -79,7 +83,7 @@ export default function InvoicesPage() {
       align: "end",
       // A fully-paid or still-draft invoice has nothing to collect against.
       cell: (r) =>
-        r.status === "PAID" || r.status === "DRAFT" ? (
+        !mayRecordPayment || r.status === "PAID" || r.status === "DRAFT" ? (
           <span className="text-muted-foreground">—</span>
         ) : (
           <Button size="sm" variant="outline" onClick={() => setPaying(r)}>

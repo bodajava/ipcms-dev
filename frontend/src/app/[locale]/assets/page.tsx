@@ -24,7 +24,7 @@ export default function AssetsPage() {
   const [assigning, setAssigning] = useState<AssetRow | null>(null);
   const [servicing, setServicing] = useState<AssetRow | null>(null);
   const { user } = useAuth();
-  const mayManage = can(user?.role, "manageAssets");
+  const mayManage = can(user, "assets.write");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["assets", page],

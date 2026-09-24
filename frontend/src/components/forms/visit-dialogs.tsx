@@ -87,7 +87,7 @@ export function NewVisitDialog() {
     },
   });
 
-  if (!can(user?.role, "manageVisits")) return null;
+  if (!can(user, "visits.schedule")) return null;
 
   return (
     <FormDialog

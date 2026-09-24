@@ -27,8 +27,8 @@ import {
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { AssetKind, AssetStatus, RoleName } from '../../generated/prisma/enums';
+import { RequirePermission } from '../permissions/require-permission.decorator';
+import { AssetKind, AssetStatus } from '../../generated/prisma/enums';
 
 export class CreateAssetDto {
   @ApiProperty() @IsString() @MinLength(2) code: string;
@@ -185,25 +185,13 @@ export class AssetsService {
   }
 }
 
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SUPERVISOR,
-  RoleName.WAREHOUSE,
-];
-const WRITE = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.WAREHOUSE,
-];
-
 @ApiTags('assets')
 @ApiBearerAuth()
 @Controller('assets')
 export class AssetsController {
   constructor(private readonly service: AssetsService) {}
 
-  @Roles(...READ)
+  @RequirePermission('assets.read')
   @Get()
   findAll(
     @Query() dto: PaginationDto,
@@ -213,32 +201,32 @@ export class AssetsController {
     return this.service.findAll(dto, kind, status);
   }
 
-  @Roles(...READ)
+  @RequirePermission('assets.read')
   @Get('due-for-service')
   @ApiOperation({ summary: 'Assets with maintenance due inside the window' })
   dueForService(@Query('withinDays') withinDays?: string) {
     return this.service.dueForService(withinDays ? Number(withinDays) : 30);
   }
 
-  @Roles(...READ)
+  @RequirePermission('assets.read')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('assets.write')
   @Post()
   create(@Body() dto: CreateAssetDto) {
     return this.service.create(dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('assets.write')
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateAssetDto) {
     return this.service.update(id, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('assets.write')
   @Post(':id/assign')
   @ApiOperation({
     summary: 'Hand the asset to someone, or return it to the pool',
@@ -247,7 +235,7 @@ export class AssetsController {
     return this.service.assign(id, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('assets.write')
   @Post(':id/service')
   @ApiOperation({ summary: 'Record maintenance and schedule the next one' })
   recordService(@Param('id') id: string, @Body() dto: ServiceAssetDto) {

@@ -33,12 +33,11 @@ import {
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import {
   ProductKind,
-  RoleName,
   StockMovementKind,
   UnitOfMeasure,
   WarehouseKind,
@@ -547,61 +546,49 @@ export class InventoryService {
   }
 }
 
-const STOCK_ROLES = [
-  RoleName.WAREHOUSE,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SENIOR_MANAGEMENT,
-];
-const READ_ROLES = [
-  ...STOCK_ROLES,
-  RoleName.SUPERVISOR,
-  RoleName.TECHNICIAN,
-  RoleName.QUALITY_OFFICER,
-];
-
 @ApiTags('inventory')
 @ApiBearerAuth()
 @Controller('inventory')
 export class InventoryController {
   constructor(private readonly service: InventoryService) {}
 
-  @Roles(...READ_ROLES)
+  @RequirePermission('inventory.read')
   @Get('products')
   listProducts(@Query() dto: PaginationDto) {
     return this.service.listProducts(dto);
   }
 
-  @Roles(...STOCK_ROLES)
+  @RequirePermission('inventory.write')
   @Post('products')
   createProduct(@Body() dto: CreateProductDto) {
     return this.service.createProduct(dto);
   }
 
-  @Roles(...STOCK_ROLES)
+  @RequirePermission('inventory.write')
   @Patch('products/:id')
   updateProduct(@Param('id') id: string, @Body() dto: UpdateProductDto) {
     return this.service.updateProduct(id, dto);
   }
 
-  @Roles(...READ_ROLES)
+  @RequirePermission('inventory.read')
   @Get('warehouses')
   listWarehouses() {
     return this.service.listWarehouses();
   }
 
-  @Roles(...STOCK_ROLES)
+  @RequirePermission('inventory.write')
   @Post('warehouses')
   createWarehouse(@Body() dto: CreateWarehouseDto) {
     return this.service.createWarehouse(dto);
   }
 
-  @Roles(...STOCK_ROLES)
+  @RequirePermission('inventory.write')
   @Patch('warehouses/:id')
   updateWarehouse(@Param('id') id: string, @Body() dto: UpdateWarehouseDto) {
     return this.service.updateWarehouse(id, dto);
   }
 
-  @Roles(...READ_ROLES)
+  @RequirePermission('inventory.read')
   @Get('batches')
   @ApiOperation({ summary: 'Batches with stock on hand, soonest expiry first' })
   listBatches(
@@ -611,14 +598,14 @@ export class InventoryController {
     return this.service.listBatches(productId, warehouseId);
   }
 
-  @Roles(...STOCK_ROLES)
+  @RequirePermission('inventory.write')
   @Post('receive')
   @ApiOperation({ summary: 'Receive a purchase into a warehouse batch' })
   receive(@Body() dto: ReceiveStockDto, @CurrentUser() user: JwtPayload) {
     return this.service.receive(dto, user);
   }
 
-  @Roles(...STOCK_ROLES)
+  @RequirePermission('inventory.write')
   @Post('adjust')
   @ApiOperation({
     summary: 'Transfer, return, write off damaged/expired, or correct a count',
@@ -627,27 +614,27 @@ export class InventoryController {
     return this.service.adjust(dto, user);
   }
 
-  @Roles(...READ_ROLES)
+  @RequirePermission('inventory.read')
   @Get('movements')
   movements(@Query() dto: PaginationDto, @Query('batchId') batchId?: string) {
     return this.service.movements(dto, batchId);
   }
 
-  @Roles(...STOCK_ROLES)
+  @RequirePermission('inventory.write')
   @Post('transfer')
   @ApiOperation({ summary: 'Move stock between warehouses (§11)' })
   transfer(@Body() dto: TransferStockDto, @CurrentUser() user: JwtPayload) {
     return this.service.transfer(dto, user);
   }
 
-  @Roles(...READ_ROLES)
+  @RequirePermission('inventory.read')
   @Get('custody')
   @ApiOperation({ summary: 'What each person currently holds (§11 العهدة)' })
   custody() {
     return this.service.custody();
   }
 
-  @Roles(...READ_ROLES)
+  @RequirePermission('inventory.read')
   @Get('alerts')
   @ApiOperation({ summary: 'Low stock and near-expiry batches' })
   alerts(@Query('expiryWindowDays') days?: string) {

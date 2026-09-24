@@ -34,12 +34,86 @@ enum RoleName {
   WAREHOUSE
   FINANCE
   QUALITY_OFFICER
+  // Marketing staff: campaigns, leads and field canvassing.
+  MARKETING
 }
 
 model Role {
-  id    String   @id @default(uuid())
-  name  RoleName @unique
-  users User[]
+  id                  String           @id @default(uuid())
+  name                RoleName         @unique
+  users               User[]
+  permissions         RolePermission[]
+  // Null until PermissionsService has written this role's default grants.
+  // Tells "never initialised" (fresh install / upgrade) apart from "an admin
+  // cleared every box", which an empty grant list cannot.
+  permissionsSeededAt DateTime?
+}
+
+// ---------------------------------------------------------------------------
+// Granular permissions (نظام الصلاحيات)
+//
+// The catalogue of what can be granted lives in code
+// (backend/src/permissions/permission-catalogue.ts) and is mirrored into
+// `Permission` on boot, so grants have a foreign key and a key added in a later
+// release can have its defaults applied to roles that already exist. Labels
+// live in the frontend messages, not here.
+// ---------------------------------------------------------------------------
+
+// Whether a per-user exception adds or removes a permission on top of the role.
+enum PermissionEffect {
+  ALLOW
+  DENY
+}
+
+model Permission {
+  key          String    @id @db.VarChar(64) // "invoices.recordPayment"
+  module       String    @db.VarChar(32)
+  action       String    @db.VarChar(32)
+  // Removed from code: ignored and hidden, rows kept for history.
+  deprecatedAt DateTime?
+  createdAt    DateTime  @default(now())
+
+  roles         RolePermission[]
+  userOverrides UserPermissionOverride[]
+
+  @@index([module])
+}
+
+model RolePermission {
+  id            String     @id @default(uuid())
+  role          Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  roleId        String
+  permission    Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+  permissionKey String     @db.VarChar(64)
+  // Null = written by the default seed rather than by an administrator.
+  grantedBy     User?      @relation("RolePermissionGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  grantedById   String?
+  createdAt     DateTime   @default(now())
+
+  @@unique([roleId, permissionKey])
+  @@index([permissionKey])
+  @@index([grantedById])
+}
+
+model UserPermissionOverride {
+  id            String           @id @default(uuid())
+  user          User             @relation("UserPermissionOverrides", fields: [userId], references: [id], onDelete: Cascade)
+  userId        String
+  permission    Permission       @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+  permissionKey String           @db.VarChar(64)
+  effect        PermissionEffect
+  reason        String?          @db.VarChar(191)
+  // Temporary cover, for example standing in for someone on leave. An expired
+  // row is ignored at evaluation time and swept when the overrides are saved.
+  expiresAt     DateTime?
+  grantedBy     User?            @relation("PermissionOverrideGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  grantedById   String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@unique([userId, permissionKey])
+  @@index([permissionKey])
+  @@index([grantedById])
 }
 
 model User {
@@ -58,26 +132,29 @@ model User {
 
   // Operational back-relations. Named relations are required because several
   // of these point at the same model from different fields.
-  teamMemberships        TeamMember[]
-  inspections            Inspection[]               @relation("InspectionInspector")
-  quotesCreated          Quote[]                    @relation("QuoteCreatedBy")
-  visitsAssigned         Visit[]                    @relation("VisitTechnician")
-  workOrdersReviewed     WorkOrder[]                @relation("WorkOrderReviewer")
-  stockMovements         StockMovement[]            @relation("StockMovementBy")
-  assetsAssigned         Asset[]                    @relation("AssetAssignee")
-  complaintsAssigned     Complaint[]                @relation("ComplaintAssignee")
-  paymentsRecorded       Payment[]                  @relation("PaymentRecordedBy")
-  checklistAnswers       WorkOrderChecklistAnswer[] @relation("ChecklistAnswerer")
-  incidentsReported      SafetyIncident[]           @relation("IncidentReporter")
-  incidentsInvolving     SafetyIncident[]           @relation("IncidentInvolved")
-  expensesRecorded       Expense[]                  @relation("ExpenseRecorder")
-  stockHeld              StockMovement[]            @relation("StockCustody")
-  credentials            StaffCredential[]          @relation("StaffCredentials")
-  attendance             Attendance[]               @relation("StaffAttendance")
-  attendanceRecorded     Attendance[]               @relation("AttendanceRecorder")
-  purchaseOrdersCreated  PurchaseOrder[]            @relation("PurchaseCreatedBy")
-  purchaseOrdersApproved PurchaseOrder[]            @relation("PurchaseApprovedBy")
-  purchaseReceipts       PurchaseReceipt[]          @relation("PurchaseReceivedBy")
+  teamMemberships            TeamMember[]
+  inspections                Inspection[]               @relation("InspectionInspector")
+  quotesCreated              Quote[]                    @relation("QuoteCreatedBy")
+  visitsAssigned             Visit[]                    @relation("VisitTechnician")
+  workOrdersReviewed         WorkOrder[]                @relation("WorkOrderReviewer")
+  stockMovements             StockMovement[]            @relation("StockMovementBy")
+  assetsAssigned             Asset[]                    @relation("AssetAssignee")
+  complaintsAssigned         Complaint[]                @relation("ComplaintAssignee")
+  paymentsRecorded           Payment[]                  @relation("PaymentRecordedBy")
+  checklistAnswers           WorkOrderChecklistAnswer[] @relation("ChecklistAnswerer")
+  incidentsReported          SafetyIncident[]           @relation("IncidentReporter")
+  incidentsInvolving         SafetyIncident[]           @relation("IncidentInvolved")
+  expensesRecorded           Expense[]                  @relation("ExpenseRecorder")
+  stockHeld                  StockMovement[]            @relation("StockCustody")
+  credentials                StaffCredential[]          @relation("StaffCredentials")
+  attendance                 Attendance[]               @relation("StaffAttendance")
+  attendanceRecorded         Attendance[]               @relation("AttendanceRecorder")
+  purchaseOrdersCreated      PurchaseOrder[]            @relation("PurchaseCreatedBy")
+  purchaseOrdersApproved     PurchaseOrder[]            @relation("PurchaseApprovedBy")
+  purchaseReceipts           PurchaseReceipt[]          @relation("PurchaseReceivedBy")
+  permissionOverrides        UserPermissionOverride[]   @relation("UserPermissionOverrides")
+  permissionOverridesGranted UserPermissionOverride[]   @relation("PermissionOverrideGrantedBy")
+  rolePermissionsGranted     RolePermission[]           @relation("RolePermissionGrantedBy")
 
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -642,7 +719,7 @@ model WorkOrder {
   treatmentNotes    String?
   postServiceAdvice String?
   customerSignature String?
-  photoUrls         Json @default("[]") // string[] of storage keys — MariaDB has no native array type
+  photoUrls         Json    @default("[]") // string[] of storage keys — MariaDB has no native array type
 
   reviewedBy   User?     @relation("WorkOrderReviewer", fields: [reviewedById], references: [id])
   reviewedById String?

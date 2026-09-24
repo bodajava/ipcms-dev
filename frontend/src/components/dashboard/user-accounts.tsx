@@ -5,7 +5,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { createUser, getBranches, getUsers, updateUser, type UserRow } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
-import { can } from "@/lib/permissions";
+import { can, ROLE_LIST } from "@/lib/permissions";
+import { UserOverridesEditor } from "@/components/permissions/user-overrides-editor";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { FormDialog, Field } from "@/components/forms/form-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,17 +26,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const ROLES = [
-  "SENIOR_MANAGEMENT",
-  "OPERATIONS_MANAGER",
-  "SALES",
-  "SUPERVISOR",
-  "TECHNICIAN",
-  "WAREHOUSE",
-  "FINANCE",
-  "QUALITY_OFFICER",
-] as const;
-
 /**
  * Creating and administering accounts.
  *
@@ -39,21 +36,32 @@ const ROLES = [
  * The server holds the locks that matter: nobody removes their own
  * administrator access, and the last active senior manager cannot be removed.
  * The screen mirrors the first of those by not offering the controls, but the
- * server is what enforces them.
+ * server is what enforces them. So is the third: only senior management may
+ * make someone a senior manager or touch a senior manager's account, however
+ * widely `users.manage` has been granted.
  */
 export function UserAccounts() {
   const t = useTranslations("staff.accounts");
   const tRoles = useTranslations("staff.roles");
+  const tPermissions = useTranslations("permissions.overrides");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const { user } = useAuth();
 
-  const mayManage = can(user?.role, "manageAccounts");
+  const mayRead = can(user, "users.read");
+  const mayManage = can(user, "users.manage");
+  const mayEditPermissions = can(user, "permissions.manage");
+  const isSeniorManager = user?.role === "SENIOR_MANAGEMENT";
+  // Only a senior manager may hand out the senior management role.
+  const assignableRoles = ROLE_LIST.filter(
+    (r) => isSeniorManager || r !== "SENIOR_MANAGEMENT",
+  );
+  const [permissionsFor, setPermissionsFor] = useState<UserRow | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["users"],
     queryFn: getUsers,
-    enabled: mayManage,
+    enabled: mayRead,
   });
   const branches = useQuery({ queryKey: ["branches"], queryFn: getBranches });
 
@@ -67,7 +75,7 @@ export function UserAccounts() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["users"] }),
   });
 
-  if (!mayManage) return null;
+  if (!mayRead) return null;
 
   return (
     <Card className="gap-0">
@@ -76,7 +84,7 @@ export function UserAccounts() {
           <CardTitle className="text-base">{t("title")}</CardTitle>
           <span className="text-xs text-muted-foreground">{t("subtitle")}</span>
         </div>
-        <NewUserDialog />
+        {mayManage && <NewUserDialog roles={assignableRoles} />}
       </CardHeader>
       <CardContent className="grid gap-2.5 pt-4">
         {isLoading && (
@@ -87,6 +95,10 @@ export function UserAccounts() {
           // Your own account is shown but not editable here: the server
           // refuses it, and offering the control only produces an error.
           const isSelf = account.id === user?.id;
+          const editable =
+            mayManage &&
+            !isSelf &&
+            (isSeniorManager || account.role !== "SENIOR_MANAGEMENT");
           return (
             <div
               key={account.id}
@@ -107,7 +119,12 @@ export function UserAccounts() {
               </span>
 
               <span className="flex flex-wrap items-center justify-end gap-2">
-                {isSelf ? (
+                {mayEditPermissions && !isSelf && account.role !== "SENIOR_MANAGEMENT" && (
+                  <Button size="sm" variant="outline" onClick={() => setPermissionsFor(account)}>
+                    {t("permissions")}
+                  </Button>
+                )}
+                {!editable ? (
                   <span className="text-sm text-muted-foreground">
                     {tRoles(account.role)}
                   </span>
@@ -140,7 +157,7 @@ export function UserAccounts() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {ROLES.map((r) => (
+                        {assignableRoles.map((r) => (
                           <SelectItem key={r} value={r}>
                             {tRoles(r)}
                           </SelectItem>
@@ -167,11 +184,23 @@ export function UserAccounts() {
           );
         })}
       </CardContent>
+
+      <Dialog open={permissionsFor !== null} onOpenChange={(o) => !o && setPermissionsFor(null)}>
+        <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>
+              {tPermissions("title", { name: permissionsFor?.fullName ?? "" })}
+            </DialogTitle>
+            <DialogDescription>{tPermissions("description")}</DialogDescription>
+          </DialogHeader>
+          {permissionsFor && <UserOverridesEditor userId={permissionsFor.id} />}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
 
-function NewUserDialog() {
+function NewUserDialog({ roles }: { roles: readonly string[] }) {
   const t = useTranslations("staff.accounts.form");
   const tForms = useTranslations("forms");
   const tRoles = useTranslations("staff.roles");
@@ -241,7 +270,7 @@ function NewUserDialog() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {ROLES.map((r) => (
+            {roles.map((r) => (
               <SelectItem key={r} value={r}>
                 {tRoles(r)}
               </SelectItem>

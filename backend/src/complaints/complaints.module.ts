@@ -28,12 +28,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
-import {
-  ComplaintStatus,
-  RoleName,
-  SeverityLevel,
-} from '../../generated/prisma/enums';
+import { RequirePermission } from '../permissions/require-permission.decorator';
+import { ComplaintStatus, SeverityLevel } from '../../generated/prisma/enums';
 
 export class CreateComplaintDto {
   @ApiProperty() @IsUUID() customerId: string;
@@ -149,27 +145,13 @@ export class ComplaintsService {
   }
 }
 
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.QUALITY_OFFICER,
-  RoleName.SUPERVISOR,
-  RoleName.SALES,
-];
-const WRITE = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.QUALITY_OFFICER,
-  RoleName.SALES,
-];
-
 @ApiTags('complaints')
 @ApiBearerAuth()
 @Controller('complaints')
 export class ComplaintsController {
   constructor(private readonly service: ComplaintsService) {}
 
-  @Roles(...READ)
+  @RequirePermission('complaints.read')
   @Get()
   findAll(
     @Query() dto: PaginationDto,
@@ -178,40 +160,32 @@ export class ComplaintsController {
     return this.service.findAll(dto, status);
   }
 
-  @Roles(...READ)
+  @RequirePermission('complaints.read')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('complaints.write')
   @Post()
   create(@Body() dto: CreateComplaintDto) {
     return this.service.create(dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('complaints.write')
   @Patch(':id/assign/:userId')
   assign(@Param('id') id: string, @Param('userId') userId: string) {
     return this.service.assign(id, userId);
   }
 
-  @Roles(
-    RoleName.SENIOR_MANAGEMENT,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.QUALITY_OFFICER,
-  )
+  @RequirePermission('complaints.resolve')
   @Post(':id/resolve')
   @ApiOperation({ summary: 'Record root cause and corrective action' })
   resolve(@Param('id') id: string, @Body() dto: ResolveComplaintDto) {
     return this.service.resolve(id, dto);
   }
 
-  @Roles(
-    RoleName.SENIOR_MANAGEMENT,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.QUALITY_OFFICER,
-  )
+  @RequirePermission('complaints.resolve')
   @Patch(':id/close')
   close(@Param('id') id: string) {
     return this.service.close(id);

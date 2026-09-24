@@ -82,7 +82,7 @@ export function NewProjectDialog() {
     onError: () => setError(tForms("error")),
   });
 
-  if (!can(user?.role, "manageProjects")) return null;
+  if (!can(user, "projects.write")) return null;
 
   return (
     <FormDialog

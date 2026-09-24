@@ -23,8 +23,8 @@ export default function ContractsPage() {
   const [managing, setManaging] = useState<ContractRow | null>(null);
   const [profitability, setProfitability] = useState<ContractRow | null>(null);
   const { user } = useAuth();
-  const mayManage = can(user?.role, "manageContracts");
-  const maySeeProfitability = can(user?.role, "seeProfitability");
+  const mayManage = can(user, "contracts.write");
+  const maySeeProfitability = can(user, "reports.profitability");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["contracts", page],

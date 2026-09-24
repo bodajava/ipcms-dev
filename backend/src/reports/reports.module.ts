@@ -11,8 +11,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { RoleName } from '../../generated/prisma/enums';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import { Prisma } from '../../generated/prisma/client';
 import type { Response } from 'express';
 import { OfficialReportPdfDto, ReportPdfService } from './report-pdf.service';
@@ -649,11 +648,6 @@ export class ReportsService {
   }
 }
 
-const MANAGEMENT = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-] as const;
-
 @ApiTags('reports')
 @ApiBearerAuth()
 @Controller('reports')
@@ -663,15 +657,7 @@ export class ReportsController {
     private readonly pdf: ReportPdfService,
   ) {}
 
-  @Roles(
-    ...MANAGEMENT,
-    RoleName.SALES,
-    RoleName.WAREHOUSE,
-    RoleName.FINANCE,
-    RoleName.QUALITY_OFFICER,
-    RoleName.SUPERVISOR,
-    RoleName.TECHNICIAN,
-  )
+  @RequirePermission('reports.pdf')
   @Post('pdf')
   @ApiOperation({ summary: 'Generate an official bilingual PDF report' })
   async officialPdf(
@@ -694,21 +680,21 @@ export class ReportsController {
     return pdf;
   }
 
-  @Roles(...MANAGEMENT, RoleName.WAREHOUSE, RoleName.SUPERVISOR)
+  @RequirePermission('reports.materialConsumption')
   @Get('material-consumption')
   @ApiOperation({ summary: 'Pesticide and material usage by product (§17)' })
   materialConsumption(@Query('from') from?: string, @Query('to') to?: string) {
     return this.service.materialConsumption(from, to);
   }
 
-  @Roles(...MANAGEMENT, RoleName.SUPERVISOR, RoleName.SALES)
+  @RequirePermission('reports.siteHistory')
   @Get('site-history/:siteId')
   @ApiOperation({ summary: 'Everything recorded at one site (§17)' })
   siteHistory(@Param('siteId') siteId: string) {
     return this.service.siteHistory(siteId);
   }
 
-  @Roles(...MANAGEMENT, RoleName.QUALITY_OFFICER, RoleName.SUPERVISOR)
+  @RequirePermission('reports.complaints')
   @Get('complaints')
   @ApiOperation({ summary: 'Complaint resolution and root causes (§17)' })
   complaints(@Query('from') from?: string, @Query('to') to?: string) {
@@ -717,52 +703,42 @@ export class ReportsController {
 
   // The inspection is what justifies the plan to the customer, so sales can
   // read it as well as the field roles.
-  @Roles(
-    ...MANAGEMENT,
-    RoleName.SUPERVISOR,
-    RoleName.SALES,
-    RoleName.TECHNICIAN,
-  )
+  @RequirePermission('reports.inspection')
   @Get('inspection/:id')
   @ApiOperation({ summary: 'The inspection as a document (§17)' })
   inspectionReport(@Param('id') id: string) {
     return this.service.inspectionReport(id);
   }
 
-  @Roles(
-    ...MANAGEMENT,
-    RoleName.SUPERVISOR,
-    RoleName.QUALITY_OFFICER,
-    RoleName.TECHNICIAN,
-  )
+  @RequirePermission('reports.service')
   @Get('service/:workOrderId')
   @ApiOperation({ summary: 'What was done on one visit (§17)' })
   serviceReport(@Param('workOrderId') workOrderId: string) {
     return this.service.serviceReport(workOrderId);
   }
 
-  @Roles(...MANAGEMENT, RoleName.SALES, RoleName.FINANCE, RoleName.SUPERVISOR)
+  @RequirePermission('reports.customerHistory')
   @Get('customer-history/:customerId')
   @ApiOperation({ summary: 'Everything under one customer (§17)' })
   customerHistory(@Param('customerId') customerId: string) {
     return this.service.customerHistory(customerId);
   }
 
-  @Roles(...MANAGEMENT, RoleName.SALES, RoleName.SUPERVISOR)
+  @RequirePermission('reports.contractVisits')
   @Get('contract-visits/:contractId')
   @ApiOperation({ summary: 'Was the contract actually served (§17)' })
   contractVisits(@Param('contractId') contractId: string) {
     return this.service.contractVisits(contractId);
   }
 
-  @Roles(...MANAGEMENT, RoleName.SUPERVISOR, RoleName.FINANCE)
+  @RequirePermission('reports.activity')
   @Get('activity')
   @ApiOperation({ summary: 'Daily and monthly activity (§17)' })
   activity(@Query('from') from?: string, @Query('to') to?: string) {
     return this.service.activity(from, to);
   }
 
-  @Roles(...MANAGEMENT, RoleName.WAREHOUSE, RoleName.SUPERVISOR)
+  @RequirePermission('reports.stockPosition')
   @Get('stock-position')
   @ApiOperation({ summary: 'Full stock position by product (§17)' })
   stockPosition() {

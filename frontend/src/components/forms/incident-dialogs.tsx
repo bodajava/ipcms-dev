@@ -94,7 +94,7 @@ export function NewIncidentDialog() {
     onError: () => setError(tForms("error")),
   });
 
-  if (!can(user?.role, "reportIncident")) return null;
+  if (!can(user, "quality.reportIncident")) return null;
 
   return (
     <FormDialog

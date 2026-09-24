@@ -34,14 +34,10 @@ import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
-import {
-  InvoiceStatus,
-  PaymentMethod,
-  RoleName,
-} from '../../generated/prisma/enums';
+import { InvoiceStatus, PaymentMethod } from '../../generated/prisma/enums';
 
 export class InvoiceLineDto {
   @ApiProperty() @IsString() description: string;
@@ -262,16 +258,13 @@ export class InvoicesService {
   }
 }
 
-const FINANCE = [RoleName.FINANCE, RoleName.SENIOR_MANAGEMENT];
-const READ = [...FINANCE, RoleName.OPERATIONS_MANAGER, RoleName.SALES];
-
 @ApiTags('invoices')
 @ApiBearerAuth()
 @Controller('invoices')
 export class InvoicesController {
   constructor(private readonly service: InvoicesService) {}
 
-  @Roles(...READ)
+  @RequirePermission('invoices.read')
   @Get()
   findAll(
     @Query() dto: PaginationDto,
@@ -281,25 +274,25 @@ export class InvoicesController {
     return this.service.findAll(dto, status, overdue === 'true');
   }
 
-  @Roles(...READ)
+  @RequirePermission('invoices.read')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
-  @Roles(...FINANCE)
+  @RequirePermission('invoices.write')
   @Post()
   create(@Body() dto: CreateInvoiceDto) {
     return this.service.create(dto);
   }
 
-  @Roles(...FINANCE)
+  @RequirePermission('invoices.write')
   @Patch(':id/issue')
   issue(@Param('id') id: string) {
     return this.service.issue(id);
   }
 
-  @Roles(...FINANCE)
+  @RequirePermission('invoices.recordPayment')
   @Post(':id/payments')
   @ApiOperation({
     summary: 'Record a payment; invoice status follows the balance',
@@ -312,7 +305,7 @@ export class InvoicesController {
     return this.service.recordPayment(id, dto, user);
   }
 
-  @Roles(...FINANCE)
+  @RequirePermission('invoices.write')
   @Post('mark-overdue')
   @ApiOperation({ summary: 'Recompute overdue status across issued invoices' })
   markOverdue() {

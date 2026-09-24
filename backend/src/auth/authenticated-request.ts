@@ -1,5 +1,6 @@
 import type { Request } from 'express';
 import type { JwtPayload } from './jwt-payload.interface';
+import type { PermissionKey } from '../permissions/permission-catalogue';
 
 /**
  * The request as it exists after JwtAuthGuard has run.
@@ -10,6 +11,12 @@ import type { JwtPayload } from './jwt-payload.interface';
  */
 export interface AuthenticatedRequest extends Request {
   user?: JwtPayload;
+  /**
+   * The caller's effective permissions, left here by PermissionsGuard on any
+   * route that carries `@RequirePermission`, so a handler can make a finer
+   * decision without resolving them a second time.
+   */
+  permissions?: ReadonlySet<PermissionKey>;
 }
 
 /**

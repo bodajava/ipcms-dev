@@ -26,12 +26,8 @@ import {
   MinLength,
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
-import { Roles } from '../auth/decorators/roles.decorator';
-import {
-  AttendanceStatus,
-  CredentialKind,
-  RoleName,
-} from '../../generated/prisma/enums';
+import { RequirePermission } from '../permissions/require-permission.decorator';
+import { AttendanceStatus, CredentialKind } from '../../generated/prisma/enums';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 
@@ -254,29 +250,20 @@ export class StaffService {
   }
 }
 
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SUPERVISOR,
-  RoleName.QUALITY_OFFICER,
-];
-const WRITE = [RoleName.SENIOR_MANAGEMENT, RoleName.OPERATIONS_MANAGER];
-const MANAGEMENT_AND_SUPERVISOR = [...WRITE, RoleName.SUPERVISOR];
-
 @ApiTags('staff')
 @ApiBearerAuth()
 @Controller('staff')
 export class StaffController {
   constructor(private readonly service: StaffService) {}
 
-  @Roles(...READ)
+  @RequirePermission('staff.read')
   @Get()
   @ApiOperation({ summary: 'Staff with their training and certificates (§13)' })
   staff() {
     return this.service.staff();
   }
 
-  @Roles(...READ)
+  @RequirePermission('staff.read')
   @Get('expiring-credentials')
   @ApiOperation({ summary: 'Credentials lapsed or lapsing soon (§13)' })
   expiring(@Query('withinDays') withinDays?: string) {
@@ -285,7 +272,7 @@ export class StaffController {
     );
   }
 
-  @Roles(...READ)
+  @RequirePermission('staff.read')
   @Get('attendance')
   @ApiOperation({ summary: "The day's attendance register (§2)" })
   attendance(@Query('date') date?: string) {
@@ -293,7 +280,7 @@ export class StaffController {
   }
 
   // Supervisors record their own crew's attendance, so they are included.
-  @Roles(...MANAGEMENT_AND_SUPERVISOR)
+  @RequirePermission('staff.recordAttendance')
   @Post('attendance')
   @ApiOperation({ summary: 'Record who was in today (§2)' })
   recordAttendance(
@@ -303,13 +290,13 @@ export class StaffController {
     return this.service.recordAttendance(dto, user);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('staff.manageCredentials')
   @Post('credentials')
   addCredential(@Body() dto: CreateCredentialDto) {
     return this.service.addCredential(dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('staff.manageCredentials')
   @Delete('credentials/:id')
   removeCredential(@Param('id') id: string) {
     return this.service.removeCredential(id);

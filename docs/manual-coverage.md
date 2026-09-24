@@ -27,7 +27,7 @@ when the flow they describe is possible in the app, not by a screen of their own
 | 16 | الفواتير والتحصيل | **complete** | Invoices, lines, tax, payments, outstanding and overdue. |
 | 17 | التقارير | **complete** | 15 of 15. Profitability is a contribution margin — overhead is not allocated, deliberately. |
 | 18 | لوحة الإدارة اليومية | **complete** | All 11 tiles. |
-| 19 | الصلاحيات | **complete** | All 8 roles, enforced server-side and mirrored in the UI. |
+| 19 | الصلاحيات | **complete** | The manual's 8 roles plus Marketing. A permission catalogue (module × action) with a role matrix administrators edit on the Roles & permissions screen, per-user allow/deny exceptions with expiry, enforced server-side by `@RequirePermission` and mirrored in the UI (nav, buttons). Defaults reproduce the original role matrix route for route. |
 | 20 | السيناريو الكامل | **narrative** | The whole chain is walkable in the app. |
 | 21 | القيمة الإدارية | **narrative** | Consumption is tied to real work; site history is complete. |
 | 22 | الاستخدام اليومي | **narrative** | Dashboard → schedule → work orders → review → invoices. |
@@ -86,7 +86,7 @@ Checked and found already correct, having been doubted:
 - §18's eleven board items — all eleven appear; expiring stock reaches the
   board through the alerts payload rather than the summary field, which an
   earlier check misread as absent.
-- §19's eight roles — exactly the eight in the matrix.
+- §19's eight roles — exactly the eight in the default matrix (Marketing is an addition beyond the manual).
 - §12's traps are modelled as stock, not equipment, which is right: they are
   consumed, not maintained.
 - §13's "الفرع" (branch) is absent by design — §23 lists multi-branch under

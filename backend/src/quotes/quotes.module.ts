@@ -34,14 +34,10 @@ import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
-import {
-  ContractFrequency,
-  QuoteStatus,
-  RoleName,
-} from '../../generated/prisma/enums';
+import { ContractFrequency, QuoteStatus } from '../../generated/prisma/enums';
 
 export class QuoteLineDto {
   @ApiProperty() @IsUUID() serviceTypeId: string;
@@ -270,37 +266,25 @@ export class QuotesService {
   }
 }
 
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES,
-  RoleName.FINANCE,
-];
-const WRITE = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES,
-];
-
 @ApiTags('quotes')
 @ApiBearerAuth()
 @Controller('quotes')
 export class QuotesController {
   constructor(private readonly service: QuotesService) {}
 
-  @Roles(...READ)
+  @RequirePermission('quotes.read')
   @Get()
   findAll(@Query() dto: PaginationDto, @Query('status') status?: QuoteStatus) {
     return this.service.findAll(dto, status);
   }
 
-  @Roles(...READ)
+  @RequirePermission('quotes.read')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('quotes.write')
   @Post()
   @ApiOperation({
     summary: 'Create a quote; totals are computed from its lines',
@@ -309,19 +293,19 @@ export class QuotesController {
     return this.service.create(dto, user);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('quotes.write')
   @Patch(':id/send')
   send(@Param('id') id: string) {
     return this.service.send(id);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('quotes.write')
   @Patch(':id/reject')
   reject(@Param('id') id: string) {
     return this.service.reject(id);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('quotes.write')
   @Post(':id/accept')
   @ApiOperation({
     summary: 'Accept the quote and create the contract it becomes',

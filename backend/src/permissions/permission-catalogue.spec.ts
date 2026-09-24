@@ -1,0 +1,350 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { RoleName } from '../../generated/prisma/enums';
+import {
+  ADMIN_ONLY,
+  PERMISSION_CATALOGUE,
+  PERMISSION_KEYS,
+  defaultPermissionsFor,
+} from './permission-catalogue';
+import { definePermissions } from './define-permissions';
+
+/**
+ * The default matrix is what every install starts from, and what "Reset to
+ * defaults" restores. It was derived route by route from the fixed @Roles
+ * lists the controllers carried before permissions became editable, so a
+ * change here changes who can do what on every fresh install: make it on
+ * purpose, and update this list in the same commit.
+ *
+ * The second half keeps the frontend in step: the typed key mirror in
+ * frontend/src/lib/permissions.ts, and an Arabic and English label for every
+ * module and action on the Roles & permissions screen.
+ */
+
+const EXPECTED_DEFAULTS: Record<string, string[]> = {
+  OPERATIONS_MANAGER: [
+    'assets.read',
+    'assets.write',
+    'branches.read',
+    'branches.write',
+    'complaints.read',
+    'complaints.resolve',
+    'complaints.write',
+    'contracts.generateSchedule',
+    'contracts.read',
+    'contracts.write',
+    'customers.delete',
+    'customers.read',
+    'customers.write',
+    'dashboard.revenue',
+    'dashboard.technicianPerformance',
+    'dashboard.view',
+    'expenses.create',
+    'expenses.read',
+    'inspections.complete',
+    'inspections.read',
+    'inspections.write',
+    'inventory.read',
+    'inventory.write',
+    'invoices.read',
+    'planning.agreePlan',
+    'planning.createRetreatment',
+    'planning.readPlan',
+    'planning.writePlan',
+    'procurement.read',
+    'procurement.write',
+    'projects.read',
+    'projects.write',
+    'quality.manageChecklists',
+    'quality.manageIncidents',
+    'quality.read',
+    'quality.reportIncident',
+    'quality.submitChecklist',
+    'quotes.read',
+    'quotes.write',
+    'reports.activity',
+    'reports.complaints',
+    'reports.contractVisits',
+    'reports.customerHistory',
+    'reports.inspection',
+    'reports.materialConsumption',
+    'reports.pdf',
+    'reports.retreatments',
+    'reports.service',
+    'reports.siteHistory',
+    'reports.stockPosition',
+    'search.use',
+    'sites.read',
+    'sites.write',
+    'staff.manageCredentials',
+    'staff.read',
+    'staff.recordAttendance',
+    'teams.read',
+    'teams.write',
+    'uploads.photos',
+    'users.read',
+    'visits.list',
+    'visits.schedule',
+    'visits.view',
+    'workOrders.actForOthers',
+    'workOrders.execute',
+    'workOrders.list',
+    'workOrders.review',
+    'workOrders.view',
+  ],
+  SALES: [
+    'branches.read',
+    'complaints.read',
+    'complaints.write',
+    'contracts.read',
+    'contracts.write',
+    'customers.read',
+    'customers.write',
+    'dashboard.view',
+    'inspections.read',
+    'inspections.write',
+    'invoices.read',
+    'planning.agreePlan',
+    'planning.readPlan',
+    'projects.read',
+    'quotes.read',
+    'quotes.write',
+    'reports.contractVisits',
+    'reports.customerHistory',
+    'reports.inspection',
+    'reports.pdf',
+    'reports.siteHistory',
+    'search.use',
+    'sites.read',
+    'sites.write',
+    'visits.list',
+    'visits.view',
+    'workOrders.view',
+  ],
+  SUPERVISOR: [
+    'assets.read',
+    'branches.read',
+    'complaints.read',
+    'contracts.generateSchedule',
+    'contracts.read',
+    'customers.read',
+    'dashboard.technicianPerformance',
+    'dashboard.view',
+    'inspections.complete',
+    'inspections.read',
+    'inspections.write',
+    'inventory.read',
+    'planning.agreePlan',
+    'planning.createRetreatment',
+    'planning.readPlan',
+    'planning.writePlan',
+    'procurement.read',
+    'projects.read',
+    'quality.manageChecklists',
+    'quality.manageIncidents',
+    'quality.read',
+    'quality.reportIncident',
+    'quality.submitChecklist',
+    'reports.activity',
+    'reports.complaints',
+    'reports.contractVisits',
+    'reports.customerHistory',
+    'reports.inspection',
+    'reports.materialConsumption',
+    'reports.pdf',
+    'reports.retreatments',
+    'reports.service',
+    'reports.siteHistory',
+    'reports.stockPosition',
+    'search.use',
+    'sites.read',
+    'staff.read',
+    'staff.recordAttendance',
+    'teams.read',
+    'uploads.photos',
+    'visits.list',
+    'visits.schedule',
+    'visits.view',
+    'workOrders.actForOthers',
+    'workOrders.execute',
+    'workOrders.list',
+    'workOrders.review',
+    'workOrders.view',
+  ],
+  TECHNICIAN: [
+    'branches.read',
+    'inspections.complete',
+    'inspections.read',
+    'inventory.read',
+    'planning.readPlan',
+    'quality.read',
+    'quality.reportIncident',
+    'reports.inspection',
+    'reports.pdf',
+    'reports.service',
+    'search.use',
+    'sites.read',
+    'uploads.photos',
+    'visits.view',
+    'workOrders.execute',
+    'workOrders.view',
+  ],
+  WAREHOUSE: [
+    'assets.read',
+    'assets.write',
+    'branches.read',
+    'inventory.read',
+    'inventory.write',
+    'procurement.read',
+    'procurement.write',
+    'quality.read',
+    'quality.reportIncident',
+    'reports.materialConsumption',
+    'reports.pdf',
+    'reports.stockPosition',
+    'search.use',
+    'workOrders.view',
+  ],
+  FINANCE: [
+    'branches.read',
+    'contracts.read',
+    'customers.read',
+    'dashboard.revenue',
+    'dashboard.view',
+    'expenses.create',
+    'expenses.read',
+    'invoices.read',
+    'invoices.recordPayment',
+    'invoices.write',
+    'procurement.approve',
+    'procurement.read',
+    'quotes.read',
+    'reports.activity',
+    'reports.customerHistory',
+    'reports.pdf',
+    'reports.profitability',
+    'reports.retreatments',
+    'reports.revenueAndExpenses',
+    'search.use',
+    'workOrders.view',
+  ],
+  QUALITY_OFFICER: [
+    'branches.read',
+    'complaints.read',
+    'complaints.resolve',
+    'complaints.write',
+    'customers.read',
+    'dashboard.view',
+    'inspections.read',
+    'inventory.read',
+    'planning.createRetreatment',
+    'quality.manageChecklists',
+    'quality.manageIncidents',
+    'quality.read',
+    'quality.reportIncident',
+    'quality.submitChecklist',
+    'reports.complaints',
+    'reports.pdf',
+    'reports.retreatments',
+    'reports.service',
+    'search.use',
+    'sites.read',
+    'staff.read',
+    'uploads.photos',
+    'visits.list',
+    'visits.view',
+    'workOrders.list',
+    'workOrders.review',
+    'workOrders.view',
+  ],
+  MARKETING: ['branches.read', 'reports.pdf', 'search.use'],
+};
+
+describe('permission catalogue — defaults', () => {
+  it.each(Object.keys(EXPECTED_DEFAULTS))(
+    'grants %s exactly its pre-permissions access',
+    (role) => {
+      expect([...defaultPermissionsFor(role as RoleName)].sort()).toEqual(
+        EXPECTED_DEFAULTS[role],
+      );
+    },
+  );
+
+  it('covers every role but senior management', () => {
+    expect(Object.keys(EXPECTED_DEFAULTS).sort()).toEqual(
+      Object.values(RoleName)
+        .filter((r) => r !== RoleName.SENIOR_MANAGEMENT)
+        .sort(),
+    );
+  });
+
+  it('gives senior management every key', () => {
+    expect(defaultPermissionsFor(RoleName.SENIOR_MANAGEMENT)).toEqual([
+      ...PERMISSION_KEYS,
+    ]);
+  });
+
+  it('never grants an admin-only key by default', () => {
+    expect([...ADMIN_ONLY]).toEqual(['permissions.manage']);
+    for (const role of Object.keys(EXPECTED_DEFAULTS)) {
+      expect(defaultPermissionsFor(role as RoleName)).not.toContain(
+        'permissions.manage',
+      );
+    }
+  });
+
+  it('has no duplicate keys', () => {
+    expect(new Set(PERMISSION_KEYS).size).toBe(PERMISSION_KEYS.length);
+  });
+
+  it('rejects malformed module and action names at declaration', () => {
+    expect(() => definePermissions('Bad-Module', { read: [] })).toThrow();
+    expect(() => definePermissions('fine', { 'no.dots': [] })).toThrow();
+  });
+});
+
+describe('permission catalogue — frontend mirror', () => {
+  const frontend = join(__dirname, '../../../frontend');
+  // The backend can be checked out or deployed on its own; nothing to compare.
+  const run = existsSync(join(frontend, 'src/lib/permissions.ts'))
+    ? it
+    : it.skip;
+
+  run(
+    'lists exactly the catalogue keys in frontend/src/lib/permissions.ts',
+    () => {
+      const source = readFileSync(
+        join(frontend, 'src/lib/permissions.ts'),
+        'utf8',
+      );
+      const block = /PERMISSION_KEYS\s*=\s*\[([\s\S]*?)\]\s*as const/.exec(
+        source,
+      );
+      expect(block).not.toBeNull();
+      const mirrored = [...block![1].matchAll(/["']([\w.]+)["']/g)].map(
+        (m) => m[1],
+      );
+      expect(mirrored.sort()).toEqual([...PERMISSION_KEYS].sort());
+    },
+  );
+
+  run.each(['en', 'ar'])(
+    'labels every module and action in %s.json',
+    (locale) => {
+      const messages = JSON.parse(
+        readFileSync(join(frontend, `messages/${locale}.json`), 'utf8'),
+      ) as {
+        permissions?: {
+          modules?: Record<string, string>;
+          actions?: Record<string, Record<string, string>>;
+        };
+      };
+      const missing = PERMISSION_CATALOGUE.filter(
+        (e) =>
+          !messages.permissions?.modules?.[e.module] ||
+          !messages.permissions?.actions?.[e.module]?.[e.action],
+      ).map((e) => e.key);
+      expect(missing).toEqual([]);
+    },
+  );
+});

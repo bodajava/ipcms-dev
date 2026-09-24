@@ -30,11 +30,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import {
   ContractFrequency,
   ContractStatus,
-  RoleName,
   VisitKind,
 } from '../../generated/prisma/enums';
 
@@ -234,26 +233,13 @@ export class ContractsService {
   }
 }
 
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES,
-  RoleName.SUPERVISOR,
-  RoleName.FINANCE,
-];
-const WRITE = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES,
-];
-
 @ApiTags('contracts')
 @ApiBearerAuth()
 @Controller('contracts')
 export class ContractsController {
   constructor(private readonly service: ContractsService) {}
 
-  @Roles(...READ)
+  @RequirePermission('contracts.read')
   @Get()
   @ApiOperation({
     summary: 'List contracts; pass expiringInDays for the renewal queue',
@@ -270,17 +256,13 @@ export class ContractsController {
     );
   }
 
-  @Roles(...READ)
+  @RequirePermission('contracts.read')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
-  @Roles(
-    RoleName.SENIOR_MANAGEMENT,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SUPERVISOR,
-  )
+  @RequirePermission('contracts.generateSchedule')
   @Post(':id/generate-schedule')
   @ApiOperation({
     summary: 'Generate the visit schedule this contract implies',
@@ -289,7 +271,7 @@ export class ContractsController {
     return this.service.generateSchedule(id, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('contracts.write')
   @Post(':id/renew')
   @ApiOperation({
     summary: 'Renew into a new contract, preserving the old one',
@@ -298,7 +280,7 @@ export class ContractsController {
     return this.service.renew(id, dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('contracts.write')
   @Patch(':id/status/:status')
   setStatus(@Param('id') id: string, @Param('status') status: ContractStatus) {
     return this.service.setStatus(id, status);

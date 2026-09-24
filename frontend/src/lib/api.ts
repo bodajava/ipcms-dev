@@ -17,6 +17,11 @@ export interface AuthUser {
   email: string;
   fullName: string;
   role: string;
+  /**
+   * Effective permission keys (role grants plus personal exceptions), as the
+   * server resolved them when the session was issued or last refreshed.
+   */
+  permissions: string[];
 }
 
 export interface SessionResponse {
@@ -101,6 +106,18 @@ export async function login(email: string, password: string): Promise<SessionRes
 // user out. This promise collapses them into a single round trip.
 let inFlightRefresh: Promise<SessionResponse | null> | null = null;
 
+// Told about every silent refresh, so the signed-in user (and with it their
+// permissions) is replaced when an administrator has changed them — at the
+// latest when the 15-minute access token next expires.
+const sessionListeners = new Set<(session: SessionResponse) => void>();
+
+export function onSessionRefreshed(listener: (session: SessionResponse) => void) {
+  sessionListeners.add(listener);
+  return () => {
+    sessionListeners.delete(listener);
+  };
+}
+
 // Exchanges the httpOnly refresh cookie for a fresh access token. Returns
 // null when there's no valid session — that's the normal "not logged in"
 // path, not an error.
@@ -117,6 +134,7 @@ export function restoreSession(): Promise<SessionResponse | null> {
       }
       const session: SessionResponse = await res.json();
       setAccessToken(session.accessToken);
+      sessionListeners.forEach((listener) => listener(session));
       return session;
     } finally {
       inFlightRefresh = null;
@@ -473,6 +491,12 @@ async function patchJson<T>(path: string, body: unknown): Promise<T> {
 
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   const res = await apiFetch(path, { method: 'POST', body: JSON.stringify(body) });
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.json();
+}
+
+async function putJson<T>(path: string, body: unknown): Promise<T> {
+  const res = await apiFetch(path, { method: 'PUT', body: JSON.stringify(body) });
   if (!res.ok) throw new ApiError(await parseError(res), res.status);
   return res.json();
 }
@@ -1340,6 +1364,58 @@ export const updateUser = (
   id: string,
   input: { role?: string; isActive?: boolean; fullName?: string; branchId?: string },
 ) => patchJson<UserRow>(`/auth/users/${id}`, input);
+
+// --- permissions (نظام الصلاحيات) ---------------------------------------------
+
+export interface PermissionCatalogueEntry {
+  key: string;
+  module: string;
+  action: string;
+  /** Pinned to senior management; never grantable. */
+  adminOnly: boolean;
+  defaultRoles: string[];
+}
+export const getPermissionCatalogue = () =>
+  getJson<PermissionCatalogueEntry[]>('/permissions/catalogue');
+
+export interface RolePermissionsRow {
+  role: string;
+  /** Senior management: holds everything, not editable. */
+  locked: boolean;
+  permissions: string[];
+  defaults: string[];
+}
+export const getRolePermissions = () =>
+  getJson<RolePermissionsRow[]>('/permissions/roles');
+export const updateRolePermissions = (role: string, permissions: string[]) =>
+  putJson<RolePermissionsRow>(`/permissions/roles/${role}`, { permissions });
+export const resetRolePermissions = (role: string) =>
+  postJson<RolePermissionsRow>(`/permissions/roles/${role}/reset`, {});
+
+export type PermissionEffect = 'ALLOW' | 'DENY';
+export interface PermissionOverride {
+  permission: string;
+  effect: PermissionEffect;
+  reason?: string | null;
+  expiresAt?: string | null;
+}
+export interface UserPermissions {
+  userId: string;
+  fullName: string;
+  role: string;
+  locked: boolean;
+  rolePermissions: string[];
+  overrides: (PermissionOverride & {
+    expired: boolean;
+    grantedBy: { id: string; fullName: string } | null;
+    updatedAt: string;
+  })[];
+  effective: string[];
+}
+export const getUserPermissions = (userId: string) =>
+  getJson<UserPermissions>(`/permissions/users/${userId}`);
+export const updateUserOverrides = (userId: string, overrides: PermissionOverride[]) =>
+  putJson<UserPermissions>(`/permissions/users/${userId}/overrides`, { overrides });
 
 // The account changed is always the caller's own — the server takes the id
 // from the token, never from the body.

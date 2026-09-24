@@ -29,11 +29,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { CostingService } from './costing.service';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import {
   InterventionKind,
   InterventionOwner,
-  RoleName,
 } from '../../generated/prisma/enums';
 
 export class PlanItemDto {
@@ -253,12 +252,6 @@ export class PlanningService {
   }
 }
 
-const PLANNERS = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SUPERVISOR,
-];
-
 @ApiTags('planning')
 @ApiBearerAuth()
 @Controller()
@@ -268,49 +261,49 @@ export class PlanningController {
     private readonly costing: CostingService,
   ) {}
 
-  @Roles(...PLANNERS, RoleName.SALES, RoleName.TECHNICIAN)
+  @RequirePermission('planning.readPlan')
   @Get('inspections/:id/plan')
   @ApiOperation({ summary: 'The treatment plan for an inspection (§6)' })
   plan(@Param('id') id: string) {
     return this.service.plan(id);
   }
 
-  @Roles(...PLANNERS)
+  @RequirePermission('planning.writePlan')
   @Post('inspections/:id/plan')
   @ApiOperation({ summary: 'Write or revise the treatment plan (§6)' })
   savePlan(@Param('id') id: string, @Body() dto: CreatePlanDto) {
     return this.service.savePlan(id, dto);
   }
 
-  @Roles(...PLANNERS, RoleName.SALES)
+  @RequirePermission('planning.agreePlan')
   @Post('inspections/:id/plan/agree')
   @ApiOperation({ summary: 'Mark the plan agreed with the customer' })
   agree(@Param('id') id: string) {
     return this.service.agreePlan(id);
   }
 
-  @Roles(...PLANNERS, RoleName.QUALITY_OFFICER)
+  @RequirePermission('planning.createRetreatment')
   @Post('retreatments')
   @ApiOperation({ summary: 'Book a re-treatment against a visit (§14)' })
   createRetreatment(@Body() dto: CreateRetreatmentDto) {
     return this.service.createRetreatment(dto);
   }
 
-  @Roles(...PLANNERS, RoleName.QUALITY_OFFICER, RoleName.FINANCE)
+  @RequirePermission('reports.retreatments')
   @Get('reports/retreatments')
   @ApiOperation({ summary: 'Rework, its causes and its cost (§14, §17)' })
   retreatmentReport() {
     return this.service.retreatmentReport();
   }
 
-  @Roles(RoleName.SENIOR_MANAGEMENT, RoleName.FINANCE)
+  @RequirePermission('reports.profitability')
   @Get('reports/job-cost/:workOrderId')
   @ApiOperation({ summary: 'What one job cost to carry out (§17)' })
   jobCost(@Param('workOrderId') workOrderId: string) {
     return this.costing.jobCost(workOrderId);
   }
 
-  @Roles(RoleName.SENIOR_MANAGEMENT, RoleName.FINANCE)
+  @RequirePermission('reports.profitability')
   @Get('reports/customer-profitability/:customerId')
   @ApiOperation({
     summary: 'Revenue against cost to serve, before overhead (§17)',
@@ -319,13 +312,13 @@ export class PlanningController {
     return this.costing.customerProfitability(customerId);
   }
 
-  @Roles(RoleName.SENIOR_MANAGEMENT, RoleName.FINANCE)
+  @RequirePermission('reports.profitability')
   @Get('reports/contract-profitability/:contractId')
   contractProfitability(@Param('contractId') contractId: string) {
     return this.costing.contractProfitability(contractId);
   }
 
-  @Roles(RoleName.SENIOR_MANAGEMENT, RoleName.FINANCE)
+  @RequirePermission('reports.profitability')
   @Get('reports/project-profitability/:projectId')
   projectProfitability(@Param('projectId') projectId: string) {
     return this.costing.projectProfitability(projectId);

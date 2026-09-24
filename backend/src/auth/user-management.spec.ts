@@ -1,4 +1,8 @@
-import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 import { AuthService } from './auth.service';
 import { RoleName } from '../../generated/prisma/enums';
@@ -14,6 +18,7 @@ import type { PrismaService } from '../prisma/prisma.service';
  */
 
 const ADMIN = 'admin-id';
+const SM = RoleName.SENIOR_MANAGEMENT;
 const OTHER = 'other-id';
 
 function stub({
@@ -52,7 +57,7 @@ function stub({
   } as unknown as PrismaService;
 
   return {
-    service: new AuthService(prisma, {} as never),
+    service: new AuthService(prisma, {} as never, {} as never),
     updates,
   };
 }
@@ -63,7 +68,7 @@ describe('AuthService — account administration', () => {
       target: { id: ADMIN, role: RoleName.SENIOR_MANAGEMENT },
     });
     await expect(
-      service.updateUser(ADMIN, ADMIN, { role: RoleName.SALES }),
+      service.updateUser(ADMIN, ADMIN, { role: RoleName.SALES }, SM),
     ).rejects.toThrow(/your own administrator access/);
   });
 
@@ -72,7 +77,7 @@ describe('AuthService — account administration', () => {
       target: { id: ADMIN, role: RoleName.SENIOR_MANAGEMENT },
     });
     await expect(
-      service.updateUser(ADMIN, ADMIN, { isActive: false }),
+      service.updateUser(ADMIN, ADMIN, { isActive: false }, SM),
     ).rejects.toThrow(/your own administrator access/);
   });
 
@@ -84,7 +89,7 @@ describe('AuthService — account administration', () => {
       remainingAdmins: 0,
     });
     await expect(
-      service.updateUser(ADMIN, OTHER, { role: RoleName.SALES }),
+      service.updateUser(ADMIN, OTHER, { role: RoleName.SALES }, SM),
     ).rejects.toThrow(/last active senior manager/);
   });
 
@@ -93,7 +98,7 @@ describe('AuthService — account administration', () => {
       target: { id: OTHER, role: RoleName.SENIOR_MANAGEMENT },
       remainingAdmins: 2,
     });
-    await service.updateUser(ADMIN, OTHER, { role: RoleName.SALES });
+    await service.updateUser(ADMIN, OTHER, { role: RoleName.SALES }, SM);
     expect(updates).toHaveLength(1);
   });
 
@@ -103,8 +108,63 @@ describe('AuthService — account administration', () => {
       target: { id: OTHER, role: RoleName.TECHNICIAN },
       remainingAdmins: 0,
     });
-    await service.updateUser(ADMIN, OTHER, { isActive: false });
+    await service.updateUser(ADMIN, OTHER, { isActive: false }, SM);
     expect(updates[0].data).toMatchObject({ isActive: false });
+  });
+});
+
+describe('AuthService — who may hand out senior management', () => {
+  // Once users.manage is granted beyond senior management, an operations
+  // manager holding it must not be able to mint (or become) a superuser.
+  const OM = RoleName.OPERATIONS_MANAGER;
+
+  it('refuses a non-senior manager promoting someone to senior management', async () => {
+    const { service, updates } = stub({
+      target: { id: OTHER, role: RoleName.SALES },
+    });
+    await expect(
+      service.updateUser(ADMIN, OTHER, { role: SM }, OM),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(updates).toHaveLength(0);
+  });
+
+  it('refuses a non-senior manager promoting themselves', async () => {
+    const { service, updates } = stub({
+      target: { id: ADMIN, role: OM },
+    });
+    await expect(
+      service.updateUser(ADMIN, ADMIN, { role: SM }, OM),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(updates).toHaveLength(0);
+  });
+
+  it("refuses a non-senior manager editing a senior manager's account", async () => {
+    const { service, updates } = stub({
+      target: { id: OTHER, role: SM },
+      remainingAdmins: 3,
+    });
+    await expect(
+      service.updateUser(ADMIN, OTHER, { isActive: false }, OM),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(updates).toHaveLength(0);
+  });
+
+  it('refuses a non-senior manager creating a senior manager account', async () => {
+    const { service } = stub({ target: { id: OTHER, role: RoleName.SALES } });
+    await expect(
+      service.createUser(
+        { email: 'n@x.y', fullName: 'New', role: SM, password: 'long-enough' },
+        OM,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('lets a non-senior manager with users.manage change an ordinary account', async () => {
+    const { service, updates } = stub({
+      target: { id: OTHER, role: RoleName.TECHNICIAN },
+    });
+    await service.updateUser(ADMIN, OTHER, { role: RoleName.WAREHOUSE }, OM);
+    expect(updates).toHaveLength(1);
   });
 });
 
@@ -118,7 +178,7 @@ describe('AuthService — changing your own password', () => {
       },
       refreshToken: { updateMany: () => Promise.resolve({}) },
     } as unknown as PrismaService;
-    return new AuthService(prisma, {} as never);
+    return new AuthService(prisma, {} as never, {} as never);
   }
 
   it('refuses a wrong current password', async () => {

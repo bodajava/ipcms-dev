@@ -33,14 +33,10 @@ import { ReferenceService } from '../common/reference.service';
 import { StorageService } from '../storage/storage.service';
 import { asStringArray } from '../common/json-array';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
-import { Roles } from '../auth/decorators/roles.decorator';
+import { RequirePermission } from '../permissions/require-permission.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
-import {
-  InspectionStatus,
-  RoleName,
-  SeverityLevel,
-} from '../../generated/prisma/enums';
+import { InspectionStatus, SeverityLevel } from '../../generated/prisma/enums';
 
 export class FindingDto {
   @ApiProperty() @IsUUID() pestTypeId: string;
@@ -199,28 +195,13 @@ export class InspectionsService {
   }
 }
 
-const READ = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES,
-  RoleName.SUPERVISOR,
-  RoleName.TECHNICIAN,
-  RoleName.QUALITY_OFFICER,
-];
-const WRITE = [
-  RoleName.SENIOR_MANAGEMENT,
-  RoleName.OPERATIONS_MANAGER,
-  RoleName.SALES,
-  RoleName.SUPERVISOR,
-];
-
 @ApiTags('inspections')
 @ApiBearerAuth()
 @Controller('inspections')
 export class InspectionsController {
   constructor(private readonly service: InspectionsService) {}
 
-  @Roles(...READ)
+  @RequirePermission('inspections.read')
   @Get()
   findAll(
     @Query() dto: PaginationDto,
@@ -229,20 +210,20 @@ export class InspectionsController {
     return this.service.findAll(dto, status);
   }
 
-  @Roles(...READ)
+  @RequirePermission('inspections.read')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('inspections.write')
   @Post()
   @ApiOperation({ summary: 'Schedule an inspection' })
   create(@Body() dto: CreateInspectionDto) {
     return this.service.create(dto);
   }
 
-  @Roles(...WRITE)
+  @RequirePermission('inspections.write')
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateInspectionDto) {
     return this.service.update(id, dto);
@@ -250,12 +231,7 @@ export class InspectionsController {
 
   // Technicians and supervisors carry out inspections in the field, so they
   // can complete one; sales cannot.
-  @Roles(
-    RoleName.SENIOR_MANAGEMENT,
-    RoleName.OPERATIONS_MANAGER,
-    RoleName.SUPERVISOR,
-    RoleName.TECHNICIAN,
-  )
+  @RequirePermission('inspections.complete')
   @Post(':id/complete')
   @ApiOperation({
     summary: 'Record findings and risk assessment, closing the inspection',

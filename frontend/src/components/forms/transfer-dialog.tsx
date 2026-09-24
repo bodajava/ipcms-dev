@@ -82,7 +82,7 @@ export function TransferStockDialog() {
     onError: () => setError(tForms("error")),
   });
 
-  if (!can(user?.role, "manageStock")) return null;
+  if (!can(user, "inventory.write")) return null;
 
   return (
     <FormDialog

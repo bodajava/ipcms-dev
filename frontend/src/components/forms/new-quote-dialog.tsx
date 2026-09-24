@@ -113,7 +113,7 @@ export function NewQuoteDialog() {
   const setLine = (i: number, patch: Partial<Line>) =>
     setLines((prev) => prev.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
 
-  if (!can(user?.role, "createCustomer")) return null;
+  if (!can(user, "quotes.write")) return null;
 
   return (
     <FormDialog

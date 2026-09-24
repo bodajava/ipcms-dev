@@ -28,7 +28,7 @@ export default function QualityPage() {
   const [page, setPage] = useState(1);
   const [closing, setClosing] = useState<IncidentRow | null>(null);
   const { user } = useAuth();
-  const mayClose = can(user?.role, "closeIncident");
+  const mayClose = can(user, "quality.manageIncidents");
   const queryClient = useQueryClient();
   const investigate = useMutation({
     mutationFn: investigateIncident,

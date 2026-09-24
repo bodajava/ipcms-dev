@@ -59,7 +59,7 @@ const stamp = Date.now().toString().slice(-6);
 async function main() {
   console.log(`\nManual §20, end to end, against ${API}\n`);
 
-  await signIn('admin@psases.dev');
+  await signIn('admin@ipcms.dev');
 
   // 1–2 customer and site
   const customer = await call('POST', '/customers', {
@@ -160,7 +160,7 @@ async function main() {
   step(11, 'visit assigned', fieldTech.fullName);
 
   // 12–13 the technician does the work
-  await signIn('technician@psases.dev');
+  await signIn('technician@ipcms.dev');
   const workOrder = await call('POST', `/work-orders/start/${visit.id}`, {});
   step(12, 'work started on the phone', workOrder.reference);
 
@@ -175,7 +175,7 @@ async function main() {
   step(13, 'materials, signature and advice recorded', batch ? batch.batchNo : 'no stock available');
 
   // 14 supervisor review
-  await signIn('supervisor@psases.dev');
+  await signIn('supervisor@ipcms.dev');
   await call('POST', `/work-orders/${workOrder.id}/review`, {
     approved: true,
     notes: 'Work matches the plan.',
@@ -183,7 +183,7 @@ async function main() {
   step(14, 'service reviewed and approved');
 
   // 15 service report
-  await signIn('admin@psases.dev');
+  await signIn('admin@ipcms.dev');
   const report = await call('GET', `/reports/service/${workOrder.id}`);
   if (!report.signed) throw new Error('service report does not show a signature');
   step(15, 'service report issued', `${report.materials.length} material line(s), signed`);

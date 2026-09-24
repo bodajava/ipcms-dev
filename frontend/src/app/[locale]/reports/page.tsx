@@ -688,7 +688,7 @@ function RevenueAndExpensesReport({ days }: { days: number }) {
   const tCat = useTranslations("expenseCategory");
   const locale = useLocale();
   const { user } = useAuth();
-  const mayView = can(user?.role, "seeProfitability");
+  const mayView = can(user, "reports.profitability");
 
   const from = useMemo(() => {
     const d = new Date();
