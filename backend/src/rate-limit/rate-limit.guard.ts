@@ -44,10 +44,7 @@ export class RateLimitGuard implements CanActivate {
       ? `ratelimit:${request.method}:${request.path}:${request.ip}`
       : `ratelimit:global:${request.ip}`;
 
-    const count = await this.redis.incr(key);
-    if (count === 1) {
-      await this.redis.expire(key, effective.windowSeconds);
-    }
+    const count = await this.redis.incr(key, effective.windowSeconds);
     if (count > effective.limit) {
       throw new HttpException(
         'Too many requests — try again later',

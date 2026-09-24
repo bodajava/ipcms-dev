@@ -44,8 +44,13 @@ export class KvService {
    * accumulating forever — a plain row has no TTL-driven deletion to do
    * that for it.
    */
-  async incr(key: string): Promise<number> {
-    const defaultExpiry = new Date(Date.now() + 60 * 60 * 1000);
+  async incr(key: string, ttlSeconds?: number): Promise<number> {
+    // With a TTL the window is set in the same statement that starts it.
+    // Leaving it to a follow-up expire() raced: two requests arriving
+    // together could both read a count above 1, so neither set the window
+    // and the one-hour default applied, which let a busy page trip the
+    // global rate limit for an hour.
+    const defaultExpiry = new Date(Date.now() + (ttlSeconds ?? 60 * 60) * 1000);
     await this.prisma.$executeRaw`
       INSERT INTO KeyValueEntry (\`key\`, value, count, expiresAt, createdAt)
       VALUES (${key}, '', 1, ${defaultExpiry}, NOW())
