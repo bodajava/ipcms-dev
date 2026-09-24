@@ -166,17 +166,24 @@ export interface QuoteForPdf {
   validUntil?: Date | null;
   terms?: string | null;
   notes?: string | null;
+  title?: string | null;
   subtotal: Decimalish;
+  discountAmount?: Decimalish;
+  discountTotal?: Decimalish;
   taxRate: Decimalish;
   taxTotal: Decimalish;
   total: Decimalish;
-  customer: { name: string };
+  rejectedReason?: string | null;
+  customer: { name: string; taxNumber?: string | null };
+  site?: { name: string; city?: string | null } | null;
   inspection?: { site?: { name: string } | null } | null;
+  createdBy?: { fullName: string } | null;
   lines: {
     description?: string | null;
     areaSqm?: Decimalish;
     quantity: Decimalish;
     unitPrice: Decimalish;
+    discountRate?: Decimalish;
     lineTotal: Decimalish;
     serviceType: { nameAr: string; nameEn: string };
   }[];
@@ -190,17 +197,29 @@ export function quoteDocument(
   const L = pdfLabels(locale);
   const T = L.quote;
   const m = (v: Decimalish) => money(v, opts.currency, locale);
-  const site = quote.inspection?.site?.name;
+  const site = quote.site?.name ?? quote.inspection?.site?.name;
+  const num = (v: Decimalish) => Number(v?.toString() ?? 0);
+  const discountTotal = num(quote.discountTotal);
+  const extra = num(quote.discountAmount);
+  const lineDiscounts = discountTotal - extra;
+  const anyLineDiscount = quote.lines.some((l) => num(l.discountRate) > 0);
   return {
     locale,
     title: `${T.title} ${quote.reference}`,
+    ...(quote.title ? { subtitle: quote.title } : {}),
     summary: [
       { label: T.customer, value: quote.customer.name },
+      ...(quote.customer.taxNumber
+        ? [{ label: T.customerTaxNo, value: quote.customer.taxNumber }]
+        : []),
       ...(site ? [{ label: T.site, value: site }] : []),
       { label: T.reference, value: quote.reference },
       { label: T.date, value: isoDate(quote.createdAt, opts.timeZone) },
       { label: T.validUntil, value: isoDate(quote.validUntil, opts.timeZone) },
       { label: T.status, value: L.quoteStatus[quote.status] ?? quote.status },
+      ...(quote.createdBy
+        ? [{ label: T.preparedBy, value: quote.createdBy.fullName }]
+        : []),
     ],
     columns: [
       { key: 'service', label: T.service, width: 1.6 },
@@ -208,6 +227,16 @@ export function quoteDocument(
       { key: 'area', label: T.area, align: 'end', width: 0.8 },
       { key: 'quantity', label: T.quantity, align: 'end', width: 0.7 },
       { key: 'unitPrice', label: T.unitPrice, align: 'end', width: 1.2 },
+      ...(anyLineDiscount
+        ? [
+            {
+              key: 'discount',
+              label: T.discount,
+              align: 'end' as const,
+              width: 0.8,
+            },
+          ]
+        : []),
       { key: 'lineTotal', label: T.lineTotal, align: 'end', width: 1.3 },
     ],
     orientation: 'portrait',
@@ -217,9 +246,25 @@ export function quoteDocument(
       area: l.areaSqm != null ? quantity(l.areaSqm) : '',
       quantity: quantity(l.quantity),
       unitPrice: m(l.unitPrice),
+      ...(anyLineDiscount
+        ? {
+            discount: num(l.discountRate) > 0 ? `${rate(l.discountRate)}%` : '',
+          }
+        : {}),
       lineTotal: m(l.lineTotal),
     })),
     totals: [
+      ...(discountTotal > 0
+        ? [
+            { label: T.gross, value: m(num(quote.subtotal) + discountTotal) },
+            ...(lineDiscounts > 0.004
+              ? [{ label: T.lineDiscounts, value: m(-lineDiscounts) }]
+              : []),
+            ...(extra > 0
+              ? [{ label: T.extraDiscount, value: m(-extra) }]
+              : []),
+          ]
+        : []),
       { label: T.subtotal, value: m(quote.subtotal) },
       { label: T.tax(rate(quote.taxRate)), value: m(quote.taxTotal) },
       { label: T.total, value: m(quote.total) },
@@ -227,6 +272,9 @@ export function quoteDocument(
     sections: [
       ...(quote.terms ? [{ title: T.terms, body: quote.terms }] : []),
       ...(quote.notes ? [{ title: T.notes, body: quote.notes }] : []),
+      ...(quote.status === 'REJECTED' && quote.rejectedReason
+        ? [{ title: T.rejectedReason, body: quote.rejectedReason }]
+        : []),
     ],
   };
 }

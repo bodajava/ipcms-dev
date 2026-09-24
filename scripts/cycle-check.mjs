@@ -129,6 +129,10 @@ async function main() {
   });
   step(7, 'quote prepared', `${quote.reference} · ${quote.total}`);
 
+  // 7.5 sent to the customer: a quote goes DRAFT → SENT → ACCEPTED
+  await call('PATCH', `/quotes/${quote.id}/send`, {});
+  step(7.5, 'quote sent to the customer');
+
   // 8–9 accepted, becomes a contract
   const contract = await call('POST', `/quotes/${quote.id}/accept`, {
     siteId: site.id,

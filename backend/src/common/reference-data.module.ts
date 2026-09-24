@@ -3,6 +3,8 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 import { AnyAuthenticated } from '../permissions/require-permission.decorator';
 import { RoleName } from '../../generated/prisma/enums';
+import { PdfModule } from '../pdf/pdf.module';
+import { CompanyProfileService } from '../pdf/company-profile.service';
 
 // Lookup lists every form needs (pest types, services, teams, technicians).
 // Readable by any authenticated user — a technician filling in findings needs
@@ -81,7 +83,19 @@ export class ReferenceDataService {
 @AnyAuthenticated()
 @Controller('reference-data')
 export class ReferenceDataController {
-  constructor(private readonly service: ReferenceDataService) {}
+  constructor(
+    private readonly service: ReferenceDataService,
+    private readonly company: CompanyProfileService,
+  ) {}
+
+  // The letterhead a printed document carries: the same profile the PDFs
+  // use (setup wizard first, COMPANY_* env as the fallback), so the printed
+  // page and the PDF never disagree.
+  @Get('company')
+  @ApiOperation({ summary: 'The company profile for printed documents' })
+  companyProfile() {
+    return this.company.get();
+  }
 
   @Get('pest-types')
   @ApiOperation({ summary: 'Pest catalogue (bilingual)' })
@@ -112,6 +126,7 @@ export class ReferenceDataController {
 }
 
 @Module({
+  imports: [PdfModule],
   controllers: [ReferenceDataController],
   providers: [ReferenceDataService],
 })

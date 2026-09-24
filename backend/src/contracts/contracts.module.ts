@@ -105,6 +105,8 @@ export class ContractsService {
         include: {
           customer: { select: { id: true, name: true } },
           site: { select: { id: true, name: true, city: true } },
+          // The quote this contract was accepted from, for the list's link.
+          quote: { select: { id: true, reference: true } },
           // Active signatures only; the images stay on the document view.
           _count: {
             select: {

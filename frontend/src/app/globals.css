@@ -281,3 +281,25 @@
     inset 0 1px 0 0 rgb(255 255 255 / 0.07),
     0 12px 32px -8px rgb(0 0 0 / 0.6);
 }
+
+/*
+ * Printing a document (a quotation) prints the document alone, on white:
+ * the shell's sidebar and header carry print:hidden, and the document's own
+ * action bar and side panels do the same.
+ */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .dark {
+    color-scheme: light;
+  }
+}

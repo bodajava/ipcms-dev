@@ -135,6 +135,7 @@ model User {
   teamMemberships            TeamMember[]
   inspections                Inspection[]               @relation("InspectionInspector")
   quotesCreated              Quote[]                    @relation("QuoteCreatedBy")
+  quoteEvents                QuoteEvent[]               @relation("QuoteEventActor")
   visitsAssigned             Visit[]                    @relation("VisitTechnician")
   workOrdersReviewed         WorkOrder[]                @relation("WorkOrderReviewer")
   stockMovements             StockMovement[]            @relation("StockMovementBy")
@@ -353,6 +354,7 @@ model Site {
   complaints  Complaint[]
   incidents   SafetyIncident[]
   projects    Project[]
+  quotes      Quote[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -523,25 +525,62 @@ enum QuoteStatus {
   EXPIRED
 }
 
+// The timeline of a quote: one row per transition, with who and why. The
+// timestamp columns on Quote are the denormalised "current facts" lists use.
+enum QuoteEventKind {
+  CREATED
+  UPDATED
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  // A new revision was cut from this quote.
+  REVISED
+}
+
 model Quote {
   id           String      @id @default(uuid())
   reference    String      @unique
   customer     Customer    @relation(fields: [customerId], references: [id])
   customerId   String
+  // The premises being priced. Optional so quotes that predate it stay valid;
+  // it pre-fills the site when the quote is accepted into a contract.
+  site         Site?       @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  siteId       String?
   inspection   Inspection? @relation(fields: [inspectionId], references: [id])
   inspectionId String?
   status       QuoteStatus @default(DRAFT)
+  // One-line subject shown under the document title.
+  title        String?     @db.VarChar(200)
   validUntil   DateTime?
-  terms        String?
-  notes        String?
+  terms        String?     @db.Text
+  notes        String?     @db.Text
 
-  subtotal Decimal @default(0) @db.Decimal(12, 2)
-  taxRate  Decimal @default(0) @db.Decimal(5, 2)
-  taxTotal Decimal @default(0) @db.Decimal(12, 2)
-  total    Decimal @default(0) @db.Decimal(12, 2)
+  // Stored money semantics (all rounded half-up to 2dp per line):
+  //   gross         = Σ qty × unitPrice          (= subtotal + discountTotal)
+  //   discountTotal = Σ line discounts + discountAmount
+  //   subtotal      = gross − discountTotal      (the taxable base)
+  //   taxTotal      = subtotal × taxRate / 100
+  //   total         = subtotal + taxTotal
+  subtotal       Decimal @default(0) @db.Decimal(12, 2)
+  // A flat, pre-tax discount on the whole quote.
+  discountAmount Decimal @default(0) @db.Decimal(12, 2)
+  discountTotal  Decimal @default(0) @db.Decimal(12, 2)
+  taxRate        Decimal @default(0) @db.Decimal(5, 2)
+  taxTotal       Decimal @default(0) @db.Decimal(12, 2)
+  total          Decimal @default(0) @db.Decimal(12, 2)
+
+  // Status timestamps, as on PurchaseOrder.
+  sentAt         DateTime?
+  acceptedAt     DateTime?
+  rejectedAt     DateTime?
+  rejectedReason String?   @db.Text
+  // Lineage, as Contract.renewedFromId: the quote this one revises.
+  revisedFromId  String?
 
   lines     QuoteLine[]
   contracts Contract[]
+  events    QuoteEvent[]
 
   createdBy   User?    @relation("QuoteCreatedBy", fields: [createdById], references: [id])
   createdById String?
@@ -550,21 +589,46 @@ model Quote {
 
   @@index([customerId])
   @@index([status])
+  @@index([siteId])
+  @@index([status, validUntil])
+  @@index([createdAt])
+  @@index([revisedFromId])
 }
 
 model QuoteLine {
   id            String      @id @default(uuid())
   quote         Quote       @relation(fields: [quoteId], references: [id], onDelete: Cascade)
   quoteId       String
+  // Print order.
+  sortOrder     Int         @default(0)
   serviceType   ServiceType @relation(fields: [serviceTypeId], references: [id])
   serviceTypeId String
-  description   String?
+  description   String?     @db.Text
   areaSqm       Decimal?    @db.Decimal(10, 2)
   quantity      Decimal     @default(1) @db.Decimal(10, 2)
   unitPrice     Decimal     @db.Decimal(12, 2)
+  // Percent, 0–100. lineTotal is net of it.
+  discountRate  Decimal     @default(0) @db.Decimal(5, 2)
   lineTotal     Decimal     @db.Decimal(12, 2)
 
-  @@index([quoteId])
+  @@index([quoteId, sortOrder])
+}
+
+model QuoteEvent {
+  id        String         @id @default(uuid())
+  quote     Quote          @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  quoteId   String
+  kind      QuoteEventKind
+  // The status after this event, when it changed one.
+  toStatus  QuoteStatus?
+  // Rejection reason, contract reference, revision reference.
+  note      String?        @db.Text
+  // Null for the system's expiry sweep.
+  actor     User?          @relation("QuoteEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorId   String?
+  createdAt DateTime       @default(now())
+
+  @@index([quoteId, createdAt])
 }
 
 // §7: monthly / quarterly / semi-annual / annual / custom visit programmes.

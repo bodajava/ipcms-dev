@@ -30,13 +30,16 @@ export function DashboardShell({
           the last item was dead space the height of the page. */}
       <aside
         data-testid="app-shell-nav"
-        className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-y-auto md:block"
+        className="sticky top-0 hidden h-dvh w-64 shrink-0 overflow-y-auto md:block print:hidden"
       >
         <SidebarNav />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <DashboardHeader title={title} subtitle={subtitle} />
-        <main className="flex flex-1 flex-col gap-6 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
+        {/* The frame never prints: a printed quote is the document alone. */}
+        <div className="contents print:hidden">
+          <DashboardHeader title={title} subtitle={subtitle} />
+        </div>
+        <main className="flex flex-1 flex-col gap-6 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 print:p-0">
           <PageTitleProvider title={title} subtitle={subtitle}>
             <RequireAuth>{children}</RequireAuth>
           </PageTitleProvider>

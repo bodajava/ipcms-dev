@@ -4,6 +4,7 @@ import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getContracts, type ContractRow } from "@/lib/api";
+import { Link } from "@/i18n/navigation";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { Button } from "@/components/ui/button";
 import { ContractVisitsDialog } from "@/components/reports/contract-visits-dialog";
@@ -60,6 +61,18 @@ export default function ContractsPage() {
       className: "tabular-nums",
     },
     { header: t("columns.visits"), cell: (r) => r._count.visits, align: "end" },
+    {
+      header: t("columns.quote"),
+      cell: (r) =>
+        r.quote ? (
+          <Link href={`/quotes/view?id=${r.quote.id}`} className="font-mono text-xs hover:underline">
+            <bdi>{r.quote.reference}</bdi>
+          </Link>
+        ) : (
+          "—"
+        ),
+      exportValue: (r) => r.quote?.reference ?? "",
+    },
     {
       header: t("columns.signed"),
       cell: (r) => {

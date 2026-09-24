@@ -545,8 +545,15 @@ async function main() {
     data: {
       reference: 'QT-2026-000001',
       customerId: customers[1].id,
+      siteId: factorySite.id,
       inspectionId: inspection.id,
       status: 'ACCEPTED',
+      title: 'Integrated pest management programme — production site',
+      terms:
+        'Prices valid for the stated period.\nPayment within 30 days of each monthly invoice.\nAny additional treatment outside the programme is quoted separately.',
+      createdById: byRole('SALES').id,
+      sentAt: daysFromNow(-14),
+      acceptedAt: daysFromNow(-10),
       taxRate: new Prisma.Decimal(14),
       subtotal: quoteSubtotal,
       taxTotal: quoteTax,
@@ -556,6 +563,7 @@ async function main() {
         create: [
           {
             serviceTypeId: services[1].id,
+            sortOrder: 0,
             description: 'Monthly rodent baiting programme',
             quantity: new Prisma.Decimal(12),
             unitPrice: new Prisma.Decimal(2500),
@@ -563,6 +571,7 @@ async function main() {
           },
           {
             serviceTypeId: services[0].id,
+            sortOrder: 1,
             description: 'Quarterly general treatment',
             quantity: new Prisma.Decimal(4),
             unitPrice: new Prisma.Decimal(3000),
@@ -570,6 +579,7 @@ async function main() {
           },
           {
             serviceTypeId: services[4].id,
+            sortOrder: 2,
             description: 'Loading-bay door proofing',
             quantity: new Prisma.Decimal(2),
             unitPrice: new Prisma.Decimal(3000),
@@ -602,6 +612,151 @@ async function main() {
       },
     },
   });
+
+  // The accepted quote's timeline, and three more quotes so the list, its
+  // filters and the stats strip have something to show (§6).
+  const salesUser = byRole('SALES');
+  await prisma.quoteEvent.createMany({
+    data: [
+      {
+        quoteId: quote.id,
+        kind: 'CREATED',
+        toStatus: 'DRAFT',
+        actorId: salesUser.id,
+        createdAt: daysFromNow(-16),
+      },
+      {
+        quoteId: quote.id,
+        kind: 'SENT',
+        toStatus: 'SENT',
+        actorId: salesUser.id,
+        createdAt: daysFromNow(-14),
+      },
+      {
+        quoteId: quote.id,
+        kind: 'ACCEPTED',
+        toStatus: 'ACCEPTED',
+        actorId: salesUser.id,
+        note: contract.reference,
+        createdAt: daysFromNow(-10),
+      },
+    ],
+  });
+  const demoQuotes = [
+    {
+      reference: 'QT-2026-000002',
+      customer: customers[3],
+      status: 'SENT' as const,
+      validUntil: daysFromNow(5),
+      unitPrice: 1800,
+      qty: 12,
+      discountRate: 10,
+      discountAmount: 0,
+      sentAt: daysFromNow(-3),
+      title: 'Monthly service — stores',
+    },
+    {
+      reference: 'QT-2026-000003',
+      customer: customers[4],
+      status: 'DRAFT' as const,
+      validUntil: daysFromNow(30),
+      unitPrice: 4500,
+      qty: 1,
+      discountRate: 0,
+      discountAmount: 500,
+      sentAt: null,
+      title: 'One-off disinfection',
+    },
+    {
+      reference: 'QT-2026-000004',
+      customer: customers[2],
+      status: 'REJECTED' as const,
+      validUntil: daysFromNow(-2),
+      unitPrice: 2200,
+      qty: 6,
+      discountRate: 0,
+      discountAmount: 0,
+      sentAt: daysFromNow(-25),
+      title: 'Bi-monthly programme',
+    },
+  ];
+  for (const d of demoQuotes) {
+    const gross = new Prisma.Decimal(d.unitPrice).mul(d.qty);
+    const lineTotal = gross
+      .mul(100 - d.discountRate)
+      .div(100)
+      .toDecimalPlaces(2);
+    const subtotal = lineTotal.sub(d.discountAmount);
+    const taxTotal = subtotal.mul(14).div(100).toDecimalPlaces(2);
+    const q = await prisma.quote.create({
+      data: {
+        reference: d.reference,
+        customerId: d.customer.id,
+        siteId: d.customer.sites[0]?.id ?? null,
+        status: d.status,
+        title: d.title,
+        validUntil: d.validUntil,
+        taxRate: new Prisma.Decimal(14),
+        discountAmount: new Prisma.Decimal(d.discountAmount),
+        discountTotal: gross.sub(subtotal),
+        subtotal,
+        taxTotal,
+        total: subtotal.add(taxTotal),
+        createdById: salesUser.id,
+        sentAt: d.sentAt,
+        rejectedAt: d.status === 'REJECTED' ? daysFromNow(-5) : null,
+        rejectedReason:
+          d.status === 'REJECTED' ? 'Customer chose a cheaper bid' : null,
+        lines: {
+          create: [
+            {
+              sortOrder: 0,
+              serviceTypeId: services[0].id,
+              description: 'General pest control visit',
+              quantity: new Prisma.Decimal(d.qty),
+              unitPrice: new Prisma.Decimal(d.unitPrice),
+              discountRate: new Prisma.Decimal(d.discountRate),
+              lineTotal,
+            },
+          ],
+        },
+      },
+    });
+    await prisma.quoteEvent.createMany({
+      data: [
+        {
+          quoteId: q.id,
+          kind: 'CREATED',
+          toStatus: 'DRAFT',
+          actorId: salesUser.id,
+          createdAt: daysFromNow(-28),
+        },
+        ...(d.sentAt
+          ? [
+              {
+                quoteId: q.id,
+                kind: 'SENT' as const,
+                toStatus: 'SENT' as const,
+                actorId: salesUser.id,
+                createdAt: d.sentAt,
+              },
+            ]
+          : []),
+        ...(d.status === 'REJECTED'
+          ? [
+              {
+                quoteId: q.id,
+                kind: 'REJECTED' as const,
+                toStatus: 'REJECTED' as const,
+                actorId: salesUser.id,
+                note: 'Customer chose a cheaper bid',
+                createdAt: daysFromNow(-5),
+              },
+            ]
+          : []),
+      ],
+    });
+  }
 
   // A contract close to expiry, so the renewal alert has a real subject.
   await prisma.contract.create({

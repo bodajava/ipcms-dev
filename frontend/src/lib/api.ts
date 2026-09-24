@@ -327,6 +327,7 @@ export interface ContractRow {
   value: string;
   customer: { id: string; name: string };
   site: { id: string; name: string; city: string };
+  quote?: { id: string; reference: string } | null;
   _count: { visits: number; signatures?: number };
 }
 
@@ -402,9 +403,11 @@ export interface SiteRow {
   _count: { areas: number; visits: number };
 }
 
-export const getSites = (page = 1, q = '', pageSize = 25) =>
+export const getSites = (page = 1, q = '', pageSize = 25, customerId?: string) =>
   getJson<Paginated<SiteRow>>(
-    `/sites?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+    `/sites?page=${page}&pageSize=${pageSize}${q ? `&q=${encodeURIComponent(q)}` : ''}${
+      customerId ? `&customerId=${encodeURIComponent(customerId)}` : ''
+    }`,
   );
 
 export interface ProductRow {
@@ -705,43 +708,156 @@ export interface ServiceTypeRow {
 
 export const getServiceTypes = () => getJson<ServiceTypeRow[]>('/reference-data/service-types');
 
+export interface QuoteLineInput {
+  serviceTypeId: string;
+  description?: string;
+  quantity?: number;
+  unitPrice: number;
+  areaSqm?: number;
+  discountRate?: number;
+}
+
 export interface CreateQuoteInput {
   customerId: string;
+  siteId?: string;
   inspectionId?: string;
+  title?: string;
   validUntil?: string;
   taxRate?: number;
+  discountAmount?: number;
   terms?: string;
   notes?: string;
-  lines: {
-    serviceTypeId: string;
-    description?: string;
-    quantity?: number;
-    unitPrice: number;
-    areaSqm?: number;
-  }[];
+  lines: QuoteLineInput[];
 }
+
+export type UpdateQuoteInput = Partial<
+  Omit<CreateQuoteInput, 'customerId' | 'siteId' | 'inspectionId' | 'validUntil'>
+> & {
+  validUntil?: string | null;
+  siteId?: string | null;
+  inspectionId?: string | null;
+};
+
+export type QuoteStatus = 'DRAFT' | 'SENT' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED';
 
 export interface QuoteRow {
   id: string;
   reference: string;
-  status: string;
+  status: QuoteStatus;
+  title: string | null;
   subtotal: string;
+  discountTotal: string;
   taxRate: string;
   taxTotal: string;
   total: string;
   validUntil: string | null;
+  sentAt: string | null;
   createdAt: string;
-  customer: { id: string; name: string };
+  customer: { id: string; name: string; code?: string };
+  site: { id: string; name: string; city: string } | null;
+  createdBy: { id: string; fullName: string } | null;
+  contracts: { id: string; reference: string; status: string }[];
+  isExpired: boolean;
+  daysToExpiry: number | null;
   _count?: { lines: number };
+}
+
+export interface QuoteLineDetail {
+  id: string;
+  sortOrder: number;
+  description: string | null;
+  areaSqm: string | null;
+  quantity: string;
+  unitPrice: string;
+  discountRate: string;
+  lineTotal: string;
+  serviceType: { id: string; code: string; nameAr: string; nameEn: string; kind: string };
+}
+
+export type QuoteEventKind = 'CREATED' | 'UPDATED' | 'SENT' | 'ACCEPTED' | 'REJECTED' | 'EXPIRED' | 'REVISED';
+
+export interface QuoteEvent {
+  id: string;
+  kind: QuoteEventKind;
+  toStatus: QuoteStatus | null;
+  note: string | null;
+  createdAt: string;
+  actor: { id: string; fullName: string } | null;
+}
+
+export interface QuoteDetail extends Omit<QuoteRow, 'customer' | 'site' | 'contracts' | '_count'> {
+  customerId: string;
+  siteId: string | null;
+  inspectionId: string | null;
+  terms: string | null;
+  notes: string | null;
+  discountAmount: string;
+  acceptedAt: string | null;
+  rejectedAt: string | null;
+  rejectedReason: string | null;
+  revisedFromId: string | null;
+  gross: string;
+  lineDiscounts: string;
+  customer: {
+    id: string;
+    code: string;
+    name: string;
+    type: string;
+    taxNumber: string | null;
+    contacts: CustomerContact[];
+  };
+  site: { id: string; name: string; address: string; city: string; facilityType: string | null } | null;
+  inspection: {
+    id: string;
+    reference: string;
+    scheduledAt: string;
+    completedAt: string | null;
+    overallSeverity: string | null;
+  } | null;
+  lines: QuoteLineDetail[];
+  contracts: ContractRow[];
+  events: QuoteEvent[];
+  revisedFrom: { id: string; reference: string; status: QuoteStatus } | null;
+  revisions: { id: string; reference: string; status: QuoteStatus; createdAt: string }[];
+}
+
+export interface QuoteStats {
+  byStatus: Record<QuoteStatus, number>;
+  openValue: string;
+  acceptedValue90d: string;
+  conversionRate90d: number | null;
+  expiringSoon: number;
+}
+
+export interface QuoteFilters {
+  q?: string;
+  status?: QuoteStatus;
+  customerId?: string;
+  expiringInDays?: number;
 }
 
 export const createQuote = (input: CreateQuoteInput) => postJson<QuoteRow>('/quotes', input);
 
-export const getQuotes = (page = 1, pageSize = 25) =>
-  getJson<Paginated<QuoteRow>>(`/quotes?page=${page}&pageSize=${pageSize}`);
+export const getQuotes = (page = 1, pageSize = 25, filters: QuoteFilters = {}) => {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (filters.q?.trim()) params.set('q', filters.q.trim());
+  if (filters.status) params.set('status', filters.status);
+  if (filters.customerId) params.set('customerId', filters.customerId);
+  if (filters.expiringInDays) params.set('expiringInDays', String(filters.expiringInDays));
+  return getJson<Paginated<QuoteRow>>(`/quotes?${params.toString()}`);
+};
+
+export const getQuote = (id: string) => getJson<QuoteDetail>(`/quotes/${id}`);
+export const getQuoteStats = () => getJson<QuoteStats>('/quotes/stats');
+export const updateQuote = (id: string, input: UpdateQuoteInput) =>
+  patchJson<QuoteRow>(`/quotes/${id}`, input);
+export const sendQuote = (id: string) => patchJson<QuoteRow>(`/quotes/${id}/send`, {});
+export const rejectQuote = (id: string, reason?: string) =>
+  patchJson<QuoteRow>(`/quotes/${id}/reject`, { reason: reason || undefined });
+export const reviseQuote = (id: string) => postJson<QuoteRow>(`/quotes/${id}/revise`, {});
 
 export interface AcceptQuoteInput {
-  siteId: string;
+  siteId?: string;
   frequency: string;
   startDate: string;
   endDate: string;
@@ -751,6 +867,21 @@ export interface AcceptQuoteInput {
 
 export const acceptQuote = (quoteId: string, input: AcceptQuoteInput) =>
   postJson<ContractRow>(`/quotes/${quoteId}/accept`, input);
+
+/** The letterhead printed documents carry (setup wizard, then env). */
+export interface CompanyProfile {
+  nameAr: string;
+  nameEn: string;
+  taxNumber: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  city: string | null;
+  currency: string;
+  timezone: string;
+}
+
+export const getCompanyProfile = () => getJson<CompanyProfile>('/reference-data/company');
 
 export const generateSchedule = (
   contractId: string,

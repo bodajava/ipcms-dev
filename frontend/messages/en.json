@@ -592,7 +592,8 @@
       "value": "Value (EGP)",
       "visits": "Visits",
       "action": "Action",
-      "signed": "Signed"
+      "signed": "Signed",
+      "quote": "Source quote"
     },
     "visitsReportAction": "Visits",
     "manageAction": "Manage",
@@ -1360,7 +1361,9 @@
         "dates": "Pick a start and end date.",
         "order": "The end date must be after the start date."
       },
-      "done": "Done"
+      "done": "Done",
+      "value": "Contract value: {value}",
+      "termsCopied": "The quote's terms are copied onto the contract."
     },
     "columns": {
       "reference": "Ref",
@@ -1368,8 +1371,11 @@
       "status": "Status",
       "subtotal": "Subtotal",
       "tax": "Tax",
-      "total": "Total (EGP)",
-      "action": "Action"
+      "total": "Total",
+      "action": "Action",
+      "date": "Issued",
+      "validUntil": "Valid until",
+      "contract": "Contract"
     },
     "form": {
       "trigger": "New quote",
@@ -1388,20 +1394,131 @@
         "lineTotal": "Line total",
         "taxRate": "Tax rate (%)",
         "validUntil": "Valid until",
-        "terms": "Terms"
+        "terms": "Terms",
+        "title": "Subject",
+        "site": "Site",
+        "inspection": "Inspection",
+        "discountRate": "Disc. %",
+        "discountAmount": "Extra discount",
+        "notes": "Notes"
       },
       "placeholders": {
         "customer": "Choose a customer",
         "service": "Choose a service",
-        "description": "Description (optional)"
+        "description": "Description (optional)",
+        "site": "Choose a site (optional)",
+        "inspection": "Choose an inspection (optional)",
+        "none": "None"
       },
       "validation": {
         "customer": "Choose a customer.",
         "lines": "Add at least one service line.",
-        "price": "Every line needs a unit price above zero."
+        "price": "Every line needs a unit price above zero.",
+        "discount": "The extra discount is larger than the quote after line discounts."
+      },
+      "editTitle": "Edit quote {reference}",
+      "editDescription": "Only a draft can be edited. Totals are recalculated on save.",
+      "gross": "Gross",
+      "discounts": "Discounts"
+    },
+    "acceptAction": "Accept",
+    "list": {
+      "searchPlaceholder": "Search by reference, subject or customer…",
+      "allStatuses": "All statuses",
+      "expiringSoon": "Expiring in 7 days",
+      "stats": {
+        "openValue": "Open pipeline",
+        "awaiting": "Awaiting the customer",
+        "expiring": "Expiring in 7 days",
+        "conversion": "Won (last 90 days)",
+        "conversionNone": "—"
       }
     },
-    "acceptAction": "Accept"
+    "detail": {
+      "title": "Quotation",
+      "subtitle": "The quote as the customer receives it, its history and the contract it became.",
+      "back": "All quotes",
+      "docTitle": "Quotation",
+      "issueDate": "Issue date",
+      "validUntil": "Valid until",
+      "noExpiry": "Open-ended",
+      "expiresIn": "{count, plural, =0 {Expires today} one {Expires in # day} other {Expires in # days}}",
+      "expired": "Expired",
+      "preparedBy": "Prepared by",
+      "subject": "Subject",
+      "billTo": "Bill to",
+      "taxNumber": "Tax no.",
+      "contact": "Contact",
+      "site": "Service site",
+      "noSite": "No site chosen yet",
+      "inspection": "Based on inspection",
+      "lines": {
+        "no": "#",
+        "service": "Service",
+        "area": "Area m²",
+        "qty": "Qty",
+        "unitPrice": "Unit price",
+        "discount": "Disc. %",
+        "total": "Line total"
+      },
+      "totals": {
+        "gross": "Gross",
+        "lineDiscounts": "Line discounts",
+        "extraDiscount": "Extra discount",
+        "subtotal": "Taxable subtotal",
+        "vat": "VAT ({rate}%)",
+        "total": "Grand total"
+      },
+      "terms": "Terms and conditions",
+      "notes": "Notes",
+      "rejectedReason": "Reason for rejection",
+      "signature": {
+        "customer": "Customer acceptance",
+        "company": "For the company",
+        "name": "Name",
+        "signature": "Signature",
+        "date": "Date"
+      },
+      "print": "Print",
+      "revisedFrom": "Revision of {reference}",
+      "revisions": "Revisions",
+      "notFound": "This quote could not be found."
+    },
+    "timeline": {
+      "title": "History",
+      "validityEnds": "Validity ends",
+      "CREATED": "Created",
+      "UPDATED": "Edited",
+      "SENT": "Sent to the customer",
+      "ACCEPTED": "Accepted — contract {note}",
+      "REJECTED": "Rejected",
+      "EXPIRED": "Expired (validity ended)",
+      "REVISED": "Revised as {note}",
+      "system": "System"
+    },
+    "conversion": {
+      "title": "Resulting contract",
+      "none": "No contract yet. Accepting the quote creates it.",
+      "closed": "This quote did not become a contract.",
+      "visitsReport": "Visits report",
+      "openContracts": "Open contracts",
+      "visits": "{count, plural, =0 {No visits} one {# visit} other {# visits}}"
+    },
+    "actions": {
+      "send": "Send",
+      "reject": "Reject",
+      "edit": "Edit",
+      "revise": "Revise",
+      "accept": "Accept",
+      "view": "View",
+      "error": "That did not work. Refresh and try again."
+    },
+    "reject": {
+      "title": "Reject quote",
+      "description": "{reference} will be closed as rejected. It can be revised into a new quote later.",
+      "reason": "Reason (optional)",
+      "confirm": "Reject quote"
+    }
   },
   "paymentMethod": {
     "CASH": "Cash",
