@@ -5,13 +5,39 @@ import { AnyAuthenticated } from '../permissions/require-permission.decorator';
 import { RoleName } from '../../generated/prisma/enums';
 import { PdfModule } from '../pdf/pdf.module';
 import { CompanyProfileService } from '../pdf/company-profile.service';
+import { PermissionsService } from '../permissions/permissions.service';
 
 // Lookup lists every form needs (pest types, services, teams, technicians).
 // Readable by any authenticated user — a technician filling in findings needs
 // the pest list as much as a manager does.
 @Injectable()
 export class ReferenceDataService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly permissions: PermissionsService,
+  ) {}
+
+  /**
+   * People a lead can be assigned to or a target set for: whoever holds
+   * leads.write (marketing and sales by default), after exceptions.
+   */
+  async marketers() {
+    const users = await this.prisma.user.findMany({
+      where: { isActive: true },
+      select: {
+        id: true,
+        fullName: true,
+        role: { select: { name: true } },
+      },
+      orderBy: { fullName: 'asc' },
+    });
+    const allowed = await Promise.all(
+      users.map((u) =>
+        this.permissions.has({ sub: u.id, role: u.role.name }, 'leads.write'),
+      ),
+    );
+    return users.filter((_, i) => allowed[i]);
+  }
 
   pestTypes() {
     return this.prisma.pestType.findMany({ orderBy: { nameEn: 'asc' } });
@@ -117,6 +143,12 @@ export class ReferenceDataController {
   @Get('technicians')
   technicians() {
     return this.service.technicians();
+  }
+
+  @Get('marketers')
+  @ApiOperation({ summary: 'People who work leads (assignees, targets)' })
+  marketers() {
+    return this.service.marketers();
   }
 
   @Get('complaint-assignees')

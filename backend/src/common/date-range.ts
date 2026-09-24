@@ -65,3 +65,22 @@ export function monthStart(d: Date = accountingDate()) {
 export function isoDay(d: Date) {
   return d.toISOString().slice(0, 10);
 }
+
+/**
+ * An instant window for reports and KPIs: from the start of the `from` day to
+ * the end of the `to` day, `defaultDays` long when a bound is missing, and
+ * never longer than `maxDays` — a KPI over all time is a slow query that
+ * answers nothing.
+ */
+export function reportWindow(
+  from?: string,
+  to?: string,
+  defaultDays = 90,
+  maxDays = 366,
+) {
+  const { start, end } = dayWindow(from, to, defaultDays);
+  const capped =
+    daysBetween(start, end) > maxDays ? addDays(end, -maxDays) : start;
+  const safeStart = capped > end ? end : capped;
+  return { start: safeStart, end: new Date(addDays(end, 1).getTime() - 1) };
+}

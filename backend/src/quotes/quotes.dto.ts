@@ -58,6 +58,8 @@ export class CreateQuoteDto {
   @ApiProperty() @IsUUID() customerId: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() siteId?: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() inspectionId?: string;
+  // The marketing lead this quote answers (already converted to customerId).
+  @ApiPropertyOptional() @IsUUID() @IsOptional() leadId?: string;
   @ApiPropertyOptional()
   @IsString()
   @MaxLength(200)
@@ -100,7 +102,7 @@ export class CreateQuoteDto {
 // The customer is what the quote is addressed to; a quote for someone else
 // is a new quote.
 export class UpdateQuoteDto extends PartialType(
-  OmitType(CreateQuoteDto, ['customerId'] as const),
+  OmitType(CreateQuoteDto, ['customerId', 'leadId'] as const),
 ) {}
 
 export class RejectQuoteDto {

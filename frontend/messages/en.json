@@ -31,7 +31,9 @@
     "purchases": "Purchasing",
     "permissions": "Roles & permissions",
     "finance": "Finance",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "leads": "Leads",
+    "marketing": "Marketing & ads"
   },
   "theme": {
     "light": "Light",
@@ -1775,7 +1777,8 @@
       "workOrders": "Work order",
       "complaints": "Complaint",
       "invoices": "Invoice",
-      "products": "Product"
+      "products": "Product",
+      "leads": "Lead"
     }
   },
   "incidentKind": {
@@ -2207,7 +2210,8 @@
     "RENT": "Rent",
     "UTILITIES": "Utilities",
     "LICENCES": "Licences",
-    "OTHER": "Other"
+    "OTHER": "Other",
+    "MARKETING": "Marketing & advertising"
   },
   "expenses": {
     "title": "Expenses",
@@ -2242,7 +2246,8 @@
         "RENT": "Rent",
         "UTILITIES": "Utilities",
         "LICENCES": "Licences",
-        "OTHER": "Other"
+        "OTHER": "Other",
+        "MARKETING": "Marketing & advertising"
       },
       "validation": {
         "amount": "Enter an amount above zero.",
@@ -2258,7 +2263,10 @@
       "paidFromNone": "Not paid yet — send for approval",
       "branch": "Branch",
       "branchNone": "No branch",
-      "materialsNote": "Materials are bought on a supplier bill, not claimed here."
+      "materialsNote": "Materials are bought on a supplier bill, not claimed here.",
+      "campaign": "Campaign",
+      "campaignNone": "Not tied to a campaign",
+      "campaignTitle": "Record spend — {name}"
     },
     "statuses": {
       "PENDING_APPROVAL": "Pending approval",
@@ -2353,7 +2361,9 @@
       "search": "Search",
       "finance": "Finance & accounts",
       "devices": "Monitoring devices",
-      "calendar": "Calendar"
+      "calendar": "Calendar",
+      "marketing": "Marketing & ads",
+      "leads": "Leads"
     },
     "actions": {
       "dashboard": {
@@ -2529,6 +2539,17 @@
       "calendar": {
         "view": "Open the calendar",
         "manageEvents": "Manage others' events and holidays"
+      },
+      "marketing": {
+        "view": "View campaigns, KPIs and team performance",
+        "manageCampaigns": "Manage campaigns and ads",
+        "setTargets": "Set marketers’ monthly targets"
+      },
+      "leads": {
+        "read": "View leads",
+        "write": "Create and work own or unassigned leads",
+        "manageAll": "Work and assign anyone’s leads",
+        "delete": "Delete leads"
       }
     },
     "overrides": {
@@ -3742,6 +3763,397 @@
     "taskStatus": {
       "OPEN": "Open",
       "DONE": "Done"
+    }
+  },
+  "leadStatus": {
+    "NEW": "New",
+    "CONTACTED": "Contacted",
+    "QUALIFIED": "Qualified",
+    "QUOTED": "Quoted",
+    "WON": "Won",
+    "LOST": "Lost"
+  },
+  "leadSource": {
+    "CAMPAIGN": "Campaign",
+    "REFERRAL": "Referral",
+    "WEBSITE": "Website",
+    "SOCIAL_MEDIA": "Social media",
+    "PHONE_CALL": "Phone call",
+    "WALK_IN": "Walk-in",
+    "FIELD_VISIT": "Field visit",
+    "EXISTING_CUSTOMER": "Existing customer",
+    "OTHER": "Other"
+  },
+  "leadLostReason": {
+    "PRICE": "Price",
+    "COMPETITOR": "Went with a competitor",
+    "NO_RESPONSE": "No response",
+    "NOT_INTERESTED": "Not interested",
+    "OUT_OF_SERVICE_AREA": "Outside our service area",
+    "DUPLICATE": "Duplicate",
+    "OTHER": "Other"
+  },
+  "marketingChannel": {
+    "FACEBOOK": "Facebook",
+    "INSTAGRAM": "Instagram",
+    "TIKTOK": "TikTok",
+    "GOOGLE_ADS": "Google Ads",
+    "WHATSAPP": "WhatsApp",
+    "SMS": "SMS",
+    "EMAIL": "Email",
+    "WEBSITE": "Website",
+    "PRINT": "Print (flyers, brochures)",
+    "OUTDOOR": "Outdoor (billboards, vehicles)",
+    "RADIO_TV": "Radio & TV",
+    "EXHIBITION": "Exhibition",
+    "FIELD": "Field canvassing",
+    "REFERRAL_PROGRAM": "Referral programme",
+    "OTHER": "Other"
+  },
+  "campaignStatus": {
+    "PLANNED": "Planned",
+    "ACTIVE": "Active",
+    "PAUSED": "Paused",
+    "COMPLETED": "Completed",
+    "CANCELLED": "Cancelled"
+  },
+  "adStatus": {
+    "DRAFT": "Draft",
+    "ACTIVE": "Active",
+    "PAUSED": "Paused",
+    "ENDED": "Ended"
+  },
+  "marketingActivityKind": {
+    "CALL": "Call",
+    "WHATSAPP": "WhatsApp",
+    "EMAIL": "Email",
+    "MEETING": "Meeting",
+    "SITE_VISIT": "Site visit",
+    "FIELD_CANVASS": "Field canvass",
+    "EVENT": "Event / exhibition",
+    "FOLLOW_UP": "Follow-up",
+    "NOTE": "Note",
+    "STATUS_CHANGE": "Status change"
+  },
+  "leads": {
+    "title": "Leads",
+    "subtitle": "The pipeline from first contact to a won contract.",
+    "searchPlaceholder": "Search by name, company, phone or reference",
+    "mineOnly": "Mine only",
+    "all": "All",
+    "unassigned": "Unassigned",
+    "open": "Open",
+    "followUps": {
+      "title": "Follow-ups due",
+      "overdue": "{count, plural, =0 {Nothing overdue} one {# overdue} other {# overdue}}",
+      "today": "{count, plural, =0 {none due today} one {# due today} other {# due today}}",
+      "showOverdue": "Show overdue",
+      "showToday": "Show today’s",
+      "clear": "Show all"
+    },
+    "columns": {
+      "reference": "Ref",
+      "contact": "Contact",
+      "phone": "Phone",
+      "source": "Source",
+      "assignedTo": "Assigned to",
+      "status": "Status",
+      "followUp": "Next follow-up",
+      "created": "Created",
+      "action": "Action"
+    },
+    "form": {
+      "trigger": "New lead",
+      "title": "New lead",
+      "description": "Who asked, how to reach them, and where they came from.",
+      "contactName": "Contact name",
+      "companyName": "Company / premises",
+      "phone": "Phone",
+      "email": "Email",
+      "city": "City",
+      "address": "Address",
+      "customerType": "Customer type",
+      "facilityType": "Premises type",
+      "interest": "What they asked about",
+      "interestHint": "Pests, service, size of the premises…",
+      "estimatedValue": "Estimated value",
+      "source": "Source",
+      "campaign": "Campaign",
+      "ad": "Ad",
+      "none": "None",
+      "assignedTo": "Assign to",
+      "assignSelf": "Me",
+      "nextFollowUp": "Next follow-up",
+      "referredBy": "Referred by",
+      "validation": {
+        "contactName": "Enter the contact’s name.",
+        "phone": "Enter a phone number.",
+        "campaign": "Choose the campaign this lead came from."
+      }
+    },
+    "duplicates": {
+      "title": "This phone number is already known",
+      "lead": "Lead {reference} · {name}",
+      "customer": "Customer {code} · {name}",
+      "hint": "Check before creating a second record for the same person."
+    },
+    "status": {
+      "trigger": "Change status",
+      "title": "Change status",
+      "target": "Move to",
+      "lostReason": "Why was it lost?",
+      "note": "Note",
+      "noTargets": "No manual moves from this status.",
+      "wonHint": "A lead is won when its quote is accepted; mark it won by hand only if the contract was agreed outside the system.",
+      "validation": {
+        "target": "Choose the new status.",
+        "lostReason": "Choose why the lead was lost."
+      }
+    },
+    "assign": {
+      "trigger": "Assign",
+      "claim": "Claim",
+      "title": "Assign lead",
+      "assignee": "Assign to",
+      "validation": "Choose who works this lead."
+    },
+    "activity": {
+      "trigger": "Log activity",
+      "title": "Log field activity",
+      "leadTitle": "Log activity — {reference}",
+      "kind": "What happened",
+      "occurredAt": "When",
+      "duration": "Duration (minutes)",
+      "location": "Location",
+      "useLocation": "Use my location",
+      "locating": "Locating…",
+      "located": "Position recorded ({accuracy} m)",
+      "locationError": "Could not get your position.",
+      "outcome": "Outcome",
+      "notes": "Notes",
+      "nextFollowUp": "Next follow-up",
+      "campaign": "Campaign",
+      "none": "None",
+      "validation": {
+        "kind": "Choose what happened."
+      }
+    },
+    "convert": {
+      "trigger": "Convert to customer",
+      "title": "Convert to customer",
+      "description": "The lead’s contact becomes the customer’s primary contact.",
+      "modeNew": "New customer",
+      "modeExisting": "Existing customer",
+      "customerName": "Customer name",
+      "customerType": "Customer type",
+      "taxNumber": "Tax number",
+      "addSite": "Also create the first site",
+      "siteName": "Site name",
+      "siteAddress": "Address",
+      "siteCity": "City",
+      "facilityType": "Premises type",
+      "branch": "Branch",
+      "none": "None",
+      "existing": "Customer with the same phone",
+      "existingNone": "No customer shares this phone number.",
+      "validation": {
+        "name": "Enter the customer name.",
+        "site": "Enter the site name, address and city.",
+        "existing": "Choose the customer."
+      }
+    },
+    "file": {
+      "title": "Lead {reference}",
+      "contact": "Contact",
+      "company": "Company",
+      "phone": "Phone",
+      "email": "Email",
+      "city": "City",
+      "source": "Source",
+      "campaign": "Campaign",
+      "ad": "Ad",
+      "assignedTo": "Assigned to",
+      "estimatedValue": "Estimated value",
+      "followUp": "Next follow-up",
+      "interest": "Interested in",
+      "customer": "Customer",
+      "lostReason": "Lost because",
+      "referredBy": "Referred by",
+      "timeline": "Timeline",
+      "noActivity": "Nothing logged yet.",
+      "quotes": "Quotes",
+      "noQuotes": "No quotes yet.",
+      "createQuote": "Create quote",
+      "quoteHint": "Convert the lead to a customer to quote it.",
+      "delete": "Delete lead",
+      "deleteConfirm": "Delete this lead? This cannot be undone.",
+      "by": "by {name}"
+    },
+    "activityLog": {
+      "title": "Activity log",
+      "subtitle": "Calls, visits and field work by the marketing team, last 30 days.",
+      "everyone": "Everyone",
+      "columns": {
+        "when": "When",
+        "who": "Who",
+        "kind": "Activity",
+        "lead": "Lead / campaign",
+        "outcome": "Outcome"
+      }
+    }
+  },
+  "marketing": {
+    "title": "Marketing & ads",
+    "subtitle": "Campaigns, spend, the lead funnel and the team’s targets.",
+    "window": {
+      "label": "Window",
+      "d30": "30 days",
+      "d90": "90 days",
+      "d365": "12 months"
+    },
+    "kpis": {
+      "leads": "Leads",
+      "conversion": "Conversion",
+      "spend": "Spend",
+      "cpl": "Cost per lead",
+      "cpa": "Cost per acquisition",
+      "booked": "Booked value",
+      "invoiced": "Invoiced revenue",
+      "roi": "ROI",
+      "avgDaysToWin": "Avg. days to win",
+      "unattributed": "Spend not tied to a campaign: {amount}",
+      "hint": "Counts leads created and approved spend incurred in the window. Revenue flows lead → quote → contract → invoice, so a recent window’s ROI rises as invoices land."
+    },
+    "funnel": {
+      "title": "Funnel",
+      "created": "Created",
+      "contacted": "Contacted",
+      "qualified": "Qualified",
+      "quoted": "Quoted",
+      "won": "Won",
+      "lost": "Lost"
+    },
+    "byChannel": {
+      "title": "By channel",
+      "channel": "Channel",
+      "spend": "Spend",
+      "leads": "Leads",
+      "won": "Won",
+      "cpl": "CPL"
+    },
+    "bySource": {
+      "title": "By source",
+      "source": "Source",
+      "leads": "Leads",
+      "won": "Won"
+    },
+    "campaigns": {
+      "title": "Campaigns",
+      "searchPlaceholder": "Search campaigns",
+      "allStatuses": "All statuses",
+      "columns": {
+        "reference": "Ref",
+        "name": "Campaign",
+        "channel": "Channel",
+        "status": "Status",
+        "dates": "Runs",
+        "budget": "Budget",
+        "spend": "Spend",
+        "leads": "Leads",
+        "won": "Won",
+        "cpl": "CPL",
+        "action": "Action"
+      },
+      "open": "Open"
+    },
+    "campaignForm": {
+      "trigger": "New campaign",
+      "editTrigger": "Edit",
+      "title": "New campaign",
+      "editTitle": "Edit campaign {reference}",
+      "description": "Actual spend is recorded as marketing expenses against the campaign.",
+      "name": "Name",
+      "channel": "Main channel",
+      "status": "Status",
+      "objective": "Objective",
+      "audience": "Target audience",
+      "startDate": "Starts",
+      "endDate": "Ends",
+      "budget": "Budget",
+      "branch": "Branch",
+      "owner": "Owner",
+      "none": "None",
+      "validation": {
+        "name": "Enter a campaign name.",
+        "dates": "The campaign cannot end before it starts."
+      }
+    },
+    "campaign": {
+      "title": "{reference} · {name}",
+      "budgetUsed": "{pct}% of the budget spent",
+      "noBudget": "No budget set",
+      "spend": "Spend",
+      "budget": "Budget",
+      "ads": "Ads",
+      "noAds": "No ads yet.",
+      "spendList": "Spend",
+      "noSpend": "No spend recorded.",
+      "recordSpend": "Record spend",
+      "leads": "Latest leads",
+      "noLeads": "No leads yet.",
+      "ctr": "CTR",
+      "impressions": "Impressions",
+      "clicks": "Clicks",
+      "adLeads": "Leads",
+      "owner": "Owner",
+      "objective": "Objective",
+      "audience": "Audience",
+      "delete": "Delete"
+    },
+    "adForm": {
+      "trigger": "Add ad",
+      "editTrigger": "Edit",
+      "title": "Add ad",
+      "editTitle": "Edit ad",
+      "name": "Name",
+      "channel": "Channel",
+      "sameAsCampaign": "Same as campaign",
+      "placement": "Placement / targeting",
+      "url": "Link",
+      "trackingCode": "Tracking or promo code",
+      "status": "Status",
+      "impressions": "Impressions",
+      "clicks": "Clicks",
+      "validation": {
+        "name": "Enter the ad name.",
+        "clicks": "Clicks cannot exceed impressions."
+      }
+    },
+    "team": {
+      "title": "Marketing team",
+      "subtitle": "Target against actual for the month.",
+      "month": "Month",
+      "columns": {
+        "marketer": "Marketer",
+        "leads": "Leads",
+        "won": "Won",
+        "visits": "Visits",
+        "activities": "Activities",
+        "conversion": "Conversion",
+        "booked": "Booked value",
+        "action": "Action"
+      },
+      "noTarget": "no target",
+      "ofTarget": "{actual} / {target}",
+      "setTarget": "Set target"
+    },
+    "targetForm": {
+      "title": "Monthly target — {name}",
+      "description": "For {month}.",
+      "leads": "Leads",
+      "won": "Won",
+      "visits": "Visits",
+      "revenue": "Booked value"
     }
   }
 }

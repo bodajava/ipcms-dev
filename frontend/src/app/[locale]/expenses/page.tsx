@@ -83,7 +83,7 @@ export default function ExpensesPage() {
       // An expense may name the van or project it plainly belongs to; most
       // are general and say so rather than showing a blank.
       cell: (r) =>
-        r.asset?.name ?? r.project?.name ?? (
+        r.asset?.name ?? r.project?.name ?? r.campaign?.name ?? (
           <span className="text-muted-foreground">{t("general")}</span>
         ),
       className: "text-muted-foreground",

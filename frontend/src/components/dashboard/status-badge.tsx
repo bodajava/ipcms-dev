@@ -49,6 +49,16 @@ const VARIANTS: Record<string, Variant> = {
   MISSING: "destructive",
   INACCESSIBLE: "outline",
   RETIRED: "outline",
+  // marketing: campaigns, ads and the lead pipeline
+  PLANNED: "outline",
+  PAUSED: "outline",
+  ENDED: "outline",
+  NEW: "outline",
+  CONTACTED: "secondary",
+  QUALIFIED: "secondary",
+  QUOTED: "secondary",
+  WON: "default",
+  LOST: "destructive",
   // severity
   LOW: "outline",
   MEDIUM: "secondary",

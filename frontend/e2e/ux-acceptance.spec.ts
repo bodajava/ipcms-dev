@@ -4,6 +4,8 @@ import { assertBackendReachable, injectTestUserSession } from "./helpers";
 
 const ROUTES = [
   "",
+  "leads",
+  "marketing",
   "customers",
   "sites",
   "inspections",

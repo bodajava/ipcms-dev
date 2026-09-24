@@ -51,6 +51,7 @@ describe('QuotesService', () => {
     const events: Record<string, unknown>[] = [];
     const contracts: Record<string, unknown>[] = [];
     const quotesCreated: Record<string, unknown>[] = [];
+    const leadUpdates: Record<string, unknown>[] = [];
     const base = {
       quote: {
         findUnique: jest.fn(() => Promise.resolve(q)),
@@ -90,6 +91,20 @@ describe('QuotesService', () => {
           return Promise.resolve({ id: 'k-1', ...data });
         }),
       },
+      lead: {
+        findUnique: jest.fn((): Promise<Record<string, unknown> | null> =>
+          Promise.resolve(null),
+        ),
+        update: jest.fn(({ data }: { data: Record<string, unknown> }) => {
+          leadUpdates.push(data);
+          return Promise.resolve(data);
+        }),
+      },
+      marketingActivity: {
+        create: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+          Promise.resolve(data),
+        ),
+      },
     };
     const prisma = {
       ...base,
@@ -106,7 +121,15 @@ describe('QuotesService', () => {
       {} as never,
       {} as never,
     );
-    return { prisma, reference, service, events, contracts, quotesCreated };
+    return {
+      prisma,
+      reference,
+      service,
+      events,
+      contracts,
+      quotesCreated,
+      leadUpdates,
+    };
   }
 
   const acceptDto = {
@@ -145,6 +168,44 @@ describe('QuotesService', () => {
         actorId: 'user-1',
       }),
     );
+  });
+
+  it('marks the lead a quote answers as WON when the quote is accepted', async () => {
+    const { service, prisma, leadUpdates } = setup(quote({ leadId: 'lead-1' }));
+    prisma.lead.findUnique.mockResolvedValue({
+      id: 'lead-1',
+      status: 'QUOTED',
+      customerId: 'c-1',
+      contactedAt: new Date(),
+      qualifiedAt: new Date(),
+      quotedAt: new Date(),
+    });
+    await service.accept('q-1', acceptDto, user);
+    expect(leadUpdates).toHaveLength(1);
+    expect(leadUpdates[0]).toMatchObject({ status: 'WON' });
+    expect(leadUpdates[0].wonAt).toBeInstanceOf(Date);
+    // Stage stamps already set are never moved.
+    expect(leadUpdates[0]).not.toHaveProperty('quotedAt');
+  });
+
+  it('refuses a quote for a lead that belongs to another customer', async () => {
+    const { service, prisma, reference } = setup(quote());
+    prisma.lead.findUnique.mockResolvedValue({
+      id: 'lead-1',
+      status: 'QUALIFIED',
+      customerId: 'someone-else',
+    });
+    await expect(
+      service.create(
+        {
+          customerId: 'c-1',
+          leadId: 'lead-1',
+          lines: [{ serviceTypeId: 'st-1', quantity: 1, unitPrice: 100 }],
+        },
+        user,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(reference.withReference).not.toHaveBeenCalled();
   });
 
   it('refuses to accept when someone else accepted it a moment earlier', async () => {

@@ -103,6 +103,12 @@ async function main() {
   await prisma.contract.deleteMany();
   await prisma.quoteLine.deleteMany();
   await prisma.quote.deleteMany();
+  // Marketing: activities and leads point at campaigns and customers.
+  await prisma.marketingActivity.deleteMany();
+  await prisma.lead.deleteMany();
+  await prisma.marketingAd.deleteMany();
+  await prisma.marketingTarget.deleteMany();
+  await prisma.marketingCampaign.deleteMany();
   await prisma.inspectionFinding.deleteMany();
   await prisma.inspection.deleteMany();
   await prisma.complaint.deleteMany();
@@ -1918,6 +1924,288 @@ async function main() {
       reason: 'Covering purchase approvals while finance is on leave',
       expiresAt: daysFromNow(14),
       grantedById: admin?.id,
+    },
+  });
+
+  console.log('Marketing campaigns, leads and targets…');
+  const marketer = byRole('MARKETING');
+  const sales = byRole('SALES');
+  const fbCampaign = await prisma.marketingCampaign.create({
+    data: {
+      reference: 'MKT-2026-000001',
+      name: 'Summer cockroach season — Facebook',
+      channel: 'FACEBOOK',
+      status: 'ACTIVE',
+      objective: 'Restaurant and café leads in Nasr City and Heliopolis.',
+      targetAudience: 'Food service owners, 25-55',
+      startDate: daysFromNow(-45),
+      endDate: daysFromNow(15),
+      budget: new Prisma.Decimal(15000),
+      ownerId: marketer.id,
+      createdById: marketer.id,
+      ads: {
+        create: [
+          {
+            name: 'Carousel — kitchen hygiene',
+            placement: 'Feed, Cairo, 25-55',
+            trackingCode: 'FB-SUMMER-01',
+            status: 'ACTIVE',
+            impressions: 48200,
+            clicks: 1310,
+          },
+          {
+            name: 'Video — 60-second inspection',
+            placement: 'Reels',
+            trackingCode: 'FB-SUMMER-02',
+            status: 'PAUSED',
+            impressions: 21000,
+            clicks: 402,
+          },
+        ],
+      },
+    },
+    include: { ads: true },
+  });
+  const expoCampaign = await prisma.marketingCampaign.create({
+    data: {
+      reference: 'MKT-2026-000002',
+      name: 'Food Africa exhibition stand',
+      channel: 'EXHIBITION',
+      status: 'COMPLETED',
+      startDate: daysFromNow(-80),
+      endDate: daysFromNow(-77),
+      budget: new Prisma.Decimal(25000),
+      ownerId: marketer.id,
+      createdById: boss.id,
+    },
+  });
+  await prisma.expense.createMany({
+    data: [
+      {
+        category: 'MARKETING',
+        amount: new Prisma.Decimal(6400),
+        incurredOn: daysFromNow(-30),
+        description: 'Facebook ads — first month',
+        payee: 'Meta Platforms',
+        status: 'PAID',
+        campaignId: fbCampaign.id,
+        recordedById: marketer.id,
+        approvedById: financeUser.id,
+        approvedAt: daysFromNow(-29),
+        paidFromId: cashBox.id,
+        paidAt: daysFromNow(-28),
+      },
+      {
+        category: 'MARKETING',
+        amount: new Prisma.Decimal(22000),
+        incurredOn: daysFromNow(-78),
+        description: 'Exhibition stand and printed brochures',
+        payee: 'Expo organiser',
+        status: 'PAID',
+        campaignId: expoCampaign.id,
+        recordedById: marketer.id,
+        approvedById: boss.id,
+        approvedAt: daysFromNow(-77),
+        paidFromId: cashBox.id,
+        paidAt: daysFromNow(-76),
+      },
+      {
+        category: 'MARKETING',
+        amount: new Prisma.Decimal(3100),
+        incurredOn: daysFromNow(-3),
+        description: 'Facebook ads — boost',
+        status: 'PENDING_APPROVAL',
+        campaignId: fbCampaign.id,
+        recordedById: marketer.id,
+      },
+    ],
+  });
+  const leadSpecs = [
+    // [ref, name, company, phone, status, source, campaign, ad, assignee, days ago]
+    [
+      'LD-2026-000001',
+      'Karim Adel',
+      'Koshary El Tahrir',
+      '01001112233',
+      'NEW',
+      'CAMPAIGN',
+      fbCampaign.id,
+      fbCampaign.ads[0].id,
+      marketer.id,
+      1,
+    ],
+    [
+      'LD-2026-000002',
+      'Mona Samir',
+      'Beano’s Café',
+      '01112223344',
+      'CONTACTED',
+      'CAMPAIGN',
+      fbCampaign.id,
+      fbCampaign.ads[0].id,
+      marketer.id,
+      6,
+    ],
+    [
+      'LD-2026-000003',
+      'Ahmed Fawzy',
+      'Fawzy Bakery',
+      '01223334455',
+      'QUALIFIED',
+      'CAMPAIGN',
+      fbCampaign.id,
+      fbCampaign.ads[1].id,
+      marketer.id,
+      12,
+    ],
+    [
+      'LD-2026-000004',
+      'Sara Nabil',
+      'Nile Towers Residence',
+      '01034445566',
+      'LOST',
+      'REFERRAL',
+      null,
+      null,
+      sales.id,
+      20,
+    ],
+    [
+      'LD-2026-000005',
+      'Omar Hassan',
+      null,
+      '01545556677',
+      'NEW',
+      'WALK_IN',
+      null,
+      null,
+      null,
+      0,
+    ],
+  ] as const;
+  for (const [
+    reference,
+    contactName,
+    companyName,
+    phone,
+    status,
+    source,
+    campaignId,
+    adId,
+    assignedToId,
+    ago,
+  ] of leadSpecs) {
+    const createdAt = daysFromNow(-ago);
+    const reached = (s: string[]) =>
+      s.includes(status) ? daysFromNow(-ago + 1) : null;
+    await prisma.lead.create({
+      data: {
+        reference,
+        contactName,
+        companyName,
+        phone,
+        phoneNormalized: phone.slice(-10),
+        status,
+        source,
+        campaignId,
+        adId,
+        assignedToId,
+        createdById: assignedToId ?? marketer.id,
+        customerType: 'COMMERCIAL',
+        facilityType: 'RESTAURANT',
+        city: 'Cairo',
+        createdAt,
+        contactedAt: reached(['CONTACTED', 'QUALIFIED', 'LOST']),
+        qualifiedAt: reached(['QUALIFIED']),
+        lostAt: status === 'LOST' ? daysFromNow(-ago + 5) : null,
+        lostReason: status === 'LOST' ? 'PRICE' : null,
+        nextFollowUpAt:
+          status === 'CONTACTED'
+            ? daysFromNow(-1)
+            : status === 'QUALIFIED'
+              ? daysFromNow(2)
+              : null,
+        activities:
+          status === 'NEW'
+            ? undefined
+            : {
+                create: [
+                  {
+                    kind: 'CALL',
+                    userId: assignedToId ?? marketer.id,
+                    occurredAt: daysFromNow(-ago + 1),
+                    durationMinutes: 8,
+                    outcome: 'Interested, asked for a visit',
+                  },
+                ],
+              },
+      },
+    });
+  }
+  // The demo contract's quote was won from the exhibition.
+  await prisma.lead.create({
+    data: {
+      reference: 'LD-2026-000006',
+      contactName: 'Facility manager',
+      companyName: customers[1].name,
+      phone: '01099990000',
+      phoneNormalized: '1099990000',
+      status: 'WON',
+      source: 'CAMPAIGN',
+      campaignId: expoCampaign.id,
+      assignedToId: marketer.id,
+      createdById: marketer.id,
+      customerId: customers[1].id,
+      estimatedValue: new Prisma.Decimal(48000),
+      createdAt: daysFromNow(-76),
+      contactedAt: daysFromNow(-70),
+      qualifiedAt: daysFromNow(-40),
+      quotedAt: daysFromNow(-20),
+      wonAt: daysFromNow(-10),
+      convertedAt: daysFromNow(-40),
+      quotes: { connect: { id: quote.id } },
+      activities: {
+        create: [
+          {
+            kind: 'EVENT',
+            userId: marketer.id,
+            occurredAt: daysFromNow(-76),
+            location: 'Egypt International Exhibition Center',
+            outcome: 'Met at the stand',
+          },
+          {
+            kind: 'SITE_VISIT',
+            userId: marketer.id,
+            occurredAt: daysFromNow(-45),
+            outcome: 'Walked the production site with the facility manager',
+          },
+        ],
+      },
+    },
+  });
+  await prisma.marketingActivity.create({
+    data: {
+      kind: 'FIELD_CANVASS',
+      userId: marketer.id,
+      campaignId: fbCampaign.id,
+      occurredAt: daysFromNow(-2),
+      durationMinutes: 180,
+      location: 'Abbas El Akkad St., Nasr City',
+      outcome: '40 flyers, 3 restaurants asked for a call back',
+    },
+  });
+  const thisMonth = new Date(
+    Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1),
+  );
+  await prisma.marketingTarget.create({
+    data: {
+      userId: marketer.id,
+      month: thisMonth,
+      leadsTarget: 20,
+      wonTarget: 3,
+      visitsTarget: 12,
+      revenueTarget: new Prisma.Decimal(100000),
+      setById: boss.id,
     },
   });
 

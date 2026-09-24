@@ -20,7 +20,9 @@ type Counted =
   | 'purchaseReceipt'
   | 'purchaseRequisition'
   | 'leaveRequest'
-  | 'employeeProfile';
+  | 'employeeProfile'
+  | 'lead'
+  | 'marketingCampaign';
 
 const PREFIX: Record<Counted, string> = {
   inspection: 'INS',
@@ -39,6 +41,9 @@ const PREFIX: Record<Counted, string> = {
   employeeProfile: 'EMP',
   invoice: 'INV',
   customer: 'CUS',
+  lead: 'LD',
+  // 'CMP' is taken by complaints.
+  marketingCampaign: 'MKT',
 };
 
 // Human-readable references (INS-2026-000123) for documents staff quote over

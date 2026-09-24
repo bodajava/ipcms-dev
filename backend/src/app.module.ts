@@ -37,6 +37,7 @@ import { SitesModule } from './sites/sites.module';
 import { MonitoringDevicesModule } from './monitoring-devices/monitoring-devices.module';
 import { InspectionsModule } from './inspections/inspections.module';
 import { QuotesModule } from './quotes/quotes.module';
+import { MarketingModule } from './marketing/marketing.module';
 import { ContractsModule } from './contracts/contracts.module';
 import { VisitsModule } from './visits/visits.module';
 import { CalendarModule } from './calendar/calendar.module';
@@ -102,6 +103,7 @@ import { FinanceModule } from './finance/finance.module';
     MonitoringDevicesModule,
     InspectionsModule,
     QuotesModule,
+    MarketingModule,
     ContractsModule,
     VisitsModule,
     CalendarModule,

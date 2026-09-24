@@ -5,6 +5,10 @@ import {
   type KeysOf,
   type PermissionModule,
 } from './define-permissions';
+import {
+  LEAD_PERMISSIONS,
+  MARKETING_PERMISSIONS,
+} from '../marketing/marketing.permissions';
 
 /**
  * The permission catalogue (نظام الصلاحيات): every right the application can
@@ -83,6 +87,8 @@ export const PERMISSION_MODULES = [
     // Record the device round on a work order.
     recordReadings: [OM, SU, TE],
   }),
+  MARKETING_PERMISSIONS,
+  LEAD_PERMISSIONS,
   definePermissions('quotes', {
     read: [OM, SA, FI],
     write: [OM, SA],

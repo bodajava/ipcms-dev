@@ -28,6 +28,7 @@ function stubPrisma() {
     complaint: model('complaints'),
     invoice: model('invoices'),
     product: model('products'),
+    lead: model('leads'),
   } as unknown as PrismaService;
   return { prisma, queried };
 }
@@ -81,6 +82,7 @@ describe('SearchService — what each role may find', () => {
       'complaints',
       'customers',
       'invoices',
+      'leads',
       'products',
       'sites',
       'workOrders',
@@ -107,7 +109,11 @@ describe('SearchService — what each role may find', () => {
     expect(queried).not.toContain('workOrders');
   });
 
-  it('gives marketing nothing from the operational modules by default', async () => {
-    expect(await groupsFor(RoleName.MARKETING)).toEqual([]);
+  it('gives marketing its leads and nothing from the operational modules', async () => {
+    expect(await groupsFor(RoleName.MARKETING)).toEqual(['leads']);
+  });
+
+  it('never reads leads for a technician', async () => {
+    expect(await groupsFor(RoleName.TECHNICIAN)).not.toContain('leads');
   });
 });

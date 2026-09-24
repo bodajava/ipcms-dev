@@ -7,6 +7,7 @@ import {
 import { Prisma } from '../../generated/prisma/client';
 import {
   ContractStatus,
+  LeadStatus,
   QuoteEventKind,
   QuoteStatus,
 } from '../../generated/prisma/enums';
@@ -18,6 +19,7 @@ import { CompanyProfileService } from '../pdf/company-profile.service';
 import { quoteDocument } from '../pdf/commercial-documents';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { priceQuote } from './quote-pricing';
+import { advanceLead } from '../marketing/lead-rules';
 import type {
   AcceptQuoteDto,
   CreateQuoteDto,
@@ -37,10 +39,12 @@ const LIST_INCLUDE = {
   site: { select: { id: true, name: true, city: true } },
   createdBy: { select: { id: true, fullName: true } },
   contracts: { select: { id: true, reference: true, status: true } },
+  lead: { select: { id: true, reference: true, contactName: true } },
   _count: { select: { lines: true } },
 } satisfies Prisma.QuoteInclude;
 
 const DETAIL_INCLUDE = {
+  lead: { select: { id: true, reference: true, contactName: true } },
   customer: {
     select: {
       id: true,
@@ -453,6 +457,25 @@ export class QuotesService {
     });
   }
 
+  /**
+   * A quote answers a lead only once the lead is that customer: convert the
+   * lead first, so the attribution chain lead → quote → contract holds.
+   */
+  private async assertLead(leadId: string, customerId: string) {
+    const lead = await this.prisma.lead.findUnique({ where: { id: leadId } });
+    if (!lead) throw new NotFoundException('Lead not found');
+    if (lead.customerId !== customerId) {
+      throw new BadRequestException(
+        'That lead is not this customer; convert the lead first',
+      );
+    }
+    if (lead.status === LeadStatus.WON || lead.status === LeadStatus.LOST) {
+      throw new BadRequestException(
+        `The lead is ${lead.status.toLowerCase()}; reopen it before quoting`,
+      );
+    }
+  }
+
   async create(dto: CreateQuoteDto, user: JwtPayload) {
     const {
       lines,
@@ -461,10 +484,12 @@ export class QuotesService {
       validUntil,
       siteId,
       inspectionId,
+      leadId,
       ...rest
     } = dto;
     if (!lines?.length)
       throw new BadRequestException('A quote needs at least one line');
+    if (leadId) await this.assertLead(leadId, dto.customerId);
     const { inspectionSiteId } = await this.assertBelongs(
       dto.customerId,
       siteId,
@@ -480,6 +505,7 @@ export class QuotesService {
             reference,
             siteId: siteId ?? inspectionSiteId,
             inspectionId: inspectionId ?? null,
+            leadId: leadId ?? null,
             createdById: user.sub,
             validUntil: validUntil ? new Date(validUntil) : null,
             ...QuotesService.money(priced),
@@ -497,6 +523,16 @@ export class QuotesService {
           user.sub,
           QuoteStatus.DRAFT,
         );
+        // Drafting a quote for a lead is what moves it to QUOTED.
+        if (leadId) {
+          await advanceLead(
+            tx,
+            leadId,
+            LeadStatus.QUOTED,
+            user.sub,
+            `Quote ${reference}`,
+          );
+        }
         return quote;
       }),
     );
@@ -704,6 +740,17 @@ export class QuotesService {
           QuoteStatus.ACCEPTED,
           contract.reference,
         );
+        // In the same transaction: a contract never exists without its lead
+        // being counted as won.
+        if (quote.leadId) {
+          await advanceLead(
+            tx,
+            quote.leadId,
+            LeadStatus.WON,
+            user.sub,
+            `Quote ${quote.reference} accepted → contract ${contract.reference}`,
+          );
+        }
         return contract;
       }),
     );
@@ -746,6 +793,7 @@ export class QuotesService {
             total: quote.total,
             validUntil: null,
             revisedFromId: quote.id,
+            leadId: quote.leadId,
             createdById: user.sub,
             lines: {
               create: quote.lines.map((l, i) => ({

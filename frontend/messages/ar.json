@@ -31,7 +31,9 @@
     "purchases": "المشتريات",
     "permissions": "الأدوار والصلاحيات",
     "finance": "المالية",
-    "calendar": "التقويم"
+    "calendar": "التقويم",
+    "leads": "العملاء المحتملون",
+    "marketing": "التسويق والإعلانات"
   },
   "theme": {
     "light": "فاتح",
@@ -1775,7 +1777,8 @@
       "workOrders": "أمر عمل",
       "complaints": "شكوى",
       "invoices": "فاتورة",
-      "products": "منتج"
+      "products": "منتج",
+      "leads": "عميل محتمل"
     }
   },
   "incidentKind": {
@@ -2207,7 +2210,8 @@
     "RENT": "إيجار",
     "UTILITIES": "مرافق",
     "LICENCES": "تراخيص",
-    "OTHER": "أخرى"
+    "OTHER": "أخرى",
+    "MARKETING": "تسويق وإعلان"
   },
   "expenses": {
     "title": "المصروفات",
@@ -2242,7 +2246,8 @@
         "RENT": "إيجار",
         "UTILITIES": "مرافق",
         "LICENCES": "تراخيص",
-        "OTHER": "أخرى"
+        "OTHER": "أخرى",
+        "MARKETING": "تسويق وإعلان"
       },
       "validation": {
         "amount": "أدخل مبلغًا أكبر من صفر.",
@@ -2258,7 +2263,10 @@
       "paidFromNone": "لم تُصرف بعد — أرسلها للاعتماد",
       "branch": "الفرع",
       "branchNone": "بدون فرع",
-      "materialsNote": "الخامات تُشترى بفاتورة مورد، لا تُسجَّل هنا."
+      "materialsNote": "الخامات تُشترى بفاتورة مورد، لا تُسجَّل هنا.",
+      "campaign": "الحملة",
+      "campaignNone": "غير مرتبط بحملة",
+      "campaignTitle": "تسجيل إنفاق — {name}"
     },
     "statuses": {
       "PENDING_APPROVAL": "بانتظار الاعتماد",
@@ -2353,7 +2361,9 @@
       "search": "البحث",
       "finance": "المالية والحسابات",
       "devices": "أجهزة المراقبة",
-      "calendar": "التقويم"
+      "calendar": "التقويم",
+      "marketing": "التسويق والإعلانات",
+      "leads": "العملاء المحتملون"
     },
     "actions": {
       "dashboard": {
@@ -2529,6 +2539,17 @@
       "calendar": {
         "view": "فتح التقويم",
         "manageEvents": "إدارة أحداث الآخرين والعطلات"
+      },
+      "marketing": {
+        "view": "عرض الحملات والمؤشرات وأداء الفريق",
+        "manageCampaigns": "إدارة الحملات والإعلانات",
+        "setTargets": "تحديد المستهدفات الشهرية للمسوقين"
+      },
+      "leads": {
+        "read": "عرض العملاء المحتملين",
+        "write": "إضافة العملاء المحتملين ومتابعة المسند منهم لي أو غير المسند",
+        "manageAll": "متابعة وإسناد أي عميل محتمل",
+        "delete": "حذف العملاء المحتملين"
       }
     },
     "overrides": {
@@ -3742,6 +3763,397 @@
     "taskStatus": {
       "OPEN": "مفتوحة",
       "DONE": "منجزة"
+    }
+  },
+  "leadStatus": {
+    "NEW": "جديد",
+    "CONTACTED": "تم التواصل",
+    "QUALIFIED": "مؤهل",
+    "QUOTED": "تم تقديم عرض",
+    "WON": "تم الفوز",
+    "LOST": "مفقود"
+  },
+  "leadSource": {
+    "CAMPAIGN": "حملة",
+    "REFERRAL": "ترشيح",
+    "WEBSITE": "الموقع الإلكتروني",
+    "SOCIAL_MEDIA": "وسائل التواصل",
+    "PHONE_CALL": "مكالمة هاتفية",
+    "WALK_IN": "زيارة مباشرة",
+    "FIELD_VISIT": "زيارة ميدانية",
+    "EXISTING_CUSTOMER": "عميل حالي",
+    "OTHER": "أخرى"
+  },
+  "leadLostReason": {
+    "PRICE": "السعر",
+    "COMPETITOR": "اختار منافسًا",
+    "NO_RESPONSE": "لا يوجد رد",
+    "NOT_INTERESTED": "غير مهتم",
+    "OUT_OF_SERVICE_AREA": "خارج نطاق الخدمة",
+    "DUPLICATE": "مكرر",
+    "OTHER": "أخرى"
+  },
+  "marketingChannel": {
+    "FACEBOOK": "فيسبوك",
+    "INSTAGRAM": "إنستجرام",
+    "TIKTOK": "تيك توك",
+    "GOOGLE_ADS": "إعلانات جوجل",
+    "WHATSAPP": "واتساب",
+    "SMS": "رسائل نصية",
+    "EMAIL": "البريد الإلكتروني",
+    "WEBSITE": "الموقع الإلكتروني",
+    "PRINT": "مطبوعات (منشورات، كتيبات)",
+    "OUTDOOR": "إعلانات خارجية (لوحات، سيارات)",
+    "RADIO_TV": "راديو وتلفزيون",
+    "EXHIBITION": "معرض",
+    "FIELD": "تسويق ميداني",
+    "REFERRAL_PROGRAM": "برنامج الترشيحات",
+    "OTHER": "أخرى"
+  },
+  "campaignStatus": {
+    "PLANNED": "مخططة",
+    "ACTIVE": "نشطة",
+    "PAUSED": "متوقفة مؤقتًا",
+    "COMPLETED": "مكتملة",
+    "CANCELLED": "ملغاة"
+  },
+  "adStatus": {
+    "DRAFT": "مسودة",
+    "ACTIVE": "نشط",
+    "PAUSED": "متوقف مؤقتًا",
+    "ENDED": "منتهٍ"
+  },
+  "marketingActivityKind": {
+    "CALL": "مكالمة",
+    "WHATSAPP": "واتساب",
+    "EMAIL": "بريد إلكتروني",
+    "MEETING": "اجتماع",
+    "SITE_VISIT": "زيارة موقع",
+    "FIELD_CANVASS": "جولة ميدانية",
+    "EVENT": "فعالية / معرض",
+    "FOLLOW_UP": "متابعة",
+    "NOTE": "ملاحظة",
+    "STATUS_CHANGE": "تغيير الحالة"
+  },
+  "leads": {
+    "title": "العملاء المحتملون",
+    "subtitle": "المسار من أول تواصل حتى توقيع العقد.",
+    "searchPlaceholder": "ابحث بالاسم أو الشركة أو الهاتف أو الرقم المرجعي",
+    "mineOnly": "الخاصة بي فقط",
+    "all": "الكل",
+    "unassigned": "غير مسند",
+    "open": "فتح",
+    "followUps": {
+      "title": "متابعات مستحقة",
+      "overdue": "{count, plural, =0 {لا توجد متابعات متأخرة} one {متابعة متأخرة واحدة} other {# متابعات متأخرة}}",
+      "today": "{count, plural, =0 {لا شيء مستحق اليوم} one {متابعة واحدة اليوم} other {# متابعات اليوم}}",
+      "showOverdue": "عرض المتأخرة",
+      "showToday": "عرض متابعات اليوم",
+      "clear": "عرض الكل"
+    },
+    "columns": {
+      "reference": "المرجع",
+      "contact": "جهة الاتصال",
+      "phone": "الهاتف",
+      "source": "المصدر",
+      "assignedTo": "المسؤول",
+      "status": "الحالة",
+      "followUp": "المتابعة التالية",
+      "created": "تاريخ الإضافة",
+      "action": "إجراء"
+    },
+    "form": {
+      "trigger": "عميل محتمل جديد",
+      "title": "عميل محتمل جديد",
+      "description": "من تواصل، وكيف نصل إليه، ومن أين جاء.",
+      "contactName": "اسم جهة الاتصال",
+      "companyName": "الشركة / المنشأة",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "city": "المدينة",
+      "address": "العنوان",
+      "customerType": "نوع العميل",
+      "facilityType": "نوع المنشأة",
+      "interest": "ما الذي يسأل عنه",
+      "interestHint": "الآفات، الخدمة، مساحة المنشأة…",
+      "estimatedValue": "القيمة التقديرية",
+      "source": "المصدر",
+      "campaign": "الحملة",
+      "ad": "الإعلان",
+      "none": "بدون",
+      "assignedTo": "إسناد إلى",
+      "assignSelf": "أنا",
+      "nextFollowUp": "المتابعة التالية",
+      "referredBy": "رشحه",
+      "validation": {
+        "contactName": "أدخل اسم جهة الاتصال.",
+        "phone": "أدخل رقم الهاتف.",
+        "campaign": "اختر الحملة التي جاء منها العميل المحتمل."
+      }
+    },
+    "duplicates": {
+      "title": "رقم الهاتف هذا معروف مسبقًا",
+      "lead": "عميل محتمل {reference} · {name}",
+      "customer": "عميل {code} · {name}",
+      "hint": "تحقق قبل إنشاء سجل ثانٍ للشخص نفسه."
+    },
+    "status": {
+      "trigger": "تغيير الحالة",
+      "title": "تغيير الحالة",
+      "target": "نقل إلى",
+      "lostReason": "لماذا فُقد؟",
+      "note": "ملاحظة",
+      "noTargets": "لا يوجد انتقال يدوي من هذه الحالة.",
+      "wonHint": "يُحتسب الفوز عند قبول عرض السعر؛ لا تحدده يدويًا إلا إذا تم الاتفاق على العقد خارج النظام.",
+      "validation": {
+        "target": "اختر الحالة الجديدة.",
+        "lostReason": "اختر سبب فقد العميل المحتمل."
+      }
+    },
+    "assign": {
+      "trigger": "إسناد",
+      "claim": "استلام",
+      "title": "إسناد العميل المحتمل",
+      "assignee": "إسناد إلى",
+      "validation": "اختر من سيتابع هذا العميل المحتمل."
+    },
+    "activity": {
+      "trigger": "تسجيل نشاط",
+      "title": "تسجيل نشاط ميداني",
+      "leadTitle": "تسجيل نشاط — {reference}",
+      "kind": "نوع النشاط",
+      "occurredAt": "الوقت",
+      "duration": "المدة (بالدقائق)",
+      "location": "الموقع",
+      "useLocation": "استخدم موقعي",
+      "locating": "جارٍ تحديد الموقع…",
+      "located": "تم تسجيل الموقع ({accuracy} م)",
+      "locationError": "تعذر تحديد موقعك.",
+      "outcome": "النتيجة",
+      "notes": "ملاحظات",
+      "nextFollowUp": "المتابعة التالية",
+      "campaign": "الحملة",
+      "none": "بدون",
+      "validation": {
+        "kind": "اختر نوع النشاط."
+      }
+    },
+    "convert": {
+      "trigger": "تحويل إلى عميل",
+      "title": "تحويل إلى عميل",
+      "description": "تصبح جهة اتصال العميل المحتمل جهة الاتصال الرئيسية للعميل.",
+      "modeNew": "عميل جديد",
+      "modeExisting": "عميل حالي",
+      "customerName": "اسم العميل",
+      "customerType": "نوع العميل",
+      "taxNumber": "الرقم الضريبي",
+      "addSite": "إنشاء أول موقع أيضًا",
+      "siteName": "اسم الموقع",
+      "siteAddress": "العنوان",
+      "siteCity": "المدينة",
+      "facilityType": "نوع المنشأة",
+      "branch": "الفرع",
+      "none": "بدون",
+      "existing": "عميل بنفس رقم الهاتف",
+      "existingNone": "لا يوجد عميل بنفس رقم الهاتف.",
+      "validation": {
+        "name": "أدخل اسم العميل.",
+        "site": "أدخل اسم الموقع وعنوانه ومدينته.",
+        "existing": "اختر العميل."
+      }
+    },
+    "file": {
+      "title": "العميل المحتمل {reference}",
+      "contact": "جهة الاتصال",
+      "company": "الشركة",
+      "phone": "الهاتف",
+      "email": "البريد الإلكتروني",
+      "city": "المدينة",
+      "source": "المصدر",
+      "campaign": "الحملة",
+      "ad": "الإعلان",
+      "assignedTo": "المسؤول",
+      "estimatedValue": "القيمة التقديرية",
+      "followUp": "المتابعة التالية",
+      "interest": "مهتم بـ",
+      "customer": "العميل",
+      "lostReason": "سبب الفقد",
+      "referredBy": "رشحه",
+      "timeline": "السجل الزمني",
+      "noActivity": "لم يُسجل أي نشاط بعد.",
+      "quotes": "عروض الأسعار",
+      "noQuotes": "لا توجد عروض أسعار بعد.",
+      "createQuote": "إنشاء عرض سعر",
+      "quoteHint": "حوّل العميل المحتمل إلى عميل لتقديم عرض سعر.",
+      "delete": "حذف العميل المحتمل",
+      "deleteConfirm": "حذف هذا العميل المحتمل؟ لا يمكن التراجع عن ذلك.",
+      "by": "بواسطة {name}"
+    },
+    "activityLog": {
+      "title": "سجل الأنشطة",
+      "subtitle": "المكالمات والزيارات والعمل الميداني لفريق التسويق خلال آخر 30 يومًا.",
+      "everyone": "الجميع",
+      "columns": {
+        "when": "الوقت",
+        "who": "بواسطة",
+        "kind": "النشاط",
+        "lead": "العميل المحتمل / الحملة",
+        "outcome": "النتيجة"
+      }
+    }
+  },
+  "marketing": {
+    "title": "التسويق والإعلانات",
+    "subtitle": "الحملات والإنفاق ومسار العملاء المحتملين ومستهدفات الفريق.",
+    "window": {
+      "label": "الفترة",
+      "d30": "30 يومًا",
+      "d90": "90 يومًا",
+      "d365": "12 شهرًا"
+    },
+    "kpis": {
+      "leads": "العملاء المحتملون",
+      "conversion": "معدل التحويل",
+      "spend": "الإنفاق",
+      "cpl": "تكلفة العميل المحتمل",
+      "cpa": "تكلفة الاكتساب",
+      "booked": "قيمة العقود",
+      "invoiced": "الإيراد المفوتر",
+      "roi": "العائد على الاستثمار",
+      "avgDaysToWin": "متوسط أيام الفوز",
+      "unattributed": "إنفاق غير مرتبط بحملة: {amount}",
+      "hint": "تُحتسب العملاء المحتملون المضافون والإنفاق المعتمد خلال الفترة. يتدفق الإيراد من العميل المحتمل إلى عرض السعر ثم العقد ثم الفاتورة، لذا يرتفع العائد لفترة حديثة مع صدور الفواتير."
+    },
+    "funnel": {
+      "title": "مسار التحويل",
+      "created": "أُضيف",
+      "contacted": "تم التواصل",
+      "qualified": "مؤهل",
+      "quoted": "تم تقديم عرض",
+      "won": "تم الفوز",
+      "lost": "مفقود"
+    },
+    "byChannel": {
+      "title": "حسب القناة",
+      "channel": "القناة",
+      "spend": "الإنفاق",
+      "leads": "العملاء المحتملون",
+      "won": "تم الفوز",
+      "cpl": "تكلفة العميل"
+    },
+    "bySource": {
+      "title": "حسب المصدر",
+      "source": "المصدر",
+      "leads": "العملاء المحتملون",
+      "won": "تم الفوز"
+    },
+    "campaigns": {
+      "title": "الحملات",
+      "searchPlaceholder": "ابحث في الحملات",
+      "allStatuses": "كل الحالات",
+      "columns": {
+        "reference": "المرجع",
+        "name": "الحملة",
+        "channel": "القناة",
+        "status": "الحالة",
+        "dates": "المدة",
+        "budget": "الميزانية",
+        "spend": "الإنفاق",
+        "leads": "العملاء المحتملون",
+        "won": "تم الفوز",
+        "cpl": "تكلفة العميل",
+        "action": "إجراء"
+      },
+      "open": "فتح"
+    },
+    "campaignForm": {
+      "trigger": "حملة جديدة",
+      "editTrigger": "تعديل",
+      "title": "حملة جديدة",
+      "editTitle": "تعديل الحملة {reference}",
+      "description": "يُسجل الإنفاق الفعلي كمصروفات تسويق على الحملة.",
+      "name": "الاسم",
+      "channel": "القناة الرئيسية",
+      "status": "الحالة",
+      "objective": "الهدف",
+      "audience": "الجمهور المستهدف",
+      "startDate": "تبدأ",
+      "endDate": "تنتهي",
+      "budget": "الميزانية",
+      "branch": "الفرع",
+      "owner": "المسؤول",
+      "none": "بدون",
+      "validation": {
+        "name": "أدخل اسم الحملة.",
+        "dates": "لا يمكن أن تنتهي الحملة قبل أن تبدأ."
+      }
+    },
+    "campaign": {
+      "title": "{reference} · {name}",
+      "budgetUsed": "تم إنفاق {pct}% من الميزانية",
+      "noBudget": "لم تُحدد ميزانية",
+      "spend": "الإنفاق",
+      "budget": "الميزانية",
+      "ads": "الإعلانات",
+      "noAds": "لا توجد إعلانات بعد.",
+      "spendList": "الإنفاق",
+      "noSpend": "لم يُسجل إنفاق.",
+      "recordSpend": "تسجيل إنفاق",
+      "leads": "أحدث العملاء المحتملين",
+      "noLeads": "لا يوجد عملاء محتملون بعد.",
+      "ctr": "نسبة النقر",
+      "impressions": "مرات الظهور",
+      "clicks": "النقرات",
+      "adLeads": "العملاء المحتملون",
+      "owner": "المسؤول",
+      "objective": "الهدف",
+      "audience": "الجمهور",
+      "delete": "حذف"
+    },
+    "adForm": {
+      "trigger": "إضافة إعلان",
+      "editTrigger": "تعديل",
+      "title": "إضافة إعلان",
+      "editTitle": "تعديل الإعلان",
+      "name": "الاسم",
+      "channel": "القناة",
+      "sameAsCampaign": "نفس قناة الحملة",
+      "placement": "مكان الظهور / الاستهداف",
+      "url": "الرابط",
+      "trackingCode": "كود التتبع أو الخصم",
+      "status": "الحالة",
+      "impressions": "مرات الظهور",
+      "clicks": "النقرات",
+      "validation": {
+        "name": "أدخل اسم الإعلان.",
+        "clicks": "لا يمكن أن تتجاوز النقرات مرات الظهور."
+      }
+    },
+    "team": {
+      "title": "فريق التسويق",
+      "subtitle": "المستهدف مقابل الفعلي خلال الشهر.",
+      "month": "الشهر",
+      "columns": {
+        "marketer": "المسوق",
+        "leads": "العملاء المحتملون",
+        "won": "تم الفوز",
+        "visits": "الزيارات",
+        "activities": "الأنشطة",
+        "conversion": "التحويل",
+        "booked": "قيمة العقود",
+        "action": "إجراء"
+      },
+      "noTarget": "بدون مستهدف",
+      "ofTarget": "{actual} / {target}",
+      "setTarget": "تحديد المستهدف"
+    },
+    "targetForm": {
+      "title": "المستهدف الشهري — {name}",
+      "description": "لشهر {month}.",
+      "leads": "العملاء المحتملون",
+      "won": "تم الفوز",
+      "visits": "الزيارات",
+      "revenue": "قيمة العقود"
     }
   }
 }

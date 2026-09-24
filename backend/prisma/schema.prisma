@@ -201,6 +201,15 @@ model User {
   calendarEventsAssigned CalendarEvent[] @relation("CalendarEventAssignee")
   calendarEventsCreated  CalendarEvent[] @relation("CalendarEventCreator")
 
+  // Marketing (نظام التسويق والإعلانات): campaigns, leads, activities, targets.
+  campaignsOwned      MarketingCampaign[] @relation("CampaignOwner")
+  campaignsCreated    MarketingCampaign[] @relation("CampaignCreatedBy")
+  leadsAssigned       Lead[]              @relation("LeadAssignee")
+  leadsCreated        Lead[]              @relation("LeadCreatedBy")
+  marketingActivities MarketingActivity[] @relation("MarketingActivityBy")
+  marketingTargets    MarketingTarget[]   @relation("MarketingTargets")
+  marketingTargetsSet MarketingTarget[]   @relation("MarketingTargetSetBy")
+
   @@index([branchId])
 }
 
@@ -231,6 +240,8 @@ model Branch {
   supplierBills    SupplierBill[]
   expenses         Expense[]
   journalLines     JournalLine[]
+  campaigns        MarketingCampaign[]
+  leads            Lead[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -323,6 +334,10 @@ model Customer {
   // Default days between issue and due date on this customer's invoices.
   paymentTermsDays Int?
   journalLines     JournalLine[]
+
+  // The lead(s) this customer was won from, and marketing touches since.
+  leads               Lead[]
+  marketingActivities MarketingActivity[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -602,6 +617,11 @@ model Quote {
   rejectedReason String?   @db.Text
   // Lineage, as Contract.renewedFromId: the quote this one revises.
   revisedFromId  String?
+  // The marketing lead this quote answers. Creating it moves the lead to
+  // QUOTED; accepting it marks the lead WON (attribution: lead → quote →
+  // contract → invoice).
+  lead           Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  leadId         String?
 
   lines     QuoteLine[]
   contracts Contract[]
@@ -618,6 +638,7 @@ model Quote {
   @@index([status, validUntil])
   @@index([createdAt])
   @@index([revisedFromId])
+  @@index([leadId])
 }
 
 model QuoteLine {
@@ -1809,6 +1830,9 @@ enum ExpenseCategory {
   RENT
   UTILITIES
   LICENCES
+  // Ad platforms, printing, billboards, sponsorships. Optionally tied to a
+  // campaign, which is how campaign spend is measured.
+  MARKETING
   OTHER
 }
 
@@ -1838,31 +1862,36 @@ model Expense {
   // Approval workflow. Anyone can submit a claim; it reaches the books when
   // it is approved (Dr expense / Cr claims payable) and leaves a cash box or
   // bank when it is paid (Dr claims payable / Cr treasury).
-  status          ExpenseStatus    @default(PENDING_APPROVAL)
-  branch          Branch?          @relation(fields: [branchId], references: [id])
+  status          ExpenseStatus      @default(PENDING_APPROVAL)
+  branch          Branch?            @relation(fields: [branchId], references: [id])
   branchId        String?
   // Who was paid: the petrol station, the garage.
   payee           String?
   // Overrides the category's default ledger account.
-  ledgerAccount   LedgerAccount?   @relation(fields: [ledgerAccountId], references: [id])
+  ledgerAccount   LedgerAccount?     @relation(fields: [ledgerAccountId], references: [id])
   ledgerAccountId String?
   // Storage key of the receipt photo, never a URL.
   receiptUrl      String?
-  approvedBy      User?            @relation("ExpenseApprover", fields: [approvedById], references: [id])
+  approvedBy      User?              @relation("ExpenseApprover", fields: [approvedById], references: [id])
   approvedById    String?
   approvedAt      DateTime?
   rejectedReason  String?
-  paidFrom        TreasuryAccount? @relation("ExpensePaidFrom", fields: [paidFromId], references: [id])
+  paidFrom        TreasuryAccount?   @relation("ExpensePaidFrom", fields: [paidFromId], references: [id])
   paidFromId      String?
   paidAt          DateTime?
   // The payroll month this salary cost came from. Unique, so a run can reach
   // the books exactly once however often "mark paid" is clicked.
-  payrollRun      PayrollRun?      @relation(fields: [payrollRunId], references: [id])
-  payrollRunId    String?          @unique
+  payrollRun      PayrollRun?        @relation(fields: [payrollRunId], references: [id])
+  payrollRunId    String?            @unique
+  // Campaign spend (category MARKETING only). Actual spend is never stored on
+  // the campaign: it is the sum of these, so the P&L and ROI always agree.
+  campaign        MarketingCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaignId      String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([campaignId])
   @@index([incurredOn])
   @@index([category])
   @@index([status])
@@ -2840,4 +2869,264 @@ model CalendarEvent {
   @@index([branchId])
   @@index([siteId])
   @@index([createdById])
+}
+
+// ---------------------------------------------------------------------------
+// Marketing and advertising (نظام إدارة موظفي وتتبع التسويق والإعلانات)
+// ---------------------------------------------------------------------------
+// Campaigns run ads, ads and marketers produce leads, a lead is converted into
+// a customer and answered with a quote; accepting the quote wins the lead.
+// Spend is Expense rows (category MARKETING, campaignId), never a column here.
+
+enum MarketingChannel {
+  FACEBOOK
+  INSTAGRAM
+  TIKTOK
+  GOOGLE_ADS
+  WHATSAPP
+  SMS
+  EMAIL
+  WEBSITE
+  PRINT
+  OUTDOOR
+  RADIO_TV
+  EXHIBITION
+  FIELD
+  REFERRAL_PROGRAM
+  OTHER
+}
+
+enum CampaignStatus {
+  PLANNED
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum AdStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum LeadSource {
+  CAMPAIGN
+  REFERRAL
+  WEBSITE
+  SOCIAL_MEDIA
+  PHONE_CALL
+  WALK_IN
+  FIELD_VISIT
+  EXISTING_CUSTOMER
+  OTHER
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  QUOTED
+  WON
+  LOST
+}
+
+enum LeadLostReason {
+  PRICE
+  COMPETITOR
+  NO_RESPONSE
+  NOT_INTERESTED
+  OUT_OF_SERVICE_AREA
+  DUPLICATE
+  OTHER
+}
+
+enum MarketingActivityKind {
+  CALL
+  WHATSAPP
+  EMAIL
+  MEETING
+  SITE_VISIT
+  FIELD_CANVASS
+  EVENT
+  FOLLOW_UP
+  NOTE
+  // Written by the service on every status change, never offered in a form.
+  STATUS_CHANGE
+}
+
+model MarketingCampaign {
+  id             String           @id @default(uuid())
+  reference      String           @unique // MKT-2026-000001
+  name           String
+  channel        MarketingChannel
+  status         CampaignStatus   @default(PLANNED)
+  objective      String?          @db.Text
+  targetAudience String?
+  startDate      DateTime
+  endDate        DateTime?
+  // The planned ceiling. Actual spend is SUM(Expense.amount) for this campaign.
+  budget         Decimal          @default(0) @db.Decimal(12, 2)
+
+  branch      Branch? @relation(fields: [branchId], references: [id])
+  branchId    String?
+  owner       User?   @relation("CampaignOwner", fields: [ownerId], references: [id])
+  ownerId     String?
+  createdBy   User    @relation("CampaignCreatedBy", fields: [createdById], references: [id])
+  createdById String
+
+  ads        MarketingAd[]
+  leads      Lead[]
+  expenses   Expense[]
+  activities MarketingActivity[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([startDate])
+  @@index([branchId])
+  @@index([createdAt])
+}
+
+model MarketingAd {
+  id           String            @id @default(uuid())
+  campaign     MarketingCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaignId   String
+  name         String
+  // Null means the campaign's channel.
+  channel      MarketingChannel?
+  placement    String?
+  url          String?           @db.VarChar(1000)
+  // Promo/UTM code. Deliberately not named `code`: the audit log redacts it.
+  trackingCode String?           @unique
+  status       AdStatus          @default(DRAFT)
+  startDate    DateTime?
+  endDate      DateTime?
+  impressions  Int               @default(0)
+  clicks       Int               @default(0)
+
+  leads Lead[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([campaignId])
+}
+
+model Lead {
+  id              String        @id @default(uuid())
+  reference       String        @unique // LD-2026-000001
+  contactName     String
+  companyName     String?
+  phone           String
+  // The last 10 digits, for duplicate detection across formats.
+  phoneNormalized String
+  email           String?
+  city            String?
+  address         String?
+  // Carried into the Customer and Site on conversion.
+  customerType    CustomerType?
+  facilityType    FacilityType?
+  interest        String?       @db.Text
+  estimatedValue  Decimal?      @db.Decimal(12, 2)
+  source          LeadSource
+  referredBy      String?
+
+  campaign   MarketingCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaignId String?
+  ad         MarketingAd?       @relation(fields: [adId], references: [id], onDelete: SetNull)
+  adId       String?
+
+  status     LeadStatus      @default(NEW)
+  lostReason LeadLostReason?
+  lostNote   String?         @db.Text
+
+  assignedTo   User?   @relation("LeadAssignee", fields: [assignedToId], references: [id])
+  assignedToId String?
+  createdBy    User    @relation("LeadCreatedBy", fields: [createdById], references: [id])
+  createdById  String
+  branch       Branch? @relation(fields: [branchId], references: [id])
+  branchId     String?
+
+  nextFollowUpAt DateTime?
+  // Stage timestamps. The funnel counts leads that *reached* a stage, which
+  // the current status alone cannot answer (a WON lead was also QUALIFIED).
+  contactedAt    DateTime?
+  qualifiedAt    DateTime?
+  quotedAt       DateTime?
+  wonAt          DateTime?
+  lostAt         DateTime?
+  convertedAt    DateTime?
+
+  customer   Customer? @relation(fields: [customerId], references: [id])
+  customerId String?
+
+  quotes     Quote[]
+  activities MarketingActivity[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([assignedToId, status])
+  @@index([campaignId])
+  @@index([adId])
+  @@index([phoneNormalized])
+  @@index([nextFollowUpAt])
+  @@index([customerId])
+  @@index([createdAt])
+}
+
+// One timeline for marketer work: bound to a lead (a call, a visit) or free
+// standing (a field canvass for a campaign).
+model MarketingActivity {
+  id              String                @id @default(uuid())
+  kind            MarketingActivityKind
+  user            User                  @relation("MarketingActivityBy", fields: [userId], references: [id])
+  userId          String
+  lead            Lead?                 @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  leadId          String?
+  campaign        MarketingCampaign?    @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaignId      String?
+  customer        Customer?             @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerId      String?
+  occurredAt      DateTime
+  durationMinutes Int?
+  location        String?
+  latitude        Decimal?              @db.Decimal(9, 6)
+  longitude       Decimal?              @db.Decimal(9, 6)
+  outcome         String?
+  notes           String?               @db.Text
+  // STATUS_CHANGE rows only.
+  fromStatus      LeadStatus?
+  toStatus        LeadStatus?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, occurredAt])
+  @@index([leadId])
+  @@index([campaignId])
+  @@index([occurredAt])
+}
+
+// Monthly targets per marketer, set by management.
+model MarketingTarget {
+  id            String   @id @default(uuid())
+  user          User     @relation("MarketingTargets", fields: [userId], references: [id], onDelete: Cascade)
+  userId        String
+  // First day of the month, midnight UTC.
+  month         DateTime
+  leadsTarget   Int      @default(0)
+  wonTarget     Int      @default(0)
+  visitsTarget  Int      @default(0)
+  revenueTarget Decimal  @default(0) @db.Decimal(12, 2)
+  setBy         User     @relation("MarketingTargetSetBy", fields: [setById], references: [id])
+  setById       String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, month])
 }

@@ -7,6 +7,7 @@ import {
   approveExpense,
   createExpense,
   getBranches,
+  getCampaigns,
   getTreasuryOptions,
   payExpense,
   rejectExpense,
@@ -36,6 +37,7 @@ const CATEGORIES = [
   "RENT",
   "UTILITIES",
   "LICENCES",
+  "MARKETING",
   "OTHER",
 ] as const;
 
@@ -55,7 +57,14 @@ function invalidate(queryClient: ReturnType<typeof useQueryClient>) {
  * then finance pays it out. Finance recording a cost it has already paid can
  * name the account it came from, which approves and pays it in one step.
  */
-export function NewExpenseDialog() {
+export function NewExpenseDialog({
+  campaign,
+  triggerLabel,
+}: {
+  /** Recording spend on this campaign: the category is fixed to MARKETING. */
+  campaign?: { id: string; name: string };
+  triggerLabel?: string;
+} = {}) {
   const t = useTranslations("expenses.form");
   const tForms = useTranslations("forms");
   const locale = useLocale();
@@ -65,7 +74,8 @@ export function NewExpenseDialog() {
 
   const today = new Date().toISOString().slice(0, 10);
   const [open, setOpen] = useState(false);
-  const [category, setCategory] = useState<string>("FUEL");
+  const [category, setCategory] = useState<string>(campaign ? "MARKETING" : "FUEL");
+  const [campaignId, setCampaignId] = useState(campaign?.id ?? NONE);
   const [amount, setAmount] = useState("");
   const [incurredOn, setIncurredOn] = useState(today);
   const [description, setDescription] = useState("");
@@ -78,6 +88,12 @@ export function NewExpenseDialog() {
   const [error, setError] = useState<string | null>(null);
 
   const { data: branches } = useQuery({ queryKey: ["branches"], queryFn: getBranches, enabled: open });
+  const pickCampaign = !campaign && category === "MARKETING" && can(user, "marketing.view");
+  const { data: campaigns } = useQuery({
+    queryKey: ["marketing", "campaigns", "picker"],
+    queryFn: () => getCampaigns(1, {}, 100),
+    enabled: open && pickCampaign,
+  });
   const { data: treasury } = useQuery({
     queryKey: ["finance", "treasury-options"],
     queryFn: getTreasuryOptions,
@@ -96,9 +112,12 @@ export function NewExpenseDialog() {
         branchId: branchId === NONE ? undefined : branchId,
         receiptKey: receipt ?? undefined,
         paidFromId: paidFrom === NOT_PAID ? undefined : paidFrom,
+        campaignId: category === "MARKETING" && campaignId !== NONE ? campaignId : undefined,
       }),
     onSuccess: () => {
       invalidate(queryClient);
+      queryClient.invalidateQueries({ queryKey: ["marketing"] });
+      if (!campaign) setCampaignId(NONE);
       setOpen(false);
       setAmount("");
       setDescription("");
@@ -120,8 +139,8 @@ export function NewExpenseDialog() {
         setOpen(o);
         if (!o) setError(null);
       }}
-      triggerLabel={t("trigger")}
-      title={t("title")}
+      triggerLabel={triggerLabel ?? t("trigger")}
+      title={campaign ? t("campaignTitle", { name: campaign.name }) : t("title")}
       description={t("materialsNote")}
       isPending={mutation.isPending || uploading}
       errorMessage={error}
@@ -135,7 +154,7 @@ export function NewExpenseDialog() {
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("category")}>
-          <Select value={category} onValueChange={setCategory}>
+          <Select value={category} onValueChange={setCategory} disabled={!!campaign}>
             <SelectTrigger className="w-full min-w-0">
               <SelectValue />
             </SelectTrigger>
@@ -159,6 +178,24 @@ export function NewExpenseDialog() {
           />
         </Field>
       </div>
+
+      {pickCampaign ? (
+        <Field label={t("campaign")}>
+          <Select value={campaignId} onValueChange={setCampaignId}>
+            <SelectTrigger className="w-full min-w-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NONE}>{t("campaignNone")}</SelectItem>
+              {campaigns?.items.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      ) : null}
 
       <Field label={t("incurredOn")}>
         <Input

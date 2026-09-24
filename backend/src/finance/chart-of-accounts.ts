@@ -35,6 +35,7 @@ export const SYSTEM_KEYS = {
   EXPENSE_RENT: 'EXPENSE_RENT',
   EXPENSE_UTILITIES: 'EXPENSE_UTILITIES',
   EXPENSE_LICENCES: 'EXPENSE_LICENCES',
+  EXPENSE_MARKETING: 'EXPENSE_MARKETING',
   EXPENSE_OTHER: 'EXPENSE_OTHER',
 } as const;
 
@@ -294,6 +295,14 @@ export const DEFAULT_CHART: readonly ChartEntry[] = [
     systemKey: K.EXPENSE_LICENCES,
   },
   {
+    code: '5700',
+    nameAr: 'تسويق وإعلان',
+    nameEn: 'Marketing & advertising',
+    type: EXPENSE,
+    parent: '5000',
+    systemKey: K.EXPENSE_MARKETING,
+  },
+  {
     code: '5900',
     nameAr: 'مصروفات أخرى',
     nameEn: 'Other expenses',
@@ -320,6 +329,7 @@ export const EXPENSE_CATEGORY_ACCOUNT: Record<ExpenseCategory, SystemKey> = {
   RENT: K.EXPENSE_RENT,
   UTILITIES: K.EXPENSE_UTILITIES,
   LICENCES: K.EXPENSE_LICENCES,
+  MARKETING: K.EXPENSE_MARKETING,
   OTHER: K.EXPENSE_OTHER,
 };
 

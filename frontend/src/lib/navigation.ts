@@ -14,11 +14,13 @@ import {
   Landmark,
   LayoutDashboard,
   MapPin,
+  Megaphone,
   MessageCircleWarning,
   Package,
   Receipt,
   ShieldCheck,
   ShoppingCart,
+  Target,
   Truck,
   Users,
   UsersRound,
@@ -68,6 +70,10 @@ const REPORT_KEYS: PermissionKey[] = [
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { key: "dashboard", href: "/", icon: LayoutDashboard, anyOf: ["dashboard.view"] },
+  // The pipeline order: lead → customer. Leads come first so the marketing
+  // role lands on its pipeline after signing in.
+  { key: "leads", href: "/leads", icon: Target, anyOf: ["leads.read"] },
+  { key: "marketing", href: "/marketing", icon: Megaphone, anyOf: ["marketing.view"] },
   { key: "customers", href: "/customers", icon: Users, anyOf: ["customers.read"] },
   { key: "sites", href: "/sites", icon: MapPin, anyOf: ["sites.read"] },
   { key: "inspections", href: "/inspections", icon: ClipboardList, anyOf: ["inspections.read"] },

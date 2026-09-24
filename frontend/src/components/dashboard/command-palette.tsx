@@ -31,6 +31,7 @@ const ROUTES: Record<string, string> = {
   complaints: "/complaints",
   invoices: "/invoices",
   products: "/inventory",
+  leads: "/leads",
 };
 
 // Straight navigation always comes first: most of the time the thing wanted

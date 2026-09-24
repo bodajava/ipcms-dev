@@ -761,11 +761,13 @@ export interface CreateQuoteInput {
   discountAmount?: number;
   terms?: string;
   notes?: string;
+  /** The marketing lead this quote answers (already this customer). */
+  leadId?: string;
   lines: QuoteLineInput[];
 }
 
 export type UpdateQuoteInput = Partial<
-  Omit<CreateQuoteInput, 'customerId' | 'siteId' | 'inspectionId' | 'validUntil'>
+  Omit<CreateQuoteInput, 'customerId' | 'siteId' | 'inspectionId' | 'validUntil' | 'leadId'>
 > & {
   validUntil?: string | null;
   siteId?: string | null;
@@ -791,6 +793,7 @@ export interface QuoteRow {
   site: { id: string; name: string; city: string } | null;
   createdBy: { id: string; fullName: string } | null;
   contracts: { id: string; reference: string; status: string }[];
+  lead?: { id: string; reference: string; contactName: string } | null;
   isExpired: boolean;
   daysToExpiry: number | null;
   _count?: { lines: number };
@@ -1747,6 +1750,7 @@ export interface ExpenseRow {
   recordedBy: { id: string; fullName: string };
   approvedBy: { id: string; fullName: string } | null;
   paidFrom: { id: string; code: string; name: string } | null;
+  campaign?: { id: string; reference: string; name: string } | null;
 }
 export const getExpenses = (page = 1, filters: { status?: string; mine?: boolean } = {}, pageSize = 25) =>
   getJson<Paginated<ExpenseRow>>(
@@ -1765,6 +1769,8 @@ export const createExpense = (input: {
   payee?: string;
   receiptKey?: string;
   paidFromId?: string;
+  /** Campaign spend; MARKETING expenses only. */
+  campaignId?: string;
 }) => postJson<ExpenseRow>('/expenses', input);
 export const approveExpense = (id: string) =>
   postJson<ExpenseRow>(`/expenses/${id}/approve`, {});
@@ -3517,3 +3523,338 @@ export interface ReferenceTeam {
 }
 /** Teams for pickers and filters, readable by any signed-in user (unlike /teams). */
 export const getReferenceTeams = () => getJson<ReferenceTeam[]>('/reference-data/teams');
+
+// --- marketing and leads (نظام التسويق والإعلانات) ----------------------------
+
+const qs = (params: Record<string, string | number | boolean | undefined | null>) => {
+  const parts = Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`);
+  return parts.length ? `?${parts.join('&')}` : '';
+};
+
+type UserRef = { id: string; fullName: string };
+
+export interface CampaignRow {
+  id: string;
+  reference: string;
+  name: string;
+  channel: string;
+  status: string;
+  objective: string | null;
+  targetAudience: string | null;
+  startDate: string;
+  endDate: string | null;
+  budget: string;
+  branchId: string | null;
+  ownerId: string | null;
+  owner: UserRef | null;
+  branch: { id: string; nameAr: string; nameEn: string } | null;
+  spend: string;
+  budgetUsedPct: number | null;
+  leadCount: number;
+  wonCount: number;
+  costPerLead: string | null;
+  _count?: { ads: number };
+}
+
+export interface AdRow {
+  id: string;
+  campaignId: string;
+  name: string;
+  channel: string | null;
+  placement: string | null;
+  url: string | null;
+  trackingCode: string | null;
+  status: string;
+  startDate: string | null;
+  endDate: string | null;
+  impressions: number;
+  clicks: number;
+  ctrPct?: number | null;
+  leads?: number;
+}
+
+export interface CampaignDetail extends CampaignRow {
+  createdBy: UserRef;
+  ads: AdRow[];
+  leads: {
+    id: string;
+    reference: string;
+    contactName: string;
+    companyName: string | null;
+    status: string;
+    createdAt: string;
+    assignedTo: UserRef | null;
+  }[];
+  expenses: {
+    id: string;
+    amount: string;
+    incurredOn: string;
+    description: string;
+    status: string;
+    reference: string | null;
+    payee: string | null;
+    recordedBy: UserRef;
+  }[];
+}
+
+export interface CampaignInput {
+  name: string;
+  channel: string;
+  objective?: string;
+  targetAudience?: string;
+  startDate: string;
+  endDate?: string;
+  budget?: number;
+  branchId?: string;
+  ownerId?: string;
+  status?: string;
+}
+
+export interface AdInput {
+  name: string;
+  channel?: string;
+  placement?: string;
+  url?: string;
+  trackingCode?: string;
+  status?: string;
+  impressions?: number;
+  clicks?: number;
+}
+
+export const getCampaigns = (
+  page = 1,
+  filters: { q?: string; status?: string; channel?: string } = {},
+  pageSize = 25,
+) => getJson<Paginated<CampaignRow>>(`/marketing/campaigns${qs({ page, pageSize, ...filters })}`);
+export const getCampaign = (id: string) => getJson<CampaignDetail>(`/marketing/campaigns/${id}`);
+export const createCampaign = (input: CampaignInput) =>
+  postJson<CampaignRow>('/marketing/campaigns', input);
+export const updateCampaign = (id: string, input: Partial<CampaignInput>) =>
+  patchJson<CampaignRow>(`/marketing/campaigns/${id}`, input);
+export const createAd = (campaignId: string, input: AdInput) =>
+  postJson<AdRow>(`/marketing/campaigns/${campaignId}/ads`, input);
+export const updateAd = (id: string, input: Partial<AdInput>) =>
+  patchJson<AdRow>(`/marketing/ads/${id}`, input);
+export const deleteAd = (id: string) => deleteJson<{ success: boolean }>(`/marketing/ads/${id}`);
+
+export interface LeadRow {
+  id: string;
+  reference: string;
+  contactName: string;
+  companyName: string | null;
+  phone: string;
+  email: string | null;
+  city: string | null;
+  address: string | null;
+  customerType: string | null;
+  facilityType: string | null;
+  interest: string | null;
+  estimatedValue: string | null;
+  source: string;
+  referredBy: string | null;
+  status: string;
+  lostReason: string | null;
+  lostNote: string | null;
+  assignedToId: string | null;
+  customerId: string | null;
+  campaignId: string | null;
+  nextFollowUpAt: string | null;
+  createdAt: string;
+  assignedTo: UserRef | null;
+  campaign: { id: string; reference: string; name: string } | null;
+  ad: { id: string; name: string } | null;
+  customer: { id: string; code: string; name: string } | null;
+}
+
+export interface MarketingActivityRow {
+  id: string;
+  kind: string;
+  occurredAt: string;
+  durationMinutes: number | null;
+  location: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  outcome: string | null;
+  notes: string | null;
+  fromStatus: string | null;
+  toStatus: string | null;
+  user: UserRef;
+  lead?: { id: string; reference: string; contactName: string } | null;
+  campaign?: { id: string; reference: string; name: string } | null;
+}
+
+export interface LeadDetail extends LeadRow {
+  createdBy: UserRef;
+  branch: { id: string; nameAr: string; nameEn: string } | null;
+  activities: MarketingActivityRow[];
+  quotes: { id: string; reference: string; status: string; total: string; createdAt: string }[];
+}
+
+export interface LeadInput {
+  contactName: string;
+  companyName?: string;
+  phone: string;
+  email?: string;
+  city?: string;
+  address?: string;
+  customerType?: string;
+  facilityType?: string;
+  interest?: string;
+  estimatedValue?: number;
+  source: string;
+  referredBy?: string;
+  campaignId?: string;
+  adId?: string;
+  assignedToId?: string;
+  branchId?: string;
+  nextFollowUpAt?: string;
+}
+
+export interface LeadFilters {
+  q?: string;
+  status?: string;
+  source?: string;
+  campaignId?: string;
+  mine?: boolean;
+  due?: 'today' | 'overdue';
+}
+
+export interface LeadPipeline {
+  counts: Record<string, number>;
+  total: number;
+  overdue: number;
+  dueToday: number;
+}
+
+export interface DuplicateMatches {
+  leads: { id: string; reference: string; contactName: string; status: string; assignedTo: UserRef | null }[];
+  customers: { id: string; code: string; name: string }[];
+}
+
+export interface ActivityInput {
+  kind: string;
+  occurredAt?: string;
+  durationMinutes?: number;
+  location?: string;
+  latitude?: number;
+  longitude?: number;
+  outcome?: string;
+  notes?: string;
+  campaignId?: string;
+  nextFollowUpAt?: string | null;
+}
+
+export const getLeads = (page = 1, filters: LeadFilters = {}, pageSize = 25) =>
+  getJson<Paginated<LeadRow>>(
+    `/leads${qs({ page, pageSize, ...filters, mine: filters.mine ? 'true' : undefined })}`,
+  );
+export const getLeadPipeline = (mine = false) =>
+  getJson<LeadPipeline>(`/leads/pipeline${qs({ mine: mine ? 'true' : undefined })}`);
+export const getLead = (id: string) => getJson<LeadDetail>(`/leads/${id}`);
+export const findLeadDuplicates = (phone: string, excludeId?: string) =>
+  getJson<DuplicateMatches>(`/leads/duplicates${qs({ phone, excludeId })}`);
+export const createLead = (input: LeadInput) => postJson<LeadRow>('/leads', input);
+export const updateLead = (id: string, input: Partial<LeadInput>) =>
+  patchJson<LeadRow>(`/leads/${id}`, input);
+export const changeLeadStatus = (
+  id: string,
+  input: { status: string; lostReason?: string; note?: string },
+) => patchJson<LeadRow>(`/leads/${id}/status`, input);
+export const assignLead = (id: string, assignedToId: string) =>
+  patchJson<LeadRow>(`/leads/${id}/assign`, { assignedToId });
+export const logLeadActivity = (id: string, input: ActivityInput) =>
+  postJson<MarketingActivityRow>(`/leads/${id}/activities`, input);
+export const convertLead = (
+  id: string,
+  input:
+    | { customerId: string }
+    | {
+        customer: { name: string; type: string; taxNumber?: string };
+        site?: { name: string; address: string; city: string; facilityType?: string; branchId?: string };
+      },
+) =>
+  postJson<{ lead: LeadRow; customer: { id: string; code: string; name: string } }>(
+    `/leads/${id}/convert`,
+    input,
+  );
+export const deleteLead = (id: string) => deleteJson<{ success: boolean }>(`/leads/${id}`);
+
+export const getMarketingActivities = (
+  page = 1,
+  filters: { userId?: string; kind?: string; campaignId?: string; from?: string; to?: string } = {},
+  pageSize = 25,
+) =>
+  getJson<Paginated<MarketingActivityRow>>(`/marketing/activities${qs({ page, pageSize, ...filters })}`);
+export const logMarketingActivity = (input: ActivityInput) =>
+  postJson<MarketingActivityRow>('/marketing/activities', input);
+
+export interface MarketingKpis {
+  from: string | null;
+  to: string | null;
+  leads: number;
+  funnel: { contacted: number; qualified: number; quoted: number; won: number; lost: number };
+  byStatus: Record<string, number>;
+  conversionRate: number | null;
+  qualificationRate: number | null;
+  spend: string;
+  unattributedSpend: string | null;
+  costPerLead: string | null;
+  costPerAcquisition: string | null;
+  bookedValue: string;
+  invoicedRevenue: string;
+  roiPct: number | null;
+  bookedRoiPct: number | null;
+  avgDaysToWin: number | null;
+  bySource: { source: string; leads: number; won: number }[];
+  byChannel: { channel: string; spend: string; leads: number; won: number; costPerLead: string | null }[];
+}
+
+export interface CampaignPerformance extends MarketingKpis {
+  ads: {
+    id: string;
+    name: string;
+    status: string;
+    impressions: number;
+    clicks: number;
+    ctrPct: number | null;
+    leads: number;
+    won: number;
+  }[];
+}
+
+export interface TeamPerformanceRow {
+  user: { id: string; fullName: string; role: string };
+  leadsAssigned: number;
+  won: number;
+  activities: number;
+  byKind: Record<string, number>;
+  visits: number;
+  conversionRate: number | null;
+  bookedValue: string;
+  target: { leadsTarget: number; wonTarget: number; visitsTarget: number; revenueTarget: string } | null;
+  achievement: { leads: number | null; won: number | null; visits: number | null; revenue: number | null } | null;
+}
+
+export const getMarketingKpis = (filters: { from?: string; to?: string; campaignId?: string; channel?: string } = {}) =>
+  getJson<MarketingKpis>(`/marketing/kpis${qs(filters)}`);
+export const getCampaignPerformance = (id: string) =>
+  getJson<CampaignPerformance>(`/marketing/campaigns/${id}/performance`);
+export const getTeamPerformance = (month?: string) =>
+  getJson<{ month: string; rows: TeamPerformanceRow[] }>(`/marketing/team-performance${qs({ month })}`);
+export const setMarketingTarget = (input: {
+  userId: string;
+  month: string;
+  leadsTarget: number;
+  wonTarget: number;
+  visitsTarget: number;
+  revenueTarget: number;
+}) => putJson<{ id: string }>('/marketing/targets', input);
+
+export interface Marketer {
+  id: string;
+  fullName: string;
+  role: { name: string };
+}
+export const getMarketers = () => getJson<Marketer[]>('/reference-data/marketers');

@@ -85,6 +85,8 @@ export class CreateExpenseDto {
   // Finance recording a cost it has already paid: the claim is approved and
   // paid from this account in one step.
   @ApiPropertyOptional() @IsUUID() @IsOptional() paidFromId?: string;
+  // Campaign spend: only on a MARKETING expense.
+  @ApiPropertyOptional() @IsUUID() @IsOptional() campaignId?: string;
 }
 
 export class UpdateExpenseDto extends PartialType(CreateExpenseDto) {}
@@ -169,6 +171,7 @@ export class ExpensesService {
           recordedBy: { select: { id: true, fullName: true } },
           approvedBy: { select: { id: true, fullName: true } },
           paidFrom: { select: { id: true, code: true, name: true } },
+          campaign: { select: { id: true, reference: true, name: true } },
         },
       }),
       this.prisma.expense.count({ where }),
@@ -192,6 +195,7 @@ export class ExpensesService {
         'Record materials purchases as a supplier bill, not an expense',
       );
     }
+    await this.assertCampaign(dto.category, dto.campaignId);
     const { incurredOn, amount, receiptKey, paidFromId, ...rest } = dto;
     const data = {
       ...rest,
@@ -266,6 +270,12 @@ export class ExpensesService {
     }
     if (dto.ledgerAccountId)
       await this.assertExpenseAccount(dto.ledgerAccountId);
+    if (dto.category !== undefined || dto.campaignId !== undefined) {
+      await this.assertCampaign(
+        dto.category ?? expense.category,
+        dto.campaignId !== undefined ? dto.campaignId : expense.campaignId,
+      );
+    }
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { incurredOn, amount, receiptKey, paidFromId, ...rest } = dto;
     return this.prisma.expense.update({
@@ -418,6 +428,27 @@ export class ExpensesService {
         `Claims above ${limit.toString()} need senior management approval`,
       );
     }
+  }
+
+  /**
+   * Campaign spend is a MARKETING expense that names its campaign; any other
+   * category naming one would count toward the campaign's cost per lead
+   * while sitting on another P&L line.
+   */
+  private async assertCampaign(
+    category: ExpenseCategory,
+    campaignId?: string | null,
+  ) {
+    if (!campaignId) return;
+    if (category !== ExpenseCategory.MARKETING) {
+      throw new BadRequestException(
+        'Only a marketing expense can be charged to a campaign',
+      );
+    }
+    const campaign = await this.prisma.marketingCampaign.findUnique({
+      where: { id: campaignId },
+    });
+    if (!campaign) throw new NotFoundException('Campaign not found');
   }
 
   private async assertExpenseAccount(id: string) {

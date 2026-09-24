@@ -70,8 +70,14 @@ export function QuoteFormDialog({
   open: controlledOpen,
   onOpenChange,
   onSaved,
+  lead,
 }: {
   mode: "create" | "edit";
+  /**
+   * Quoting a marketing lead: the customer is the one the lead was
+   * converted to, and is fixed; saving moves the lead to QUOTED.
+   */
+  lead?: { id: string; customerId: string };
   /** The draft being edited. */
   quote?: QuoteDetail;
   open?: boolean;
@@ -91,7 +97,7 @@ export function QuoteFormDialog({
     else setInnerOpen(o);
   };
 
-  const [customerId, setCustomerId] = useState(quote?.customerId ?? "");
+  const [customerId, setCustomerId] = useState(quote?.customerId ?? lead?.customerId ?? "");
   const [siteId, setSiteId] = useState(quote?.siteId ?? NONE);
   const [inspectionId, setInspectionId] = useState(quote?.inspectionId ?? NONE);
   const [title, setTitle] = useState(quote?.title ?? "");
@@ -108,7 +114,7 @@ export function QuoteFormDialog({
   const { data: customers } = useQuery({
     queryKey: ["customers", "all-for-picker"],
     queryFn: () => getCustomers(1),
-    enabled: open && mode === "create",
+    enabled: open && mode === "create" && !lead,
   });
   const { data: services } = useQuery({
     queryKey: ["service-types"],
@@ -136,7 +142,7 @@ export function QuoteFormDialog({
     new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 
   const reset = () => {
-    setCustomerId(quote?.customerId ?? "");
+    setCustomerId(quote?.customerId ?? lead?.customerId ?? "");
     setSiteId(quote?.siteId ?? NONE);
     setInspectionId(quote?.inspectionId ?? NONE);
     setTitle(quote?.title ?? "");
@@ -186,11 +192,13 @@ export function QuoteFormDialog({
         customerId,
         siteId: siteId === NONE ? undefined : siteId,
         inspectionId: inspectionId === NONE ? undefined : inspectionId,
+        leadId: lead?.id,
         ...payload(),
       });
     },
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      if (lead) queryClient.invalidateQueries({ queryKey: ["leads"] });
       if (quote) queryClient.invalidateQueries({ queryKey: ["quote", quote.id] });
       if (mode === "create") reset();
       setOpen(false);
@@ -226,7 +234,7 @@ export function QuoteFormDialog({
         reset();
         mutation.reset();
       }}
-      triggerLabel={mode === "create" ? t("trigger") : ""}
+      triggerLabel={mode === "create" && !lead ? t("trigger") : ""}
       title={mode === "edit" && quote ? t("editTitle", { reference: quote.reference }) : t("title")}
       description={mode === "edit" ? t("editDescription") : t("description")}
       isPending={mutation.isPending}
@@ -234,7 +242,11 @@ export function QuoteFormDialog({
       onSubmit={submit}
       contentClassName="max-h-[92dvh] overflow-y-auto sm:max-w-2xl"
     >
-      {mode === "create" ? (
+      {mode === "create" && lead ? (
+        <Field label={t("fields.customer")}>
+          <Input value={customer?.name ?? ""} readOnly disabled />
+        </Field>
+      ) : mode === "create" ? (
         <Field label={t("fields.customer")}>
           <Select
             value={customerId}
