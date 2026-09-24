@@ -23,7 +23,7 @@
     "projects": "Projects",
     "assets": "Assets",
     "teams": "Teams",
-    "quality": "Quality & safety",
+    "quality": "Inspection & QA",
     "staff": "Staff",
     "hr": "HR",
     "expenses": "Expenses",
@@ -33,7 +33,8 @@
     "finance": "Finance",
     "calendar": "Calendar",
     "leads": "Leads",
-    "marketing": "Marketing & ads"
+    "marketing": "Marketing & ads",
+    "qualityActions": "My corrective actions"
   },
   "theme": {
     "light": "Light",
@@ -262,7 +263,11 @@
     "REVERSED": "Reversed",
     "PENDING_APPROVAL": "Pending approval",
     "ORDERED": "Ordered",
-    "ACKNOWLEDGED": "Acknowledged"
+    "ACKNOWLEDGED": "Acknowledged",
+    "ACTION_PLANNED": "Action planned",
+    "VERIFICATION": "Awaiting verification",
+    "DONE": "Done",
+    "VERIFIED": "Verified"
   },
   "severity": {
     "LOW": "Low",
@@ -751,7 +756,9 @@
       "reject": "Reject",
       "approve": "Approve service",
       "devices": "Device checks",
-      "devicesChecked": "{count, plural, one {# device checked} other {# devices checked}}, {active} with activity"
+      "devicesChecked": "{count, plural, one {# device checked} other {# devices checked}}, {active} with activity",
+      "criticalFailed": "{count, plural, one {# critical checklist item failed} other {# critical checklist items failed}} — the job cannot be approved. Reject it, or re-record the checklist.",
+      "raiseNcr": "Also raise a non-conformance for the failed items"
     },
     "checklistAction": "Checklist",
     "checklist": {
@@ -772,7 +779,8 @@
         "template": "Choose which checklist to work through."
       }
     },
-    "serviceReportAction": "Report"
+    "serviceReportAction": "Report",
+    "auditAction": "Audit"
   },
   "inventory": {
     "title": "Inventory",
@@ -1791,9 +1799,9 @@
     "OTHER": "Other"
   },
   "quality": {
-    "title": "Quality & safety",
-    "subtitle": "Incidents, near misses and the service checklists.",
-    "checklists": "Service checklists",
+    "title": "Inspection & QA",
+    "subtitle": "Audits of completed work, non-conformances and corrective actions, incidents and checklists.",
+    "checklists": "Checklists",
     "critical": "Critical",
     "templateForm": {
       "trigger": "New checklist",
@@ -1809,7 +1817,10 @@
       "critical": "A failure blocks service approval",
       "remove": "Remove item",
       "addItem": "Add item",
-      "required": "The code, both names, and both languages for every item are required."
+      "required": "The code, both names, and both languages for every item are required.",
+      "purpose": "Used for",
+      "passMark": "Pass mark (%)",
+      "weight": "Weight"
     },
     "closeAction": "Close",
     "investigateAction": "Investigate",
@@ -1863,6 +1874,269 @@
       "correctiveActionPlaceholder": "What has changed so it does not happen again.",
       "validation": "Record both the root cause and the corrective action.",
       "submit": "Close incident"
+    },
+    "raiseNcr": "Raise NCR",
+    "tabs": {
+      "overview": "Overview",
+      "audits": "Audits",
+      "ncr": "Non-conformances",
+      "actions": "Corrective actions"
+    },
+    "overview": {
+      "myActions": "My open actions",
+      "noMyActions": "Nothing assigned to you.",
+      "overdueCapa": "Overdue corrective actions",
+      "noOverdue": "Nothing overdue.",
+      "incidents": "Incidents & near misses",
+      "due": "Due {date}",
+      "viewAll": "View all",
+      "window": "Last 90 days"
+    },
+    "kpis": {
+      "coverage": "Audit coverage",
+      "averageScore": "Average audit score",
+      "passRate": "Audit pass rate",
+      "openNcrs": "Open NCRs",
+      "overdueCapa": "Overdue actions",
+      "complaintsPer100": "Complaints per 100 visits",
+      "firstTime": "Effective first time",
+      "closeDays": "Days to close an NCR",
+      "topFailing": "Most failed checklist items",
+      "byTechnician": "Audit results by technician",
+      "technician": "Technician",
+      "audits": "Audits",
+      "score": "Avg. score",
+      "fails": "Fails",
+      "failures": "Failures",
+      "none": "No data in this window."
+    },
+    "audits": {
+      "title": "QA audits",
+      "subtitle": "Independent checks of completed work, scored on weighted checklists.",
+      "mine": "Mine only",
+      "allStatuses": "All statuses",
+      "columns": {
+        "reference": "Ref",
+        "kind": "Type",
+        "subject": "Job / site",
+        "auditee": "Technician",
+        "auditor": "Auditor",
+        "scheduled": "Scheduled",
+        "status": "Status",
+        "score": "Score",
+        "outcome": "Outcome",
+        "action": "Action"
+      },
+      "start": "Start",
+      "perform": "Perform",
+      "view": "View",
+      "cancel": "Cancel",
+      "plan": {
+        "trigger": "Plan audit",
+        "title": "Plan a QA audit",
+        "description": "The auditor must not be the technician who did the job or the supervisor who approved it.",
+        "kind": "What is audited",
+        "template": "Checklist",
+        "workOrder": "Job",
+        "site": "Site",
+        "auditor": "Auditor",
+        "auditorSelf": "Me",
+        "scheduledAt": "When",
+        "noTemplates": "There is no QA audit checklist yet. Create one with the purpose “QA audit”.",
+        "validation": {
+          "template": "Choose a checklist.",
+          "workOrder": "Choose the job to audit.",
+          "site": "Choose the site.",
+          "scheduledAt": "Choose when."
+        }
+      },
+      "run": {
+        "title": "Audit {reference}",
+        "description": "Answer every item. A critical failure fails the audit.",
+        "note": "Note",
+        "raiseNcr": "Raise an NCR",
+        "critical": "Critical",
+        "weight": "Weight {weight}",
+        "liveScore": "Score {score}% · pass mark {passMark}%",
+        "noScore": "Answer at least one item pass or fail to score.",
+        "summary": "Summary",
+        "customerRating": "Customer rating (1-5)",
+        "noRating": "Not asked",
+        "photos": "Photos",
+        "submit": "Submit audit",
+        "resultTitle": "Audit recorded",
+        "outcome": "Outcome",
+        "raised": "{count, plural, =0 {No NCR raised.} one {# NCR raised:} other {# NCRs raised:}}",
+        "done": "Done",
+        "validation": {
+          "unanswered": "Answer every item before submitting."
+        }
+      },
+      "detail": {
+        "title": "Audit {reference}",
+        "template": "Checklist",
+        "subject": "Audited",
+        "auditor": "Auditor",
+        "auditee": "Technician",
+        "scheduled": "Scheduled",
+        "completed": "Completed",
+        "score": "Score",
+        "passMark": "Pass mark",
+        "rating": "Customer rating",
+        "summary": "Summary",
+        "answers": "Answers",
+        "ncrs": "Non-conformances raised",
+        "noNcrs": "None.",
+        "cancelled": "Cancelled: {reason}",
+        "pdfTitle": "QA audit {reference}",
+        "item": "Item",
+        "result": "Result",
+        "note": "Note",
+        "critical": "Critical",
+        "weight": "Weight"
+      },
+      "candidates": {
+        "trigger": "Suggest sample",
+        "title": "Suggested audit sample",
+        "description": "Approved jobs from the last 14 days that nobody has audited, riskiest first.",
+        "empty": "Every recent job has been audited.",
+        "template": "Checklist",
+        "scheduledAt": "Audit on",
+        "planSelected": "Plan {count, plural, one {# audit} other {# audits}}",
+        "completed": "Completed {date}",
+        "reasons": {
+          "RETREATMENT": "Re-treatment",
+          "SEVERE_FINDINGS": "Severe findings",
+          "OPEN_COMPLAINTS": "Open complaint at site",
+          "NEVER_AUDITED": "Technician not audited in 90 days"
+        }
+      },
+      "cancelDialog": {
+        "title": "Cancel audit",
+        "reason": "Reason"
+      }
+    },
+    "ncr": {
+      "title": "Non-conformances",
+      "subtitle": "Every finding that needs a cause and an action, until it is verified closed.",
+      "openOnly": "Open only",
+      "overdueOnly": "Overdue only",
+      "allStatuses": "All statuses",
+      "allSources": "All sources",
+      "columns": {
+        "reference": "Ref",
+        "title": "Non-conformance",
+        "source": "Source",
+        "severity": "Severity",
+        "site": "Site",
+        "owner": "Owner",
+        "due": "Due",
+        "status": "Status",
+        "action": "Action"
+      },
+      "open": "Open",
+      "form": {
+        "trigger": "Raise NCR",
+        "title": "Raise a non-conformance",
+        "description": "What was found, and where it came from.",
+        "source": "Source",
+        "titleField": "Title",
+        "descriptionField": "What was found",
+        "severity": "Severity",
+        "owner": "Owner",
+        "dueDate": "Due date",
+        "complaint": "Complaint",
+        "incident": "Incident",
+        "workOrder": "Work order",
+        "none": "None",
+        "validation": {
+          "title": "Give it a short title.",
+          "description": "Describe what was found.",
+          "link": "Choose the record it came from."
+        }
+      },
+      "detail": {
+        "title": "{reference} · {title}",
+        "source": "Source",
+        "severity": "Severity",
+        "site": "Site",
+        "owner": "Owner",
+        "due": "Due",
+        "raisedBy": "Raised by",
+        "links": "Raised from",
+        "description": "What was found",
+        "rootCause": "Root cause",
+        "rootCauseCategory": "Cause category",
+        "saveRootCause": "Save",
+        "actions": "Actions",
+        "noActions": "No actions planned yet.",
+        "addAction": "Add action",
+        "close": "Close NCR",
+        "closeNote": "Closure note",
+        "cancel": "Cancel NCR",
+        "cancelReason": "Why it was raised in error",
+        "blockers": "Cannot be closed yet:",
+        "closed": "Closed {date} by {name}",
+        "none": "—"
+      },
+      "blockers": {
+        "ROOT_CAUSE": "Record the root cause (at least a sentence).",
+        "NEEDS_CORRECTIVE": "Add a corrective or preventive action.",
+        "UNVERIFIED_ACTIONS": "Every action must be verified or cancelled.",
+        "NONE_VERIFIED": "At least one action must be verified effective."
+      }
+    },
+    "capa": {
+      "title": "Corrective actions",
+      "subtitle": "Actions to correct and prevent non-conformances, with owners and due dates.",
+      "mineOnly": "Mine only",
+      "openOnly": "Open only",
+      "allStatuses": "All statuses",
+      "columns": {
+        "reference": "Ref",
+        "kind": "Type",
+        "description": "Action",
+        "ncr": "Non-conformance",
+        "owner": "Owner",
+        "due": "Due",
+        "status": "Status",
+        "action": "Action"
+      },
+      "start": "Start",
+      "complete": "Complete",
+      "verify": "Verify",
+      "cancel": "Cancel",
+      "reopened": "Reopened {count}×",
+      "form": {
+        "title": "Add corrective action",
+        "kind": "Type",
+        "description": "What will be done",
+        "owner": "Owner",
+        "dueDate": "Due date",
+        "validation": {
+          "description": "Describe the action.",
+          "owner": "Choose the owner.",
+          "dueDate": "Choose a due date from today on."
+        }
+      },
+      "completeForm": {
+        "title": "Complete {reference}",
+        "note": "What was done",
+        "evidence": "Evidence",
+        "validation": "Say what was done."
+      },
+      "verifyForm": {
+        "title": "Verify {reference}",
+        "doneNote": "Owner’s note",
+        "accepted": "Effective — verify",
+        "rejected": "Not effective — send back",
+        "note": "Verification note",
+        "validation": "Record what you checked."
+      },
+      "cancelForm": {
+        "title": "Cancel {reference}",
+        "reason": "Reason"
+      }
     }
   },
   "credentialKind": {
@@ -2348,7 +2622,7 @@
       "stockAlerts": "Stock alerts",
       "procurement": "Purchasing",
       "complaints": "Complaints",
-      "quality": "Quality & safety",
+      "quality": "Inspection, quality & safety",
       "invoices": "Invoices",
       "expenses": "Expenses",
       "signatures": "Signatures",
@@ -2458,7 +2732,13 @@
         "reportIncident": "Report incidents",
         "manageIncidents": "Investigate & close incidents",
         "manageChecklists": "Manage checklist templates",
-        "submitChecklist": "Submit job checklists"
+        "submitChecklist": "Submit job checklists",
+        "audit": "Carry out QA audits",
+        "manageAudits": "Plan audits for others, sample and cancel",
+        "raiseNcr": "View the NCR register and raise NCRs",
+        "manageNcr": "Manage NCRs, plan and verify corrective actions",
+        "ownActions": "Work one’s own corrective actions",
+        "kpis": "View quality KPIs"
       },
       "invoices": {
         "read": "View",
@@ -4155,5 +4435,39 @@
       "visits": "Visits",
       "revenue": "Booked value"
     }
+  },
+  "auditKind": {
+    "WORK_ORDER": "Completed job",
+    "SITE": "Site walk-through",
+    "PROCESS": "Internal process"
+  },
+  "auditOutcome": {
+    "PASS": "Pass",
+    "CONDITIONAL": "Conditional",
+    "FAIL": "Fail"
+  },
+  "ncrSource": {
+    "AUDIT": "QA audit",
+    "WORK_ORDER_REVIEW": "Job review",
+    "COMPLAINT": "Complaint",
+    "INCIDENT": "Incident",
+    "INTERNAL": "Internal"
+  },
+  "capaKind": {
+    "CORRECTION": "Correction",
+    "CORRECTIVE": "Corrective action",
+    "PREVENTIVE": "Preventive action"
+  },
+  "rootCauseCategory": {
+    "PEOPLE": "People",
+    "METHOD": "Method",
+    "MATERIAL": "Material",
+    "EQUIPMENT": "Equipment",
+    "ENVIRONMENT": "Environment",
+    "MEASUREMENT": "Measurement"
+  },
+  "checklistPurpose": {
+    "SERVICE": "Job review",
+    "QA_AUDIT": "QA audit"
   }
 }

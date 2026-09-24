@@ -23,6 +23,7 @@ const ROUTES = [
   "hr",
   "complaints",
   "quality",
+  "quality/actions",
   "finance",
   "invoices",
   "expenses",

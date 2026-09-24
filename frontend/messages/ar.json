@@ -23,7 +23,7 @@
     "projects": "المشاريع",
     "assets": "المعدات والسيارات",
     "teams": "الفرق",
-    "quality": "الجودة والسلامة",
+    "quality": "التفتيش وضمان الجودة",
     "staff": "الموظفون",
     "hr": "الموارد البشرية",
     "expenses": "المصروفات",
@@ -33,7 +33,8 @@
     "finance": "المالية",
     "calendar": "التقويم",
     "leads": "العملاء المحتملون",
-    "marketing": "التسويق والإعلانات"
+    "marketing": "التسويق والإعلانات",
+    "qualityActions": "إجراءاتي التصحيحية"
   },
   "theme": {
     "light": "فاتح",
@@ -262,7 +263,11 @@
     "REVERSED": "معكوس",
     "PENDING_APPROVAL": "بانتظار الاعتماد",
     "ORDERED": "تم الطلب",
-    "ACKNOWLEDGED": "تم الاطلاع"
+    "ACKNOWLEDGED": "تم الاطلاع",
+    "ACTION_PLANNED": "تم تخطيط إجراء",
+    "VERIFICATION": "بانتظار التحقق",
+    "DONE": "منجز",
+    "VERIFIED": "تم التحقق"
   },
   "severity": {
     "LOW": "منخفض",
@@ -751,7 +756,9 @@
       "reject": "رفض",
       "approve": "اعتماد الخدمة",
       "devices": "فحص الأجهزة",
-      "devicesChecked": "{count, plural, one {تم فحص جهاز واحد} two {تم فحص جهازين} few {تم فحص # أجهزة} many {تم فحص # جهازًا} other {تم فحص # جهاز}}، منها {active} بها نشاط"
+      "devicesChecked": "{count, plural, one {تم فحص جهاز واحد} two {تم فحص جهازين} few {تم فحص # أجهزة} many {تم فحص # جهازًا} other {تم فحص # جهاز}}، منها {active} بها نشاط",
+      "criticalFailed": "{count, plural, one {فشل بند حرج في قائمة الفحص} other {فشل # بنود حرجة في قائمة الفحص}} — لا يمكن اعتماد العمل. ارفضه أو أعد تسجيل قائمة الفحص.",
+      "raiseNcr": "تسجيل حالة عدم مطابقة للبنود الفاشلة أيضًا"
     },
     "checklistAction": "قائمة الفحص",
     "checklist": {
@@ -772,7 +779,8 @@
         "template": "اختر قائمة الفحص المطلوب تنفيذها."
       }
     },
-    "serviceReportAction": "التقرير"
+    "serviceReportAction": "التقرير",
+    "auditAction": "تدقيق"
   },
   "inventory": {
     "title": "المخازن",
@@ -1791,9 +1799,9 @@
     "OTHER": "أخرى"
   },
   "quality": {
-    "title": "الجودة والسلامة",
-    "subtitle": "الحوادث والحوادث الوشيكة وقوائم فحص الخدمة.",
-    "checklists": "قوائم فحص الخدمة",
+    "title": "التفتيش وضمان الجودة",
+    "subtitle": "تدقيق الأعمال المنجزة وحالات عدم المطابقة والإجراءات التصحيحية والحوادث وقوائم الفحص.",
+    "checklists": "قوائم الفحص",
     "critical": "حرج",
     "templateForm": {
       "trigger": "قائمة فحص جديدة",
@@ -1809,7 +1817,10 @@
       "critical": "عدم المطابقة يمنع اعتماد الخدمة",
       "remove": "حذف البند",
       "addItem": "إضافة بند",
-      "required": "الكود والاسمان ونص البند باللغتين مطلوبة لكل بند."
+      "required": "الكود والاسمان ونص البند باللغتين مطلوبة لكل بند.",
+      "purpose": "الاستخدام",
+      "passMark": "درجة النجاح (%)",
+      "weight": "الوزن"
     },
     "closeAction": "إغلاق",
     "investigateAction": "بدء التحقيق",
@@ -1863,6 +1874,269 @@
       "correctiveActionPlaceholder": "ما الذي تغيّر حتى لا يتكرر.",
       "validation": "سجّل السبب الجذري والإجراء التصحيحي معًا.",
       "submit": "إغلاق الحادث"
+    },
+    "raiseNcr": "تسجيل عدم مطابقة",
+    "tabs": {
+      "overview": "نظرة عامة",
+      "audits": "التدقيقات",
+      "ncr": "عدم المطابقة",
+      "actions": "الإجراءات التصحيحية"
+    },
+    "overview": {
+      "myActions": "إجراءاتي المفتوحة",
+      "noMyActions": "لا يوجد شيء مسند إليك.",
+      "overdueCapa": "إجراءات تصحيحية متأخرة",
+      "noOverdue": "لا يوجد شيء متأخر.",
+      "incidents": "الحوادث وشبه الحوادث",
+      "due": "الاستحقاق {date}",
+      "viewAll": "عرض الكل",
+      "window": "آخر 90 يومًا"
+    },
+    "kpis": {
+      "coverage": "تغطية التدقيق",
+      "averageScore": "متوسط درجة التدقيق",
+      "passRate": "نسبة النجاح",
+      "openNcrs": "حالات عدم مطابقة مفتوحة",
+      "overdueCapa": "إجراءات متأخرة",
+      "complaintsPer100": "الشكاوى لكل 100 زيارة",
+      "firstTime": "فعالة من أول مرة",
+      "closeDays": "أيام إغلاق عدم المطابقة",
+      "topFailing": "أكثر بنود الفحص فشلًا",
+      "byTechnician": "نتائج التدقيق حسب الفني",
+      "technician": "الفني",
+      "audits": "التدقيقات",
+      "score": "متوسط الدرجة",
+      "fails": "مرات الرسوب",
+      "failures": "مرات الفشل",
+      "none": "لا توجد بيانات في هذه الفترة."
+    },
+    "audits": {
+      "title": "تدقيقات الجودة",
+      "subtitle": "فحص مستقل للأعمال المنجزة يُقيَّم بقوائم فحص موزونة.",
+      "mine": "الخاصة بي فقط",
+      "allStatuses": "كل الحالات",
+      "columns": {
+        "reference": "المرجع",
+        "kind": "النوع",
+        "subject": "العمل / الموقع",
+        "auditee": "الفني",
+        "auditor": "المدقق",
+        "scheduled": "الموعد",
+        "status": "الحالة",
+        "score": "الدرجة",
+        "outcome": "النتيجة",
+        "action": "إجراء"
+      },
+      "start": "بدء",
+      "perform": "تنفيذ",
+      "view": "عرض",
+      "cancel": "إلغاء",
+      "plan": {
+        "trigger": "تخطيط تدقيق",
+        "title": "تخطيط تدقيق جودة",
+        "description": "يجب ألا يكون المدقق هو الفني الذي نفذ العمل أو المشرف الذي اعتمده.",
+        "kind": "ما الذي يُدقَّق",
+        "template": "قائمة الفحص",
+        "workOrder": "العمل",
+        "site": "الموقع",
+        "auditor": "المدقق",
+        "auditorSelf": "أنا",
+        "scheduledAt": "الموعد",
+        "noTemplates": "لا توجد قائمة فحص لتدقيق الجودة بعد. أنشئ واحدة باستخدام «تدقيق الجودة».",
+        "validation": {
+          "template": "اختر قائمة الفحص.",
+          "workOrder": "اختر العمل المراد تدقيقه.",
+          "site": "اختر الموقع.",
+          "scheduledAt": "اختر الموعد."
+        }
+      },
+      "run": {
+        "title": "التدقيق {reference}",
+        "description": "أجب عن كل البنود. فشل بند حرج يعني رسوب التدقيق.",
+        "note": "ملاحظة",
+        "raiseNcr": "تسجيل عدم مطابقة",
+        "critical": "حرج",
+        "weight": "الوزن {weight}",
+        "liveScore": "الدرجة {score}% · درجة النجاح {passMark}%",
+        "noScore": "أجب عن بند واحد على الأقل بنجاح أو فشل لاحتساب الدرجة.",
+        "summary": "الملخص",
+        "customerRating": "تقييم العميل (1-5)",
+        "noRating": "لم يُسأل",
+        "photos": "الصور",
+        "submit": "إرسال التدقيق",
+        "resultTitle": "تم تسجيل التدقيق",
+        "outcome": "النتيجة",
+        "raised": "{count, plural, =0 {لم تُسجل حالات عدم مطابقة.} one {سُجلت حالة عدم مطابقة واحدة:} other {سُجلت # حالات عدم مطابقة:}}",
+        "done": "تم",
+        "validation": {
+          "unanswered": "أجب عن كل البنود قبل الإرسال."
+        }
+      },
+      "detail": {
+        "title": "التدقيق {reference}",
+        "template": "قائمة الفحص",
+        "subject": "ما تم تدقيقه",
+        "auditor": "المدقق",
+        "auditee": "الفني",
+        "scheduled": "الموعد",
+        "completed": "تاريخ الإنجاز",
+        "score": "الدرجة",
+        "passMark": "درجة النجاح",
+        "rating": "تقييم العميل",
+        "summary": "الملخص",
+        "answers": "الإجابات",
+        "ncrs": "حالات عدم المطابقة المسجلة",
+        "noNcrs": "لا يوجد.",
+        "cancelled": "ملغى: {reason}",
+        "pdfTitle": "تدقيق الجودة {reference}",
+        "item": "البند",
+        "result": "النتيجة",
+        "note": "ملاحظة",
+        "critical": "حرج",
+        "weight": "الوزن"
+      },
+      "candidates": {
+        "trigger": "اقتراح عينة",
+        "title": "عينة التدقيق المقترحة",
+        "description": "أعمال معتمدة خلال آخر 14 يومًا لم يدققها أحد، الأعلى خطورة أولًا.",
+        "empty": "تم تدقيق كل الأعمال الحديثة.",
+        "template": "قائمة الفحص",
+        "scheduledAt": "موعد التدقيق",
+        "planSelected": "{count, plural, one {تخطيط تدقيق واحد} other {تخطيط # تدقيقات}}",
+        "completed": "أُنجز {date}",
+        "reasons": {
+          "RETREATMENT": "إعادة معالجة",
+          "SEVERE_FINDINGS": "ملاحظات شديدة",
+          "OPEN_COMPLAINTS": "شكوى مفتوحة في الموقع",
+          "NEVER_AUDITED": "لم يُدقق الفني خلال 90 يومًا"
+        }
+      },
+      "cancelDialog": {
+        "title": "إلغاء التدقيق",
+        "reason": "السبب"
+      }
+    },
+    "ncr": {
+      "title": "حالات عدم المطابقة",
+      "subtitle": "كل ملاحظة تحتاج إلى سبب وإجراء، حتى تُغلق بعد التحقق.",
+      "openOnly": "المفتوحة فقط",
+      "overdueOnly": "المتأخرة فقط",
+      "allStatuses": "كل الحالات",
+      "allSources": "كل المصادر",
+      "columns": {
+        "reference": "المرجع",
+        "title": "عدم المطابقة",
+        "source": "المصدر",
+        "severity": "الخطورة",
+        "site": "الموقع",
+        "owner": "المسؤول",
+        "due": "الاستحقاق",
+        "status": "الحالة",
+        "action": "إجراء"
+      },
+      "open": "فتح",
+      "form": {
+        "trigger": "تسجيل عدم مطابقة",
+        "title": "تسجيل حالة عدم مطابقة",
+        "description": "ما الذي وُجد، ومن أين جاء.",
+        "source": "المصدر",
+        "titleField": "العنوان",
+        "descriptionField": "ما الذي وُجد",
+        "severity": "الخطورة",
+        "owner": "المسؤول",
+        "dueDate": "تاريخ الاستحقاق",
+        "complaint": "الشكوى",
+        "incident": "الحادث",
+        "workOrder": "أمر العمل",
+        "none": "بدون",
+        "validation": {
+          "title": "أدخل عنوانًا مختصرًا.",
+          "description": "صف ما الذي وُجد.",
+          "link": "اختر السجل الذي جاءت منه."
+        }
+      },
+      "detail": {
+        "title": "{reference} · {title}",
+        "source": "المصدر",
+        "severity": "الخطورة",
+        "site": "الموقع",
+        "owner": "المسؤول",
+        "due": "الاستحقاق",
+        "raisedBy": "سجلها",
+        "links": "مصدرها",
+        "description": "ما الذي وُجد",
+        "rootCause": "السبب الجذري",
+        "rootCauseCategory": "فئة السبب",
+        "saveRootCause": "حفظ",
+        "actions": "الإجراءات",
+        "noActions": "لم تُخطط إجراءات بعد.",
+        "addAction": "إضافة إجراء",
+        "close": "إغلاق عدم المطابقة",
+        "closeNote": "ملاحظة الإغلاق",
+        "cancel": "إلغاء عدم المطابقة",
+        "cancelReason": "لماذا سُجلت بالخطأ",
+        "blockers": "لا يمكن الإغلاق بعد:",
+        "closed": "أُغلقت {date} بواسطة {name}",
+        "none": "—"
+      },
+      "blockers": {
+        "ROOT_CAUSE": "سجل السبب الجذري (جملة على الأقل).",
+        "NEEDS_CORRECTIVE": "أضف إجراءً تصحيحيًا أو وقائيًا.",
+        "UNVERIFIED_ACTIONS": "يجب التحقق من كل الإجراءات أو إلغاؤها.",
+        "NONE_VERIFIED": "يجب التحقق من فعالية إجراء واحد على الأقل."
+      }
+    },
+    "capa": {
+      "title": "الإجراءات التصحيحية",
+      "subtitle": "إجراءات لتصحيح حالات عدم المطابقة ومنع تكرارها، مع المسؤولين وتواريخ الاستحقاق.",
+      "mineOnly": "الخاصة بي فقط",
+      "openOnly": "المفتوحة فقط",
+      "allStatuses": "كل الحالات",
+      "columns": {
+        "reference": "المرجع",
+        "kind": "النوع",
+        "description": "الإجراء",
+        "ncr": "عدم المطابقة",
+        "owner": "المسؤول",
+        "due": "الاستحقاق",
+        "status": "الحالة",
+        "action": "إجراء"
+      },
+      "start": "بدء",
+      "complete": "إنجاز",
+      "verify": "تحقق",
+      "cancel": "إلغاء",
+      "reopened": "أُعيد فتحه {count} مرة",
+      "form": {
+        "title": "إضافة إجراء تصحيحي",
+        "kind": "النوع",
+        "description": "ما الذي سيتم",
+        "owner": "المسؤول",
+        "dueDate": "تاريخ الاستحقاق",
+        "validation": {
+          "description": "صف الإجراء.",
+          "owner": "اختر المسؤول.",
+          "dueDate": "اختر تاريخ استحقاق من اليوم فصاعدًا."
+        }
+      },
+      "completeForm": {
+        "title": "إنجاز {reference}",
+        "note": "ما الذي تم",
+        "evidence": "الأدلة",
+        "validation": "اذكر ما الذي تم."
+      },
+      "verifyForm": {
+        "title": "التحقق من {reference}",
+        "doneNote": "ملاحظة المسؤول",
+        "accepted": "فعال — تحقق",
+        "rejected": "غير فعال — إعادة",
+        "note": "ملاحظة التحقق",
+        "validation": "سجل ما الذي تحققت منه."
+      },
+      "cancelForm": {
+        "title": "إلغاء {reference}",
+        "reason": "السبب"
+      }
     }
   },
   "credentialKind": {
@@ -2348,7 +2622,7 @@
       "stockAlerts": "تنبيهات المخزون",
       "procurement": "المشتريات",
       "complaints": "الشكاوى",
-      "quality": "الجودة والسلامة",
+      "quality": "التفتيش والجودة والسلامة",
       "invoices": "الفواتير",
       "expenses": "المصروفات",
       "signatures": "التوقيعات",
@@ -2458,7 +2732,13 @@
         "reportIncident": "الإبلاغ عن الحوادث",
         "manageIncidents": "التحقيق في الحوادث وإغلاقها",
         "manageChecklists": "إدارة نماذج قوائم الفحص",
-        "submitChecklist": "تعبئة قوائم فحص الأعمال"
+        "submitChecklist": "تعبئة قوائم فحص الأعمال",
+        "audit": "تنفيذ تدقيقات الجودة",
+        "manageAudits": "تخطيط التدقيقات للآخرين واختيار العينة والإلغاء",
+        "raiseNcr": "عرض سجل عدم المطابقة وتسجيل حالات جديدة",
+        "manageNcr": "إدارة حالات عدم المطابقة وتخطيط الإجراءات التصحيحية والتحقق منها",
+        "ownActions": "تنفيذ الإجراءات التصحيحية المسندة إليّ",
+        "kpis": "عرض مؤشرات الجودة"
       },
       "invoices": {
         "read": "عرض",
@@ -4155,5 +4435,39 @@
       "visits": "الزيارات",
       "revenue": "قيمة العقود"
     }
+  },
+  "auditKind": {
+    "WORK_ORDER": "عمل منجز",
+    "SITE": "جولة في الموقع",
+    "PROCESS": "إجراء داخلي"
+  },
+  "auditOutcome": {
+    "PASS": "ناجح",
+    "CONDITIONAL": "ناجح بشروط",
+    "FAIL": "راسب"
+  },
+  "ncrSource": {
+    "AUDIT": "تدقيق الجودة",
+    "WORK_ORDER_REVIEW": "مراجعة العمل",
+    "COMPLAINT": "شكوى",
+    "INCIDENT": "حادث",
+    "INTERNAL": "داخلي"
+  },
+  "capaKind": {
+    "CORRECTION": "تصحيح فوري",
+    "CORRECTIVE": "إجراء تصحيحي",
+    "PREVENTIVE": "إجراء وقائي"
+  },
+  "rootCauseCategory": {
+    "PEOPLE": "الأفراد",
+    "METHOD": "طريقة العمل",
+    "MATERIAL": "المواد",
+    "EQUIPMENT": "المعدات",
+    "ENVIRONMENT": "البيئة",
+    "MEASUREMENT": "القياس"
+  },
+  "checklistPurpose": {
+    "SERVICE": "مراجعة العمل",
+    "QA_AUDIT": "تدقيق الجودة"
   }
 }

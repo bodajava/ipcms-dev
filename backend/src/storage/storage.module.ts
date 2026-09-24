@@ -108,6 +108,32 @@ export class UploadsController {
     return this.storage.save(file, 'expenses');
   }
 
+  // Audit photos and CAPA evidence. Open to everyone who can own an action,
+  // which is everyone: the proof is taken by whoever did the work.
+  @RequirePermission('quality.ownActions')
+  @Post('quality-evidence')
+  @ApiOperation({ summary: 'Upload a QA audit photo or CAPA evidence' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: MAX_UPLOAD_BYTES } }),
+  )
+  async uploadQualityEvidence(
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [new MaxFileSizeValidator({ maxSize: MAX_UPLOAD_BYTES })],
+      }),
+    )
+    file: Express.Multer.File,
+  ) {
+    return this.storage.save(file, 'quality');
+  }
+
   // A scan or photo of a supplier's paper invoice.
   @RequirePermission('finance.manageBills')
   @Post('supplier-bill')

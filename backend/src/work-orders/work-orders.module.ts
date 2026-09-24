@@ -55,6 +55,8 @@ import {
   type Evidence,
 } from '../signatures/signatures.module';
 import {
+  ChecklistResult,
+  NonConformanceSource,
   SeverityLevel,
   SignatureMethod,
   SignatureParty,
@@ -133,6 +135,9 @@ export class ReviewWorkOrderDto {
   // every approval silently becomes a rejection.
   @ApiProperty() @IsBoolean() approved: boolean;
   @ApiPropertyOptional() @IsString() @IsOptional() reviewNotes?: string;
+  // Rejecting over failed critical checklist items: also open a
+  // non-conformance for them in the QA register.
+  @ApiPropertyOptional() @IsBoolean() @IsOptional() raiseNcr?: boolean;
 }
 
 @Injectable()
@@ -469,7 +474,22 @@ export class WorkOrdersService {
         `Only a work order awaiting review can be reviewed (this one is ${wo.status})`,
       );
     }
-    return this.prisma.workOrder.update({
+    // §15: a failed critical checklist item is what stops a job being signed
+    // off. The checklist said so; now the approval does too.
+    const failedCritical = await this.prisma.workOrderChecklistAnswer.findMany({
+      where: {
+        workOrderId: id,
+        result: ChecklistResult.FAIL,
+        item: { is: { isCritical: true } },
+      },
+      include: { item: { select: { promptEn: true, promptAr: true } } },
+    });
+    if (dto.approved && failedCritical.length > 0) {
+      throw new BadRequestException(
+        `${failedCritical.length} critical checklist item(s) failed — reject the job or re-record the checklist`,
+      );
+    }
+    const updated = await this.prisma.workOrder.update({
       where: { id },
       data: {
         status: dto.approved
@@ -480,6 +500,34 @@ export class WorkOrdersService {
         reviewNotes: dto.reviewNotes,
       },
     });
+    if (!dto.approved && dto.raiseNcr && failedCritical.length > 0) {
+      await this.reference.withReference('nonConformance', (reference) =>
+        this.prisma.nonConformance.create({
+          data: {
+            reference,
+            source: NonConformanceSource.WORK_ORDER_REVIEW,
+            severity: SeverityLevel.HIGH,
+            title: `${wo.reference}: ${failedCritical[0].item.promptEn}`.slice(
+              0,
+              191,
+            ),
+            description: [
+              ...failedCritical.map(
+                (a) =>
+                  `${a.item.promptEn} / ${a.item.promptAr}${a.note ? ` — ${a.note}` : ''}`,
+              ),
+              dto.reviewNotes,
+            ]
+              .filter(Boolean)
+              .join('\n'),
+            workOrderId: id,
+            siteId: wo.visit.siteId,
+            raisedById: user.sub,
+          },
+        }),
+      );
+    }
+    return updated;
   }
 }
 

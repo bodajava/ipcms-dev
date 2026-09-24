@@ -1233,7 +1233,7 @@ export const setContractStatus = (id: string, status: string) =>
 
 export const reviewWorkOrder = (
   id: string,
-  input: { approved: boolean; reviewNotes?: string },
+  input: { approved: boolean; reviewNotes?: string; raiseNcr?: boolean },
 ) => postJson<WorkOrderRow>(`/work-orders/${id}/review`, input);
 
 export interface WorkOrderDetailFull extends WorkOrderRow {
@@ -2113,22 +2113,33 @@ export interface ChecklistTemplateRow {
   code: string;
   nameEn: string;
   nameAr: string;
+  purpose: 'SERVICE' | 'QA_AUDIT';
+  passMark: number;
   items: {
     id: string;
     order: number;
     promptEn: string;
     promptAr: string;
     isCritical: boolean;
+    weight: number;
   }[];
 }
 export const getChecklistTemplates = () =>
   getJson<ChecklistTemplateRow[]>('/quality/checklist-templates');
+/** The supervisor's job-review checklists. */
+export const getServiceChecklists = () =>
+  getJson<ChecklistTemplateRow[]>('/quality/checklist-templates?purpose=SERVICE');
+/** The checklists QA audits are scored on. */
+export const getAuditChecklists = () =>
+  getJson<ChecklistTemplateRow[]>('/quality/checklist-templates?purpose=QA_AUDIT');
 
 export const createChecklistTemplate = (input: {
   code: string;
   nameEn: string;
   nameAr: string;
-  items: { order: number; promptEn: string; promptAr: string; isCritical?: boolean }[];
+  purpose?: 'SERVICE' | 'QA_AUDIT';
+  passMark?: number;
+  items: { order: number; promptEn: string; promptAr: string; isCritical?: boolean; weight?: number }[];
 }) => postJson<ChecklistTemplateRow>('/quality/checklist-templates', input);
 
 // Answers every item at once: the server refuses a partial checklist, since
@@ -2145,6 +2156,15 @@ export const submitChecklist = (
     failedCritical: number;
     failedCriticalItems: { id: string; promptEn: string; promptAr: string }[];
   }>(`/quality/work-orders/${workOrderId}/checklist`, input);
+
+export interface WorkOrderChecklistAnswerRow {
+  id: string;
+  result: 'PASS' | 'FAIL' | 'NOT_APPLICABLE';
+  note: string | null;
+  item: { id: string; promptEn: string; promptAr: string; isCritical: boolean };
+}
+export const getWorkOrderChecklist = (workOrderId: string) =>
+  getJson<WorkOrderChecklistAnswerRow[]>(`/quality/work-orders/${workOrderId}/checklist`);
 
 export interface IncidentRow {
   id: string;
@@ -3858,3 +3878,291 @@ export interface Marketer {
   role: { name: string };
 }
 export const getMarketers = () => getJson<Marketer[]>('/reference-data/marketers');
+
+// --- inspection & quality assurance (قسم التفتيش وضمان الجودة) ----------------
+
+export interface QualityAuditRow {
+  id: string;
+  reference: string;
+  kind: string;
+  status: string;
+  outcome: string | null;
+  scorePercent: string | null;
+  passMark: number;
+  criticalFailures: number;
+  scheduledAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  auditorId: string;
+  auditeeId: string | null;
+  cancelReason: string | null;
+  template: { id: string; code: string; nameEn: string; nameAr: string };
+  site: { id: string; name: string; city: string } | null;
+  workOrder: { id: string; reference: string } | null;
+  auditor: UserRef;
+  auditee: UserRef | null;
+  _count?: { nonConformances: number };
+}
+
+export interface QualityAuditDetail extends Omit<QualityAuditRow, 'template'> {
+  template: ChecklistTemplateRow;
+  branch: { id: string; nameAr: string; nameEn: string } | null;
+  customerRating: number | null;
+  summary: string | null;
+  photoUrls: string[];
+  answers: {
+    id: string;
+    itemId: string;
+    result: 'PASS' | 'FAIL' | 'NOT_APPLICABLE';
+    note: string | null;
+    photoUrls: string[];
+    item: { id: string; order: number; promptEn: string; promptAr: string; isCritical: boolean; weight: number };
+  }[];
+  nonConformances: { id: string; reference: string; title: string; status: string; severity: string }[];
+}
+
+export interface AuditCandidate {
+  workOrderId: string;
+  reference: string;
+  completedAt: string | null;
+  site: { id: string; name: string; city: string };
+  technician: UserRef | null;
+  retreatment: boolean;
+  severeFindings: number;
+  openComplaints: number;
+  technicianAudits90d: number;
+  reasons: string[];
+  risk: number;
+}
+
+export interface AuditInput {
+  kind: string;
+  templateId: string;
+  scheduledAt: string;
+  workOrderId?: string;
+  siteId?: string;
+  auditorId?: string;
+}
+
+export interface AuditSubmission {
+  answers: { itemId: string; result: string; note?: string; photoUrls?: string[]; raiseNcr?: boolean }[];
+  summary?: string;
+  customerRating?: number;
+  photoUrls?: string[];
+}
+
+export const getQualityAudits = (
+  page = 1,
+  filters: { status?: string; kind?: string; mine?: boolean; q?: string } = {},
+  pageSize = 25,
+) =>
+  getJson<Paginated<QualityAuditRow>>(
+    `/quality/audits${qs({ page, pageSize, ...filters, mine: filters.mine ? 'true' : undefined })}`,
+  );
+export const getQualityAudit = (id: string) => getJson<QualityAuditDetail>(`/quality/audits/${id}`);
+export const getAuditCandidates = (days = 14, limit = 20) =>
+  getJson<AuditCandidate[]>(`/quality/audit-candidates${qs({ days, limit })}`);
+export const createQualityAudit = (input: AuditInput) => postJson<QualityAuditRow>('/quality/audits', input);
+export const startQualityAudit = (id: string) => postJson<QualityAuditRow>(`/quality/audits/${id}/start`, {});
+export const submitQualityAudit = (id: string, input: AuditSubmission) =>
+  postJson<{
+    score: number;
+    outcome: string;
+    criticalFailures: number;
+    raisedNcrs: { id: string; reference: string }[];
+  }>(`/quality/audits/${id}/submit`, input);
+export const cancelQualityAudit = (id: string, reason: string) =>
+  postJson<QualityAuditRow>(`/quality/audits/${id}/cancel`, { reason });
+
+export interface NonConformanceRow {
+  id: string;
+  reference: string;
+  source: string;
+  status: string;
+  severity: string;
+  title: string;
+  description: string;
+  ownerId: string | null;
+  dueDate: string | null;
+  rootCause: string | null;
+  rootCauseCategory: string | null;
+  closureNote: string | null;
+  closedAt: string | null;
+  createdAt: string;
+  site: { id: string; name: string } | null;
+  owner: UserRef | null;
+  raisedBy: UserRef;
+  audit: { id: string; reference: string } | null;
+  workOrder: { id: string; reference: string } | null;
+  complaint: { id: string; reference: string; subject: string } | null;
+  incident: { id: string; reference: string; kind: string } | null;
+  _count?: { actions: number };
+}
+
+export interface CorrectiveActionRow {
+  id: string;
+  reference: string;
+  nonConformanceId: string;
+  kind: string;
+  status: string;
+  description: string;
+  ownerId: string;
+  dueDate: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  completionNote: string | null;
+  evidenceUrls: string[];
+  verifiedAt: string | null;
+  verificationNote: string | null;
+  reopenedCount: number;
+  owner: UserRef;
+  verifiedBy: UserRef | null;
+  nonConformance?: { id: string; reference: string; title: string; status: string };
+  retreatmentVisit: { id: string; reference: string } | null;
+}
+
+export interface NonConformanceDetail extends NonConformanceRow {
+  closedBy: UserRef | null;
+  checklistItem: { id: string; promptEn: string; promptAr: string } | null;
+  actions: CorrectiveActionRow[];
+  closeBlockers: string[];
+}
+
+export interface NcrInput {
+  source: string;
+  title: string;
+  description: string;
+  severity?: string;
+  siteId?: string;
+  workOrderId?: string;
+  complaintId?: string;
+  incidentId?: string;
+  ownerId?: string;
+  dueDate?: string;
+}
+
+export const getNonConformances = (
+  page = 1,
+  filters: { status?: string; source?: string; overdue?: boolean; open?: boolean; q?: string } = {},
+  pageSize = 25,
+) =>
+  getJson<Paginated<NonConformanceRow>>(
+    `/quality/non-conformances${qs({
+      page,
+      pageSize,
+      ...filters,
+      overdue: filters.overdue ? 'true' : undefined,
+      open: filters.open ? 'true' : undefined,
+    })}`,
+  );
+export const getNonConformance = (id: string) =>
+  getJson<NonConformanceDetail>(`/quality/non-conformances/${id}`);
+export const createNonConformance = (input: NcrInput) =>
+  postJson<NonConformanceRow>('/quality/non-conformances', input);
+export const updateNonConformance = (
+  id: string,
+  input: { ownerId?: string; dueDate?: string; severity?: string; rootCause?: string; rootCauseCategory?: string },
+) => patchJson<NonConformanceRow>(`/quality/non-conformances/${id}`, input);
+export const closeNonConformance = (id: string, closureNote: string) =>
+  postJson<NonConformanceRow>(`/quality/non-conformances/${id}/close`, { closureNote });
+export const cancelNonConformance = (id: string, reason: string) =>
+  postJson<NonConformanceRow>(`/quality/non-conformances/${id}/cancel`, { reason });
+
+export const createCorrectiveAction = (
+  ncrId: string,
+  input: { kind: string; description: string; ownerId: string; dueDate: string },
+) => postJson<CorrectiveActionRow>(`/quality/non-conformances/${ncrId}/actions`, input);
+export const getCorrectiveActions = (
+  page = 1,
+  filters: { status?: string; mine?: boolean; overdue?: boolean; open?: boolean } = {},
+  pageSize = 25,
+) =>
+  getJson<Paginated<CorrectiveActionRow>>(
+    `/quality/actions${qs({
+      page,
+      pageSize,
+      status: filters.status,
+      mine: filters.mine ? 'true' : undefined,
+      overdue: filters.overdue ? 'true' : undefined,
+      open: filters.open ? 'true' : undefined,
+    })}`,
+  );
+export const updateCorrectiveAction = (
+  id: string,
+  input: { ownerId?: string; dueDate?: string; description?: string },
+) => patchJson<CorrectiveActionRow>(`/quality/actions/${id}`, input);
+export const startCorrectiveAction = (id: string) =>
+  postJson<CorrectiveActionRow>(`/quality/actions/${id}/start`, {});
+export const completeCorrectiveAction = (id: string, input: { completionNote: string; evidenceUrls?: string[] }) =>
+  postJson<CorrectiveActionRow>(`/quality/actions/${id}/complete`, input);
+export const verifyCorrectiveAction = (id: string, input: { accepted: boolean; note: string }) =>
+  postJson<CorrectiveActionRow>(`/quality/actions/${id}/verify`, input);
+export const cancelCorrectiveAction = (id: string, reason: string) =>
+  postJson<CorrectiveActionRow>(`/quality/actions/${id}/cancel`, { reason });
+
+export interface QualityKpis {
+  from: string;
+  to: string;
+  audits: {
+    planned: number;
+    completed: number;
+    overdue: number;
+    cancelled: number;
+    planAdherence: number | null;
+    coverage: number | null;
+    auditedWorkOrders: number;
+    completedWorkOrders: number;
+    averageScore: number | null;
+    passRate: number | null;
+    conditionalRate: number | null;
+    failRate: number | null;
+    criticalFailures: number;
+  };
+  ncr: {
+    raised: number;
+    raisedBySource: Record<string, number>;
+    open: number;
+    openBySeverity: Record<string, number>;
+    overdue: number;
+    averageDaysToClose: number | null;
+    byRootCauseCategory: Record<string, number>;
+  };
+  capa: {
+    open: number;
+    overdue: number;
+    completedOnTimeRate: number | null;
+    firstTimeEffectiveRate: number | null;
+    averageDaysOverdue: number | null;
+  };
+  byTechnician: { technician: UserRef; audits: number; averageScore: number | null; fails: number }[];
+  topFailingItems: {
+    itemId: string;
+    templateCode: string | null;
+    promptEn: string;
+    promptAr: string;
+    isCritical: boolean;
+    failures: number;
+  }[];
+  service: {
+    completedVisits: number;
+    complaints: number;
+    complaintsPer100Visits: number | null;
+    retreatments: number;
+    retreatmentRate: number | null;
+    incidents: number;
+    incidentsByKind: Record<string, number>;
+  };
+}
+export const getQualityKpis = (from?: string) =>
+  getJson<QualityKpis>(`/quality/kpis${qs({ from })}`);
+
+export interface QualityOwner {
+  id: string;
+  fullName: string;
+  role: { name: string };
+}
+export const getQualityOwners = () => getJson<QualityOwner[]>('/reference-data/quality-owners');
+
+export async function uploadQualityEvidence(file: File): Promise<UploadedPhoto> {
+  return uploadPhoto(file, '/uploads/quality-evidence');
+}

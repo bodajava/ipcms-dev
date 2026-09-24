@@ -30,6 +30,7 @@ import { PlanningModule } from './planning/planning.module';
 import { StaffModule } from './staff/staff.module';
 import { HrModule } from './hr/hr.module';
 import { QualityModule } from './quality/quality.module';
+import { QualityAssuranceModule } from './quality-assurance/quality-assurance.module';
 import { ReportsModule } from './reports/reports.module';
 import { SearchModule } from './search/search.module';
 import { TeamsModule } from './teams/teams.module';
@@ -95,6 +96,7 @@ import { FinanceModule } from './finance/finance.module';
     SearchModule,
     ReportsModule,
     QualityModule,
+    QualityAssuranceModule,
     StaffModule,
     HrModule,
     PlanningModule,

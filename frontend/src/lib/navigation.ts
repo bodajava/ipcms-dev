@@ -13,6 +13,7 @@ import {
   KeyRound,
   Landmark,
   LayoutDashboard,
+  ListChecks,
   MapPin,
   Megaphone,
   MessageCircleWarning,
@@ -92,7 +93,15 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "staff", href: "/staff", icon: IdCard, anyOf: ["staff.read", "users.read"] },
   { key: "hr", href: "/hr", icon: Contact, anyOf: ["hr.view", "payroll.manage"] },
   { key: "complaints", href: "/complaints", icon: MessageCircleWarning, anyOf: ["complaints.read"] },
-  { key: "quality", href: "/quality", icon: ShieldCheck, anyOf: ["quality.read"] },
+  { key: "quality", href: "/quality", icon: ShieldCheck, anyOf: ["quality.read", "quality.audit"] },
+  // Corrective actions can be owned by anyone, so everyone gets their list.
+  {
+    key: "qualityActions",
+    href: "/quality/actions",
+    icon: ListChecks,
+    anyOf: ["quality.ownActions"],
+    landing: false,
+  },
   {
     key: "finance",
     href: "/finance",

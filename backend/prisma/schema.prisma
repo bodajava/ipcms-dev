@@ -210,6 +210,15 @@ model User {
   marketingTargets    MarketingTarget[]   @relation("MarketingTargets")
   marketingTargetsSet MarketingTarget[]   @relation("MarketingTargetSetBy")
 
+  // Inspection & QA (قسم التفتيش وضمان الجودة).
+  auditsPerformed QualityAudit[]     @relation("QualityAuditor")
+  auditsReceived  QualityAudit[]     @relation("QualityAuditee")
+  ncrsRaised      NonConformance[]   @relation("NcrRaisedBy")
+  ncrsOwned       NonConformance[]   @relation("NcrOwner")
+  ncrsClosed      NonConformance[]   @relation("NcrClosedBy")
+  actionsOwned    CorrectiveAction[] @relation("CapaOwner")
+  actionsVerified CorrectiveAction[] @relation("CapaVerifier")
+
   @@index([branchId])
 }
 
@@ -242,6 +251,7 @@ model Branch {
   journalLines     JournalLine[]
   campaigns        MarketingCampaign[]
   leads            Lead[]
+  qualityAudits    QualityAudit[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -391,6 +401,9 @@ model Site {
   incidents      SafetyIncident[]
   projects       Project[]
   quotes         Quote[]
+
+  qualityAudits   QualityAudit[]
+  nonConformances NonConformance[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -825,9 +838,11 @@ model Visit {
   // §14: a re-treatment is not a visit that merely happens to be second. It
   // points at the job being redone and at the complaint that triggered it, so
   // rework can be counted and costed rather than blending into routine work.
-  retreatmentOf   Visit?  @relation("Retreatment", fields: [retreatmentOfId], references: [id])
+  retreatmentOf   Visit?             @relation("Retreatment", fields: [retreatmentOfId], references: [id])
   retreatmentOfId String?
-  retreatments    Visit[] @relation("Retreatment")
+  retreatments    Visit[]            @relation("Retreatment")
+  // A re-treatment booked as the correction for a non-conformance.
+  capaCorrections CorrectiveAction[] @relation("CapaRetreatment")
 
   causedByComplaint   Complaint? @relation("ComplaintRetreatment", fields: [causedByComplaintId], references: [id])
   causedByComplaintId String?
@@ -890,6 +905,9 @@ model WorkOrder {
   updatedAt      DateTime           @updatedAt
   observations   VisitObservation[]
   deviceReadings DeviceReading[]
+
+  qualityAudits   QualityAudit[]
+  nonConformances NonConformance[]
 
   @@index([status])
 }
@@ -1360,12 +1378,12 @@ model Complaint {
   status      ComplaintStatus @default(OPEN)
   severity    SeverityLevel   @default(MEDIUM)
   subject     String
-  description String
+  description String          @db.Text
 
   // §14: root cause and corrective action are required to close, not optional
   // commentary — that is what makes the complaint loop auditable.
-  rootCause        String?
-  correctiveAction String?
+  rootCause        String?   @db.Text
+  correctiveAction String?   @db.Text
   assignedTo       User?     @relation("ComplaintAssignee", fields: [assignedToId], references: [id])
   assignedToId     String?
   resolvedAt       DateTime?
@@ -1373,6 +1391,8 @@ model Complaint {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   retreatments Visit[]  @relation("ComplaintRetreatment")
+
+  nonConformances NonConformance[]
 
   @@index([customerId])
   @@index([status])
@@ -1531,14 +1551,20 @@ model Project {
 // edited: answers already recorded must keep meaning what they meant when
 // they were given.
 model ChecklistTemplate {
-  id       String  @id @default(uuid())
-  code     String  @unique
+  id       String           @id @default(uuid())
+  code     String           @unique
   nameEn   String
   nameAr   String
-  isActive Boolean @default(true)
+  isActive Boolean          @default(true)
+  // SERVICE: the supervisor's job review. QA_AUDIT: an independent audit.
+  purpose  ChecklistPurpose @default(SERVICE)
+  // The weighted score (0-100) an audit must reach to pass. Copied onto
+  // each audit when it is planned, so later edits never re-grade history.
+  passMark Int              @default(80)
 
   items   ChecklistItem[]
   answers WorkOrderChecklistAnswer[]
+  audits  QualityAudit[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1554,8 +1580,12 @@ model ChecklistItem {
   // A failed critical item is what stops a job being signed off; an ordinary
   // one is recorded and moved past.
   isCritical Boolean           @default(false)
+  // Relative weight in an audit's score.
+  weight     Int               @default(1)
 
-  answers WorkOrderChecklistAnswer[]
+  answers         WorkOrderChecklistAnswer[]
+  auditAnswers    QualityAuditAnswer[]
+  nonConformances NonConformance[]
 
   @@unique([templateId, order])
   @@index([templateId])
@@ -1616,7 +1646,7 @@ model SafetyIncident {
 
   occurredAt  DateTime
   location    String?
-  description String
+  description String   @db.Text
 
   site   Site?   @relation(fields: [siteId], references: [id])
   siteId String?
@@ -1630,9 +1660,11 @@ model SafetyIncident {
 
   // §14 makes the same demand of complaints: closing without a cause and an
   // action is what makes a register worthless.
-  rootCause        String?
-  correctiveAction String?
+  rootCause        String?   @db.Text
+  correctiveAction String?   @db.Text
   closedAt         DateTime?
+
+  nonConformances NonConformance[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -3129,4 +3161,246 @@ model MarketingTarget {
   updatedAt DateTime @updatedAt
 
   @@unique([userId, month])
+}
+
+// ---------------------------------------------------------------------------
+// Inspection & Quality Assurance (قسم التفتيش وضمان الجودة)
+// ---------------------------------------------------------------------------
+// Independent QA audits of completed work, scored against weighted
+// checklists; the non-conformance register (NCR); and corrective and
+// preventive actions (CAPA) with owners, due dates and verification. Named
+// "audit" throughout: "inspection" already means the pre-sale site survey.
+
+enum ChecklistPurpose {
+  SERVICE
+  QA_AUDIT
+}
+
+enum QualityAuditKind {
+  // One completed, signed-off job.
+  WORK_ORDER
+  // An unannounced walk-through of a site.
+  SITE
+  // Internal: warehouse, vehicles, PPE, records.
+  PROCESS
+}
+
+enum QualityAuditStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum QualityAuditOutcome {
+  PASS
+  // Scored at or above the pass mark, but a non-critical item failed.
+  CONDITIONAL
+  // A critical item failed, or the score is under the pass mark.
+  FAIL
+}
+
+model QualityAudit {
+  id        String             @id @default(uuid())
+  reference String             @unique // QA-2026-000001
+  kind      QualityAuditKind   @default(WORK_ORDER)
+  status    QualityAuditStatus @default(PLANNED)
+
+  template    ChecklistTemplate @relation(fields: [templateId], references: [id])
+  templateId  String
+  workOrder   WorkOrder?        @relation(fields: [workOrderId], references: [id])
+  workOrderId String?
+  site        Site?             @relation(fields: [siteId], references: [id])
+  siteId      String?
+  branch      Branch?           @relation(fields: [branchId], references: [id])
+  branchId    String?
+
+  auditor   User    @relation("QualityAuditor", fields: [auditorId], references: [id])
+  auditorId String
+  // Whose work is audited: copied from the visit's technician when planned,
+  // so per-technician KPIs survive a later reassignment.
+  auditee   User?   @relation("QualityAuditee", fields: [auditeeId], references: [id])
+  auditeeId String?
+
+  scheduledAt DateTime
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  passMark         Int
+  scorePercent     Decimal?             @db.Decimal(5, 2)
+  outcome          QualityAuditOutcome?
+  criticalFailures Int                  @default(0)
+  // 1-5 when the customer was asked.
+  customerRating   Int?
+  summary          String?              @db.Text
+  // Storage keys, never URLs.
+  photoUrls        Json                 @default("[]")
+  cancelReason     String?
+
+  answers         QualityAuditAnswer[]
+  nonConformances NonConformance[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([scheduledAt])
+  @@index([completedAt])
+  @@index([auditorId])
+  @@index([auditeeId])
+  @@index([workOrderId])
+  @@index([siteId])
+  @@index([branchId])
+  @@index([createdAt])
+}
+
+model QualityAuditAnswer {
+  id        String          @id @default(uuid())
+  audit     QualityAudit    @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  auditId   String
+  item      ChecklistItem   @relation(fields: [itemId], references: [id])
+  itemId    String
+  result    ChecklistResult
+  note      String?         @db.Text
+  photoUrls Json            @default("[]")
+
+  @@unique([auditId, itemId])
+  @@index([itemId])
+}
+
+enum NonConformanceSource {
+  AUDIT
+  WORK_ORDER_REVIEW
+  COMPLAINT
+  INCIDENT
+  INTERNAL
+}
+
+enum NonConformanceStatus {
+  // Raised; no action planned yet.
+  OPEN
+  // At least one corrective action is open or in progress.
+  ACTION_PLANNED
+  // Every action is done and awaits QA verification.
+  VERIFICATION
+  CLOSED
+  // Raised in error.
+  CANCELLED
+}
+
+enum RootCauseCategory {
+  PEOPLE
+  METHOD
+  MATERIAL
+  EQUIPMENT
+  ENVIRONMENT
+  MEASUREMENT
+}
+
+model NonConformance {
+  id          String               @id @default(uuid())
+  reference   String               @unique // NCR-2026-000001
+  source      NonConformanceSource
+  status      NonConformanceStatus @default(OPEN)
+  severity    SeverityLevel        @default(MEDIUM)
+  title       String
+  description String               @db.Text
+
+  audit           QualityAudit?   @relation(fields: [auditId], references: [id])
+  auditId         String?
+  checklistItem   ChecklistItem?  @relation(fields: [checklistItemId], references: [id])
+  checklistItemId String?
+  workOrder       WorkOrder?      @relation(fields: [workOrderId], references: [id])
+  workOrderId     String?
+  complaint       Complaint?      @relation(fields: [complaintId], references: [id])
+  complaintId     String?
+  incident        SafetyIncident? @relation(fields: [incidentId], references: [id])
+  incidentId      String?
+  site            Site?           @relation(fields: [siteId], references: [id])
+  siteId          String?
+
+  raisedBy   User      @relation("NcrRaisedBy", fields: [raisedById], references: [id])
+  raisedById String
+  owner      User?     @relation("NcrOwner", fields: [ownerId], references: [id])
+  ownerId    String?
+  dueDate    DateTime?
+
+  rootCause         String?            @db.Text
+  rootCauseCategory RootCauseCategory?
+  closureNote       String?            @db.Text
+  closedBy          User?              @relation("NcrClosedBy", fields: [closedById], references: [id])
+  closedById        String?
+  closedAt          DateTime?
+
+  actions CorrectiveAction[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([source])
+  @@index([ownerId])
+  @@index([dueDate])
+  @@index([siteId])
+  @@index([auditId])
+  @@index([complaintId])
+  @@index([incidentId])
+  @@index([createdAt])
+}
+
+enum CorrectiveActionKind {
+  // Fix this instance (a re-treatment, say).
+  CORRECTION
+  // Remove the cause.
+  CORRECTIVE
+  // Stop it recurring elsewhere.
+  PREVENTIVE
+}
+
+enum CorrectiveActionStatus {
+  OPEN
+  IN_PROGRESS
+  // The owner reports it complete; awaits verification.
+  DONE
+  // QA confirmed it effective.
+  VERIFIED
+  CANCELLED
+}
+
+model CorrectiveAction {
+  id               String                 @id @default(uuid())
+  reference        String                 @unique // CAPA-2026-000001
+  nonConformance   NonConformance         @relation(fields: [nonConformanceId], references: [id])
+  nonConformanceId String
+  kind             CorrectiveActionKind
+  status           CorrectiveActionStatus @default(OPEN)
+  description      String                 @db.Text
+
+  owner   User     @relation("CapaOwner", fields: [ownerId], references: [id])
+  ownerId String
+  dueDate DateTime
+
+  startedAt      DateTime?
+  completedAt    DateTime?
+  completionNote String?   @db.Text
+  evidenceUrls   Json      @default("[]")
+
+  verifiedBy       User?     @relation("CapaVerifier", fields: [verifiedById], references: [id])
+  verifiedById     String?
+  verifiedAt       DateTime?
+  verificationNote String?   @db.Text
+  // Incremented whenever QA rejects the completion. Zero at VERIFIED means
+  // effective first time, which is a KPI.
+  reopenedCount    Int       @default(0)
+  cancelReason     String?
+
+  retreatmentVisit   Visit?  @relation("CapaRetreatment", fields: [retreatmentVisitId], references: [id])
+  retreatmentVisitId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([nonConformanceId])
+  @@index([ownerId, status])
+  @@index([status, dueDate])
 }

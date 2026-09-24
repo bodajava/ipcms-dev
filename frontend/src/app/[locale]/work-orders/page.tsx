@@ -13,6 +13,7 @@ import { can } from "@/lib/permissions";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { WorkOrderReviewDialog } from "@/components/forms/work-order-review-dialog";
+import { AuditPlanDialog } from "@/components/quality/audit-dialogs";
 
 export default function WorkOrdersPage() {
   const t = useTranslations("workOrders");
@@ -23,6 +24,8 @@ export default function WorkOrdersPage() {
   const [reviewing, setReviewing] = useState<WorkOrderRow | null>(null);
   const { user } = useAuth();
   const mayReview = can(user, "workOrders.review");
+  const mayAudit = can(user, "quality.audit");
+  const [auditing, setAuditing] = useState<WorkOrderRow | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["work-orders", page],
@@ -91,9 +94,17 @@ export default function WorkOrdersPage() {
       // job to be finished.
       cell: (r) =>
         r.status === "APPROVED" || r.status === "CLOSED" ? (
-          <Button size="sm" variant="outline" onClick={() => setReporting(r)}>
-            {t("serviceReportAction")}
-          </Button>
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="outline" onClick={() => setReporting(r)}>
+              {t("serviceReportAction")}
+            </Button>
+            {/* An independent QA audit of signed-off work (قسم ضمان الجودة). */}
+            {mayAudit ? (
+              <Button size="sm" variant="ghost" onClick={() => setAuditing(r)}>
+                {t("auditAction")}
+              </Button>
+            ) : null}
+          </div>
         ) : null,
     },
   ];
@@ -116,6 +127,9 @@ export default function WorkOrdersPage() {
           onClose={() => setChecking(null)}
         />
       )}
+      {auditing ? (
+        <AuditPlanDialog workOrder={auditing} onClose={() => setAuditing(null)} />
+      ) : null}
       {reviewing ? (
         <WorkOrderReviewDialog workOrder={reviewing} onClose={() => setReviewing(null)} />
       ) : null}

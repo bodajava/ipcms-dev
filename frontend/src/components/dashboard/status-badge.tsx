@@ -59,6 +59,16 @@ const VARIANTS: Record<string, Variant> = {
   QUOTED: "secondary",
   WON: "default",
   LOST: "destructive",
+  // inspection & QA
+  ACTION_PLANNED: "secondary",
+  VERIFICATION: "secondary",
+  DONE: "default",
+  VERIFIED: "default",
+  PASS: "default",
+  CONDITIONAL: "secondary",
+  FAIL: "destructive",
+  SERVICE: "outline",
+  QA_AUDIT: "secondary",
   // severity
   LOW: "outline",
   MEDIUM: "secondary",

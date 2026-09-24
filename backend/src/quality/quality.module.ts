@@ -29,6 +29,7 @@ import {
   IsInt,
   IsString,
   IsUUID,
+  Max,
   MinLength,
   Min,
   ValidateNested,
@@ -39,12 +40,14 @@ import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RequirePermission } from '../permissions/require-permission.decorator';
 import {
+  ChecklistPurpose,
   ChecklistResult,
   IncidentKind,
   IncidentStatus,
   SeverityLevel,
 } from '../../generated/prisma/enums';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
+import { assertAllAnswered } from './checklist-answers';
 
 // --- checklists (§15 قوائم فحص للخدمة) --------------------------------------
 
@@ -70,12 +73,32 @@ export class ChecklistItemDto {
   @ApiProperty() @IsString() @MinLength(2) promptEn: string;
   @ApiProperty() @IsString() @MinLength(2) promptAr: string;
   @ApiPropertyOptional() @IsBoolean() @IsOptional() isCritical?: boolean;
+  // Relative weight in a QA audit's score.
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  @IsOptional()
+  weight?: number;
 }
 
 export class CreateChecklistTemplateDto {
   @ApiProperty() @IsString() @MinLength(2) code: string;
   @ApiProperty() @IsString() @MinLength(2) nameEn: string;
   @ApiProperty() @IsString() @MinLength(2) nameAr: string;
+  @ApiPropertyOptional({ enum: ChecklistPurpose })
+  @IsEnum(ChecklistPurpose)
+  @IsOptional()
+  purpose?: ChecklistPurpose;
+  // The score (0-100) a QA audit on this checklist must reach to pass.
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  @IsOptional()
+  passMark?: number;
   @ApiProperty({ type: [ChecklistItemDto] })
   @IsArray()
   @ValidateNested({ each: true })
@@ -114,9 +137,9 @@ export class QualityService {
     private readonly reference: ReferenceService,
   ) {}
 
-  templates() {
+  templates(purpose?: ChecklistPurpose) {
     return this.prisma.checklistTemplate.findMany({
-      where: { isActive: true },
+      where: { isActive: true, ...(purpose ? { purpose } : {}) },
       orderBy: { code: 'asc' },
       include: { items: { orderBy: { order: 'asc' } } },
     });
@@ -133,11 +156,13 @@ export class QualityService {
   async updateTemplate(id: string, dto: UpdateChecklistTemplateDto) {
     const existing = await this.prisma.checklistTemplate.findUnique({
       where: { id },
-      include: { _count: { select: { answers: true } } },
+      include: { _count: { select: { answers: true, audits: true } } },
     });
     if (!existing) throw new NotFoundException('Checklist template not found');
     const { items, ...data } = dto;
-    if (items && existing._count.answers > 0) {
+    // An audit's score was computed from these items and weights; editing
+    // them would silently re-grade it.
+    if (items && (existing._count.answers > 0 || existing._count.audits > 0)) {
       throw new BadRequestException(
         'A checklist that has recorded answers cannot have its items changed; create a new version',
       );
@@ -188,6 +213,12 @@ export class QualityService {
       where: { id: workOrderId },
     });
     if (!workOrder) throw new NotFoundException('Work order not found');
+    // The review checklist is answered about work that was done.
+    if (!workOrder.completedAt) {
+      throw new BadRequestException(
+        'The checklist is recorded once the job has been completed',
+      );
+    }
 
     const template = await this.prisma.checklistTemplate.findUnique({
       where: { id: dto.templateId },
@@ -195,22 +226,7 @@ export class QualityService {
     });
     if (!template) throw new NotFoundException('Checklist template not found');
 
-    // Every item must be answered. A partially filled checklist that still
-    // counts as a review is worse than no checklist: it looks complete.
-    const itemIds = new Set(template.items.map((i) => i.id));
-    const answered = new Set(dto.answers.map((a) => a.itemId));
-    const stray = dto.answers.filter((a) => !itemIds.has(a.itemId));
-    if (stray.length > 0) {
-      throw new BadRequestException(
-        'An answer refers to an item that is not on this checklist',
-      );
-    }
-    const missing = template.items.filter((i) => !answered.has(i.id));
-    if (missing.length > 0) {
-      throw new BadRequestException(
-        `Answer every item before submitting — ${missing.length} still unanswered`,
-      );
-    }
+    assertAllAnswered(template.items, dto.answers);
 
     await this.prisma.$transaction(
       dto.answers.map((a) =>
@@ -336,9 +352,13 @@ export class QualityController {
 
   @RequirePermission('quality.read')
   @Get('checklist-templates')
-  @ApiOperation({ summary: 'Active service checklists (§15)' })
-  templates() {
-    return this.service.templates();
+  @ApiOperation({ summary: 'Active checklists (§15), optionally by purpose' })
+  templates(@Query('purpose') purpose?: string) {
+    return this.service.templates(
+      Object.values(ChecklistPurpose).includes(purpose as ChecklistPurpose)
+        ? (purpose as ChecklistPurpose)
+        : undefined,
+    );
   }
 
   @RequirePermission('quality.manageChecklists')

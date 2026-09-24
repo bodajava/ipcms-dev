@@ -3,7 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { getWorkOrder, reviewWorkOrder, type WorkOrderRow } from "@/lib/api";
+import { getWorkOrder, getWorkOrderChecklist, reviewWorkOrder, type WorkOrderRow } from "@/lib/api";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -29,16 +31,28 @@ export function WorkOrderReviewDialog({
   const locale = useLocale();
   const queryClient = useQueryClient();
   const [reviewNotes, setReviewNotes] = useState("");
+  const [raiseNcr, setRaiseNcr] = useState(true);
+  const { user } = useAuth();
   const detail = useQuery({
     queryKey: ["work-order", workOrder.id],
     queryFn: () => getWorkOrder(workOrder.id),
   });
+  // §15: a failed critical checklist item blocks approval. The server
+  // refuses it; the dialog says so before the click.
+  const checklist = useQuery({
+    queryKey: ["work-order", workOrder.id, "checklist"],
+    queryFn: () => getWorkOrderChecklist(workOrder.id),
+    enabled: can(user, "quality.read"),
+  });
+  const failedCritical = (checklist.data ?? []).filter((a) => a.result === "FAIL" && a.item.isCritical);
+  const blocked = failedCritical.length > 0;
 
   const review = useMutation({
     mutationFn: (approved: boolean) =>
       reviewWorkOrder(workOrder.id, {
         approved,
         reviewNotes: reviewNotes || undefined,
+        raiseNcr: !approved && blocked && raiseNcr ? true : undefined,
       }),
     onSuccess: async () => {
       await Promise.all([
@@ -155,6 +169,24 @@ export function WorkOrderReviewDialog({
               ) : null}
             </section>
 
+            {blocked ? (
+              <section className="grid gap-2 rounded-lg border border-destructive/50 bg-destructive/5 p-3">
+                <p className="text-sm font-medium text-destructive">{t("criticalFailed", { count: failedCritical.length })}</p>
+                <ul className="list-disc ps-5 text-sm">
+                  {failedCritical.map((a) => (
+                    <li key={a.id}>
+                      {locale === "ar" ? a.item.promptAr : a.item.promptEn}
+                      {a.note ? ` — ${a.note}` : ""}
+                    </li>
+                  ))}
+                </ul>
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <input type="checkbox" className="size-4" checked={raiseNcr} onChange={(e) => setRaiseNcr(e.target.checked)} />
+                  {t("raiseNcr")}
+                </label>
+              </section>
+            ) : null}
+
             <label className="grid gap-1.5 text-sm font-medium">
               {t("notes")}
               <Textarea value={reviewNotes} onChange={(event) => setReviewNotes(event.target.value)} placeholder={t("notesHint")} />
@@ -169,7 +201,7 @@ export function WorkOrderReviewDialog({
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{tForms("cancel")}</Button>
           <Button type="button" variant="outline" disabled={review.isPending || !data} onClick={() => review.mutate(false)}>{t("reject")}</Button>
-          <Button type="button" disabled={review.isPending || !data} onClick={() => review.mutate(true)}>{t("approve")}</Button>
+          <Button type="button" disabled={review.isPending || !data || blocked} onClick={() => review.mutate(true)}>{t("approve")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

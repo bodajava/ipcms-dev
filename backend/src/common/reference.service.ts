@@ -22,7 +22,10 @@ type Counted =
   | 'leaveRequest'
   | 'employeeProfile'
   | 'lead'
-  | 'marketingCampaign';
+  | 'marketingCampaign'
+  | 'qualityAudit'
+  | 'nonConformance'
+  | 'correctiveAction';
 
 const PREFIX: Record<Counted, string> = {
   inspection: 'INS',
@@ -44,6 +47,9 @@ const PREFIX: Record<Counted, string> = {
   lead: 'LD',
   // 'CMP' is taken by complaints.
   marketingCampaign: 'MKT',
+  qualityAudit: 'QA',
+  nonConformance: 'NCR',
+  correctiveAction: 'CAPA',
 };
 
 // Human-readable references (INS-2026-000123) for documents staff quote over

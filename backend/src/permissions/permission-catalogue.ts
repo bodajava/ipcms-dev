@@ -175,6 +175,19 @@ export const PERMISSION_MODULES = [
     manageIncidents: [OM, SU, QO],
     manageChecklists: [OM, SU, QO],
     submitChecklist: [OM, SU, QO],
+    // Inspection & QA (قسم التفتيش وضمان الجودة).
+    // Plan one's own audits, carry them out, and see the audit list.
+    audit: [OM, SU, QO],
+    // Plan audits for others, cancel them, and the risk-based sample.
+    manageAudits: [OM, QO],
+    // See the non-conformance register and raise an NCR.
+    raiseNcr: [OM, SU, QO],
+    // Own the register: owners, due dates, actions, verification, closing.
+    manageNcr: [OM, QO],
+    // Work the corrective actions one owns, whatever one's role: an action
+    // can land on the warehouse or finance as easily as on QA.
+    ownActions: EVERYONE,
+    kpis: [OM, SU, QO],
   }),
   definePermissions('invoices', {
     read: [OM, SA, FI],

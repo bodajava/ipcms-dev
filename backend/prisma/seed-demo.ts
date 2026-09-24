@@ -87,6 +87,12 @@ async function main() {
   await prisma.treatmentPlan.deleteMany();
   await prisma.staffCredential.deleteMany();
   await prisma.signature.deleteMany();
+  // QA: actions → non-conformances → audit answers → audits, before the
+  // checklists, work orders, complaints and incidents they point at.
+  await prisma.correctiveAction.deleteMany();
+  await prisma.nonConformance.deleteMany();
+  await prisma.qualityAuditAnswer.deleteMany();
+  await prisma.qualityAudit.deleteMany();
   await prisma.workOrderChecklistAnswer.deleteMany();
   await prisma.checklistItem.deleteMany();
   await prisma.checklistTemplate.deleteMany();
@@ -2206,6 +2212,178 @@ async function main() {
       visitsTarget: 12,
       revenueTarget: new Prisma.Decimal(100000),
       setById: boss.id,
+    },
+  });
+
+  console.log('Inspection & QA: audits, a non-conformance and its actions…');
+  const qualityOfficer = byRole('QUALITY_OFFICER');
+  const qaTemplate = await prisma.checklistTemplate.create({
+    data: {
+      code: 'QA-FIELD',
+      nameEn: 'QA field audit',
+      nameAr: 'تدقيق الجودة الميداني',
+      purpose: 'QA_AUDIT',
+      passMark: 85,
+      items: {
+        create: [
+          {
+            order: 1,
+            weight: 3,
+            isCritical: true,
+            promptEn: 'Bait stations secured, labelled and tamper-resistant',
+            promptAr: 'محطات الطعوم مثبتة وموسومة ومقاومة للعبث',
+          },
+          {
+            order: 2,
+            weight: 3,
+            isCritical: true,
+            promptEn: 'Products used match the approved list and label rates',
+            promptAr: 'المواد المستخدمة مطابقة للقائمة المعتمدة ومعدلات الملصق',
+          },
+          {
+            order: 3,
+            weight: 2,
+            isCritical: false,
+            promptEn: 'Device map and service report on file at the site',
+            promptAr: 'خريطة المصائد وتقرير الخدمة متوفران في الموقع',
+          },
+          {
+            order: 4,
+            weight: 1,
+            isCritical: false,
+            promptEn: 'Technician in full PPE and uniform',
+            promptAr: 'الفني يرتدي معدات الوقاية والزي كاملًا',
+          },
+          {
+            order: 5,
+            weight: 1,
+            isCritical: false,
+            promptEn: 'Customer briefed on findings and advice',
+            promptAr: 'إطلاع العميل على الملاحظات والتوصيات',
+          },
+        ],
+      },
+    },
+    include: { items: { orderBy: { order: 'asc' } } },
+  });
+  const approvedWo = await prisma.workOrder.findFirst({
+    where: { status: 'APPROVED' },
+    include: { visit: { include: { site: true } } },
+  });
+  if (approvedWo) {
+    await prisma.qualityAudit.create({
+      data: {
+        reference: 'QA-2026-000001',
+        kind: 'WORK_ORDER',
+        status: 'COMPLETED',
+        templateId: qaTemplate.id,
+        workOrderId: approvedWo.id,
+        siteId: approvedWo.visit.siteId,
+        branchId: approvedWo.visit.site.branchId,
+        auditorId: qualityOfficer.id,
+        auditeeId: approvedWo.visit.technicianId,
+        scheduledAt: daysFromNow(-3),
+        startedAt: daysFromNow(-3),
+        completedAt: daysFromNow(-3),
+        passMark: 85,
+        scorePercent: new Prisma.Decimal(90),
+        outcome: 'CONDITIONAL',
+        customerRating: 4,
+        summary: 'Good job overall; the device map on site was out of date.',
+        answers: {
+          create: qaTemplate.items.map((item) => ({
+            itemId: item.id,
+            result: item.order === 4 ? 'FAIL' : 'PASS',
+            note: item.order === 4 ? 'No face shield during decanting' : null,
+          })),
+        },
+      },
+    });
+  }
+  const siteAudit = await prisma.qualityAudit.create({
+    data: {
+      reference: 'QA-2026-000002',
+      kind: 'SITE',
+      status: 'COMPLETED',
+      templateId: qaTemplate.id,
+      siteId: factorySite.id,
+      branchId: factorySite.branchId,
+      auditorId: qualityOfficer.id,
+      auditeeId: technician.id,
+      scheduledAt: daysFromNow(-8),
+      startedAt: daysFromNow(-8),
+      completedAt: daysFromNow(-8),
+      passMark: 85,
+      scorePercent: new Prisma.Decimal(70),
+      outcome: 'FAIL',
+      criticalFailures: 1,
+      summary: 'Two perimeter stations found open and unlabelled.',
+      answers: {
+        create: qaTemplate.items.map((item) => ({
+          itemId: item.id,
+          result: item.order === 1 ? 'FAIL' : 'PASS',
+          note:
+            item.order === 1 ? 'Stations BS-03 and BS-06 open, no label' : null,
+        })),
+      },
+    },
+  });
+  await prisma.qualityAudit.create({
+    data: {
+      reference: 'QA-2026-000003',
+      kind: 'SITE',
+      status: 'PLANNED',
+      templateId: qaTemplate.id,
+      siteId: factorySite.id,
+      branchId: factorySite.branchId,
+      auditorId: qualityOfficer.id,
+      auditeeId: technician.id,
+      scheduledAt: daysFromNow(5),
+      passMark: 85,
+    },
+  });
+  await prisma.nonConformance.create({
+    data: {
+      reference: 'NCR-2026-000001',
+      source: 'AUDIT',
+      status: 'ACTION_PLANNED',
+      severity: 'HIGH',
+      title: 'Bait stations secured, labelled and tamper-resistant',
+      description:
+        'QA-2026-000002: stations BS-03 and BS-06 were open and unlabelled on the perimeter.',
+      auditId: siteAudit.id,
+      checklistItemId: qaTemplate.items[0].id,
+      siteId: factorySite.id,
+      raisedById: qualityOfficer.id,
+      ownerId: supervisor.id,
+      dueDate: daysFromNow(10),
+      rootCause:
+        'Station lids not re-locked after refill; no lid check in the round.',
+      rootCauseCategory: 'METHOD',
+      actions: {
+        create: [
+          {
+            reference: 'CAPA-2026-000001',
+            kind: 'CORRECTION',
+            status: 'DONE',
+            description: 'Lock and label BS-03 and BS-06 on the next visit.',
+            ownerId: technician.id,
+            dueDate: daysFromNow(-4),
+            startedAt: daysFromNow(-6),
+            completedAt: daysFromNow(-5),
+            completionNote: 'Both stations locked and relabelled.',
+          },
+          {
+            reference: 'CAPA-2026-000002',
+            kind: 'PREVENTIVE',
+            status: 'OPEN',
+            description:
+              'Add a "lid locked" check to the device round for every station.',
+            ownerId: warehouseUser.id,
+            dueDate: daysFromNow(-1),
+          },
+        ],
+      },
     },
   });
 

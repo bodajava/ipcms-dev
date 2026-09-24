@@ -77,6 +77,19 @@ export class ReferenceDataService {
     });
   }
 
+  /**
+   * Anyone who can own a non-conformance or a corrective action: every
+   * active user, whatever their role (a CAPA can land on the warehouse). No
+   * email: this list is open to every signed-in user.
+   */
+  qualityOwners() {
+    return this.prisma.user.findMany({
+      where: { isActive: true },
+      select: { id: true, fullName: true, role: { select: { name: true } } },
+      orderBy: { fullName: 'asc' },
+    });
+  }
+
   complaintAssignees() {
     return this.prisma.user.findMany({
       where: {
@@ -149,6 +162,12 @@ export class ReferenceDataController {
   @ApiOperation({ summary: 'People who work leads (assignees, targets)' })
   marketers() {
     return this.service.marketers();
+  }
+
+  @Get('quality-owners')
+  @ApiOperation({ summary: 'Active users who can own an NCR or a CAPA' })
+  qualityOwners() {
+    return this.service.qualityOwners();
   }
 
   @Get('complaint-assignees')

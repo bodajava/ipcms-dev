@@ -14,6 +14,10 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   // shown, so the shell paints instantly and identically for everyone; then
   // it narrows to the sections this user may open.
   const items = isLoading || !user ? NAV_ITEMS : NAV_ITEMS.filter((item) => mayOpen(user, item));
+  const activeHref = items
+    .map((item) => item.href)
+    .filter((href) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)))
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <nav className="flex flex-col gap-1 p-3">
@@ -25,8 +29,10 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       </div>
       <ul className="flex flex-col gap-1">
         {items.map(({ key, href, icon: Icon }) => {
-          // "/" would prefix-match everything, so it only counts on an exact hit.
-          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+          // "/" would prefix-match everything, so it only counts on an exact hit;
+          // and when two entries match (/quality and /quality/actions) the
+          // longer, more specific one wins.
+          const active = href === activeHref;
           return (
             <li key={key}>
               <Link
