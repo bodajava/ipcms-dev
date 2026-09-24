@@ -2,7 +2,13 @@ import { BadRequestException } from '@nestjs/common';
 import { readFile, rm } from 'fs/promises';
 import { join } from 'path';
 import { tmpdir } from 'os';
-import { StorageService, MAX_UPLOAD_BYTES } from './storage.service';
+import { createHash } from 'crypto';
+import {
+  StorageService,
+  MAX_UPLOAD_BYTES,
+  pngDimensions,
+} from './storage.service';
+import { makePng, pngDataUrl } from '../../test/png-fixture';
 
 const file = (over: Partial<{ mimetype: string; size: number }> = {}) => ({
   buffer: Buffer.from('binary'),
@@ -26,6 +32,44 @@ describe('StorageService (local driver)', () => {
 
   afterAll(async () => {
     await rm(dir, { recursive: true, force: true });
+  });
+
+  it('stores a drawn signature PNG and reads the same bytes back', async () => {
+    const dataUrl = pngDataUrl(600, 240);
+    const saved = await service.saveDataUrl(dataUrl, 'signatures', {
+      maxBytes: 256 * 1024,
+    });
+    expect(saved.key).toMatch(/^signatures\/\d{4}\/[0-9a-f-]{36}\.png$/);
+    expect(saved).toMatchObject({ width: 600, height: 240 });
+    const bytes = await service.read(saved.key);
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe(saved.sha256);
+  });
+
+  it('refuses a data URL that is not really a PNG', async () => {
+    const fake = `data:image/png;base64,${Buffer.from('<svg/>').toString('base64')}`;
+    await expect(
+      service.saveDataUrl(fake, 'signatures', { maxBytes: 1024 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    // The 8-byte magic alone, as the old smoke script sent, is not a PNG.
+    expect(pngDimensions(makePng(10, 10).subarray(0, 8))).toBeNull();
+  });
+
+  it('refuses a signature outside the size bounds', async () => {
+    await expect(
+      service.saveDataUrl(pngDataUrl(10, 5), 'signatures', {
+        maxBytes: 256 * 1024,
+        minSize: [50, 20],
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.saveDataUrl(pngDataUrl(600, 240), 'signatures', { maxBytes: 10 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('never reads outside its own directory', async () => {
+    await expect(service.read('../../etc/passwd')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
   });
 
   it('rejects a content type that is not an image', () => {

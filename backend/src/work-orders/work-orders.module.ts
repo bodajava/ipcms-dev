@@ -4,7 +4,9 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Headers,
   Injectable,
+  Ip,
   Module,
   NotFoundException,
   Param,
@@ -26,8 +28,12 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Length,
+  Matches,
+  MaxLength,
   Min,
   IsEnum,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Prisma } from '../../generated/prisma/client';
@@ -41,7 +47,16 @@ import { RequirePermission } from '../permissions/require-permission.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import {
+  SIGNATURE_MAX_DATA_URL,
+  SignaturesModule,
+  SignaturesService,
+  type Evidence,
+} from '../signatures/signatures.module';
+import {
   SeverityLevel,
+  SignatureMethod,
+  SignatureParty,
+  SignatureSubject,
   StockMovementKind,
   VisitStatus,
   WorkOrderStatus,
@@ -75,11 +90,28 @@ export class CompleteWorkOrderDto {
   @ApiPropertyOptional() @IsString() @IsOptional() treatmentNotes?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() postServiceAdvice?: string;
   @ApiPropertyOptional({
-    description: 'Data-URL or stored path of the captured signature',
+    description: 'The customer signature as a PNG data URL (§9)',
   })
   @IsString()
+  @MaxLength(SIGNATURE_MAX_DATA_URL)
+  @Matches(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/)
   @IsOptional()
   customerSignature?: string;
+  /** Who signed for the customer: required whenever a signature is sent. */
+  @ApiPropertyOptional()
+  @ValidateIf((o: CompleteWorkOrderDto) => Boolean(o.customerSignature))
+  @IsString()
+  @Length(2, 120)
+  customerSignerName?: string;
+  @ApiPropertyOptional()
+  @IsString()
+  @MaxLength(120)
+  @IsOptional()
+  customerSignerTitle?: string;
+  @ApiPropertyOptional({ enum: SignatureMethod })
+  @IsEnum(SignatureMethod)
+  @IsOptional()
+  signatureMethod?: SignatureMethod;
   @ApiPropertyOptional({ type: [String] })
   @IsArray()
   @IsOptional()
@@ -108,7 +140,20 @@ export class WorkOrdersService {
     private readonly reference: ReferenceService,
     private readonly storage: StorageService,
     private readonly permissions: PermissionsService,
+    private readonly signatures: SignaturesService,
   ) {}
+
+  /** findOne plus the signatures, for the detail screen (images inline). */
+  async detail(id: string) {
+    const wo = await this.findOne(id);
+    return {
+      ...wo,
+      signatures: await this.signatures.forSubject(
+        SignatureSubject.WORK_ORDER,
+        id,
+      ),
+    };
+  }
 
   async findAll(dto: PaginationDto, status?: WorkOrderStatus) {
     const where = status ? { status } : {};
@@ -204,7 +249,12 @@ export class WorkOrdersService {
   // Completing records what was applied and draws the material out of stock
   // in the same transaction — the manual (§21) wants consumption tied to the
   // actual job, and stock that drifts from the ledger is worse than useless.
-  async complete(id: string, dto: CompleteWorkOrderDto, user: JwtPayload) {
+  async complete(
+    id: string,
+    dto: CompleteWorkOrderDto,
+    user: JwtPayload,
+    evidence: Evidence = {},
+  ) {
     const wo = await this.findOne(id);
     if (
       wo.status === WorkOrderStatus.CLOSED ||
@@ -237,6 +287,38 @@ export class WorkOrdersService {
       }
     }
 
+    // The signature image goes to storage before the transaction (storage is
+    // not transactional); its row is written inside it, so a signature never
+    // exists for a visit that did not complete, and is removed if it fails.
+    const image = dto.customerSignature
+      ? await this.signatures.storeImage(dto.customerSignature)
+      : null;
+
+    try {
+      return await this.completeInTx(
+        id,
+        wo,
+        dto,
+        batches,
+        user,
+        evidence,
+        image,
+      );
+    } catch (err) {
+      if (image) await this.storage.remove(image.key);
+      throw err;
+    }
+  }
+
+  private completeInTx(
+    id: string,
+    wo: Awaited<ReturnType<WorkOrdersService['findOne']>>,
+    dto: CompleteWorkOrderDto,
+    batches: Prisma.ProductBatchGetPayload<{ include: { product: true } }>[],
+    user: JwtPayload,
+    evidence: Evidence,
+    image: Awaited<ReturnType<SignaturesService['storeImage']>> | null,
+  ) {
     return this.prisma.$transaction(async (tx) => {
       await tx.workOrderMaterial.deleteMany({ where: { workOrderId: id } });
       await tx.visitObservation.deleteMany({ where: { workOrderId: id } });
@@ -280,12 +362,31 @@ export class WorkOrdersService {
         data: { status: VisitStatus.COMPLETED },
       });
 
+      if (image) {
+        // Completing again replaces the customer's signature: the old one is
+        // voided ('Re-completed'), not deleted.
+        await this.signatures.recordInTx(
+          tx,
+          {
+            subject: SignatureSubject.WORK_ORDER,
+            subjectId: id,
+            party: SignatureParty.CUSTOMER,
+            image,
+            signerName: dto.customerSignerName ?? '',
+            signerTitle: dto.customerSignerTitle,
+            method: dto.signatureMethod ?? null,
+            replace: true,
+          },
+          user,
+          evidence,
+        );
+      }
+
       return tx.workOrder.update({
         where: { id },
         data: {
           treatmentNotes: dto.treatmentNotes,
           postServiceAdvice: dto.postServiceAdvice,
-          customerSignature: dto.customerSignature,
           photoUrls: dto.photoUrls ?? [],
           completedAt: new Date(),
           status: WorkOrderStatus.AWAITING_REVIEW,
@@ -339,7 +440,7 @@ export class WorkOrdersController {
   @Get(':id')
   @ApiOperation({ summary: 'Work order with materials used and review state' })
   findOne(@Param('id') id: string) {
-    return this.service.findOne(id);
+    return this.service.detail(id);
   }
 
   @RequirePermission('workOrders.execute')
@@ -358,8 +459,10 @@ export class WorkOrdersController {
     @Param('id') id: string,
     @Body() dto: CompleteWorkOrderDto,
     @CurrentUser() user: JwtPayload,
+    @Ip() ip: string,
+    @Headers('user-agent') userAgent?: string,
   ) {
-    return this.service.complete(id, dto, user);
+    return this.service.complete(id, dto, user, { ip, userAgent });
   }
 
   @RequirePermission('workOrders.review')
@@ -375,6 +478,7 @@ export class WorkOrdersController {
 }
 
 @Module({
+  imports: [SignaturesModule],
   controllers: [WorkOrdersController],
   providers: [WorkOrdersService],
 })

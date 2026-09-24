@@ -6,7 +6,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{dist,generated,node_modules/.prisma,node_modules/@prisma}/**",
+      "includeFiles": "{dist,generated,node_modules/.prisma,node_modules/@prisma,node_modules/@fontsource/noto-sans-arabic/files}/**",
       "maxDuration": 30,
       "memory": 1024
     }

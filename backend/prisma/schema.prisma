@@ -181,6 +181,12 @@ model User {
   // charged to a job.
   hourlyRate Decimal? @db.Decimal(10, 2)
 
+  // Signatures (manual §9 توقيع العميل): the staff member who signed, who
+  // held the device while it was captured, and who voided one.
+  signaturesSigned   Signature[] @relation("SignatureSigner")
+  signaturesCaptured Signature[] @relation("SignatureCapturer")
+  signaturesVoided   Signature[] @relation("SignatureVoider")
+
   @@index([branchId])
 }
 
@@ -448,8 +454,9 @@ model Inspection {
   // §4 asks for alongside them.
   photoUrls Json @default("[]") // string[] of storage keys — MariaDB has no native array type
 
-  findings InspectionFinding[]
-  quotes   Quote[]
+  findings   InspectionFinding[]
+  quotes     Quote[]
+  signatures Signature[]
 
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
@@ -595,17 +602,19 @@ model Contract {
   endDate         DateTime
   visitsPerPeriod Int               @default(1)
   value           Decimal           @db.Decimal(12, 2)
-  scope           String?
-  terms           String?
+  // TEXT: real contract terms run to pages, and are what the customer signs.
+  scope           String?           @db.Text
+  terms           String?           @db.Text
 
   // Set when this contract is superseded by a renewal, so history survives.
   renewedFromId String?
 
-  services  ContractService[]
-  visits    Visit[]
-  invoices  Invoice[]
-  project   Project?          @relation(fields: [projectId], references: [id])
-  projectId String?
+  services   ContractService[]
+  visits     Visit[]
+  invoices   Invoice[]
+  signatures Signature[]
+  project    Project?          @relation(fields: [projectId], references: [id])
+  projectId  String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -747,7 +756,10 @@ model WorkOrder {
 
   treatmentNotes    String?
   postServiceAdvice String?
-  customerSignature String?
+  // DEPRECATED. As VARCHAR(191) it could never hold a real canvas PNG, and a
+  // signature made completion fail. New captures are Signature rows; this is
+  // read only as a legacy "signed" fallback for old work orders.
+  customerSignature String? @db.Text
   photoUrls         Json    @default("[]") // string[] of storage keys — MariaDB has no native array type
 
   reviewedBy   User?     @relation("WorkOrderReviewer", fields: [reviewedById], references: [id])
@@ -757,6 +769,7 @@ model WorkOrder {
 
   materials        WorkOrderMaterial[]
   checklistAnswers WorkOrderChecklistAnswer[]
+  signatures       Signature[]
 
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
@@ -776,6 +789,85 @@ model WorkOrderMaterial {
 
   @@index([workOrderId])
   @@index([batchId])
+}
+
+// ---------------------------------------------------------------------------
+// Signatures (manual §9: the customer signs off the visit; contracts and
+// inspection reports are acknowledged the same way)
+// ---------------------------------------------------------------------------
+
+// Who a signature speaks for. A contract carries the customer's and the
+// company's; an inspection the customer's acknowledgement and the inspector's;
+// a work order the customer's and optionally the technician's.
+enum SignatureParty {
+  CUSTOMER
+  COMPANY
+  INSPECTOR
+  TECHNICIAN
+}
+
+enum SignatureSubject {
+  CONTRACT
+  INSPECTION
+  WORK_ORDER
+}
+
+// What drew it, from the pointer type of the first stroke.
+enum SignatureMethod {
+  PEN
+  TOUCH
+  MOUSE
+}
+
+// One captured signature: a simple electronic signature (an image plus the
+// evidence around it), not a certified digital one. Explicit nullable FKs
+// rather than a polymorphic (type, id) pair, so every parent keeps a real
+// foreign key; exactly one of contractId / inspectionId / workOrderId is set,
+// matching `subject` (SignaturesService enforces it). Never edited: a wrong
+// one is voided and captured again.
+model Signature {
+  id      String           @id @default(uuid())
+  subject SignatureSubject
+  party   SignatureParty
+
+  contract     Contract?   @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contractId   String?
+  inspection   Inspection? @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  inspectionId String?
+  workOrder    WorkOrder?  @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  workOrderId  String?
+
+  // Storage key under "signatures/", never a URL.
+  imageKey    String
+  imageSha256 String           @db.Char(64)
+  // sha256 of what was signed (contract terms, inspection findings), so a
+  // later edit shows as "changed after signing". Null for work orders.
+  contentHash String?          @db.Char(64)
+  method      SignatureMethod?
+
+  // A snapshot, not a join: the name as it was when they signed.
+  signerName   String
+  signerTitle  String?
+  signerUser   User?   @relation("SignatureSigner", fields: [signerUserId], references: [id])
+  signerUserId String?
+
+  capturedBy   User     @relation("SignatureCapturer", fields: [capturedById], references: [id])
+  capturedById String
+  signedAt     DateTime @default(now())
+  ip           String?
+  userAgent    String?  @db.VarChar(512)
+
+  voidedAt   DateTime?
+  voidedBy   User?     @relation("SignatureVoider", fields: [voidedById], references: [id])
+  voidedById String?
+  voidReason String?
+
+  @@index([contractId, party])
+  @@index([inspectionId, party])
+  @@index([workOrderId, party])
+  @@index([signerUserId])
+  @@index([capturedById])
+  @@index([voidedById])
 }
 
 // ---------------------------------------------------------------------------

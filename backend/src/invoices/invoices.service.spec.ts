@@ -80,7 +80,13 @@ const user = { sub: 'user-1', email: 'a@b.c', role: 'FINANCE' } as never;
 describe('InvoicesService — totals', () => {
   it('multiplies each line and sums them into the subtotal', async () => {
     const { prisma, created } = stubPrisma();
-    const service = new InvoicesService(prisma, reference, stubLedger().ledger);
+    const service = new InvoicesService(
+      prisma,
+      reference,
+      stubLedger().ledger,
+      {} as never,
+      {} as never,
+    );
 
     await service.create({
       customerId: 'c1',
@@ -100,7 +106,13 @@ describe('InvoicesService — totals', () => {
 
   it('applies the tax rate as a percentage of the subtotal', async () => {
     const { prisma, created } = stubPrisma();
-    const service = new InvoicesService(prisma, reference, stubLedger().ledger);
+    const service = new InvoicesService(
+      prisma,
+      reference,
+      stubLedger().ledger,
+      {} as never,
+      {} as never,
+    );
 
     await service.create({
       customerId: 'c1',
@@ -117,7 +129,13 @@ describe('InvoicesService — totals', () => {
 
   it('defaults a missing quantity to one rather than to zero', async () => {
     const { prisma, created } = stubPrisma();
-    const service = new InvoicesService(prisma, reference, stubLedger().ledger);
+    const service = new InvoicesService(
+      prisma,
+      reference,
+      stubLedger().ledger,
+      {} as never,
+      {} as never,
+    );
 
     await service.create({
       customerId: 'c1',
@@ -131,7 +149,13 @@ describe('InvoicesService — totals', () => {
 
   it('keeps fractional money exact where binary floats would not', async () => {
     const { prisma, created } = stubPrisma();
-    const service = new InvoicesService(prisma, reference, stubLedger().ledger);
+    const service = new InvoicesService(
+      prisma,
+      reference,
+      stubLedger().ledger,
+      {} as never,
+      {} as never,
+    );
 
     await service.create({
       customerId: 'c1',
@@ -149,7 +173,13 @@ describe('InvoicesService — totals', () => {
 
   it('refuses an invoice with no lines', async () => {
     const { prisma } = stubPrisma();
-    const service = new InvoicesService(prisma, reference, stubLedger().ledger);
+    const service = new InvoicesService(
+      prisma,
+      reference,
+      stubLedger().ledger,
+      {} as never,
+      {} as never,
+    );
 
     await expect(
       service.create({
@@ -182,7 +212,13 @@ describe('InvoicesService — payments', () => {
       prisma as unknown as { invoice: { findUnique: () => unknown } }
     ).invoice.findUnique = () => Promise.resolve(invoice);
     return {
-      service: new InvoicesService(prisma, reference, stubLedger().ledger),
+      service: new InvoicesService(
+        prisma,
+        reference,
+        stubLedger().ledger,
+        {} as never,
+        {} as never,
+      ),
       updated,
     };
   }
@@ -285,7 +321,13 @@ describe('InvoicesService — the books', () => {
       prisma as unknown as { invoice: { findUnique: () => unknown } }
     ).invoice.findUnique = () => Promise.resolve(invoice);
     return {
-      service: new InvoicesService(prisma, reference, ledger),
+      service: new InvoicesService(
+        prisma,
+        reference,
+        ledger,
+        {} as never,
+        {} as never,
+      ),
       updated,
       state,
       posts,

@@ -71,7 +71,9 @@ async function main() {
   await prisma.payslipLine.deleteMany();
   await prisma.payslip.deleteMany();
   await prisma.payrollRun.deleteMany();
-  await prisma.attendance.deleteMany({ where: { leaveRequestId: { not: null } } });
+  await prisma.attendance.deleteMany({
+    where: { leaveRequestId: { not: null } },
+  });
   await prisma.leaveRequest.deleteMany();
   await prisma.leaveBalance.deleteMany();
   await prisma.payComponent.deleteMany();
@@ -84,6 +86,7 @@ async function main() {
   await prisma.treatmentPlanItem.deleteMany();
   await prisma.treatmentPlan.deleteMany();
   await prisma.staffCredential.deleteMany();
+  await prisma.signature.deleteMany();
   await prisma.workOrderChecklistAnswer.deleteMany();
   await prisma.checklistItem.deleteMany();
   await prisma.checklistTemplate.deleteMany();
@@ -155,23 +158,47 @@ async function main() {
       ['PEST-FLY', 'Flies', 'ذباب', 'Insect'],
       ['PEST-MOS', 'Mosquitoes', 'بعوض', 'Insect'],
       ['PEST-BED', 'Bed bugs', 'بق الفراش', 'Insect'],
-    ].map(([code, nameEn, nameAr, category]) => () =>
-      prisma.pestType.create({ data: { code, nameEn, nameAr, category } }),
+    ].map(
+      ([code, nameEn, nameAr, category]) =>
+        () =>
+          prisma.pestType.create({ data: { code, nameEn, nameAr, category } }),
     ),
   );
 
   const services = await serial(
     [
-      ['SRV-GEN', 'General pest control', 'مكافحة آفات عامة', 'CHEMICAL_TREATMENT'],
-      ['SRV-ROD', 'Rodent control programme', 'برنامج مكافحة القوارض', 'BAIT_AND_TRAPS'],
-      ['SRV-TRM', 'Termite treatment', 'معالجة النمل الأبيض', 'CHEMICAL_TREATMENT'],
+      [
+        'SRV-GEN',
+        'General pest control',
+        'مكافحة آفات عامة',
+        'CHEMICAL_TREATMENT',
+      ],
+      [
+        'SRV-ROD',
+        'Rodent control programme',
+        'برنامج مكافحة القوارض',
+        'BAIT_AND_TRAPS',
+      ],
+      [
+        'SRV-TRM',
+        'Termite treatment',
+        'معالجة النمل الأبيض',
+        'CHEMICAL_TREATMENT',
+      ],
       ['SRV-FUM', 'Fumigation', 'تبخير', 'FUMIGATION'],
-      ['SRV-PRF', 'Proofing and exclusion', 'إجراءات وقائية ومنع الدخول', 'PREVENTIVE_PROOFING'],
+      [
+        'SRV-PRF',
+        'Proofing and exclusion',
+        'إجراءات وقائية ومنع الدخول',
+        'PREVENTIVE_PROOFING',
+      ],
       ['SRV-MON', 'Monitoring programme', 'برنامج مراقبة', 'MONITORING'],
-    ].map(([code, nameEn, nameAr, kind]) => () =>
-      prisma.serviceType.create({
-        data: { code, nameEn, nameAr, kind: kind as never },
-      }),
+    ].map(
+      ([code, nameEn, nameAr, kind]) =>
+        () =>
+          prisma.serviceType.create({
+            data: { code, nameEn, nameAr, kind: kind as never },
+          }),
     ),
   );
 
@@ -184,20 +211,76 @@ async function main() {
   });
 
   const productSpecs = [
-    ['PRD-DELTA', 'Deltamethrin 2.5% EC', 'دلتامثرين 2.5%', 'PESTICIDE', 'LITRE', 'Deltamethrin', 'REG-2451', 20],
-    ['PRD-BROMA', 'Bromadiolone bait blocks', 'طعم بروماديولون', 'BAIT', 'KILOGRAM', 'Bromadiolone', 'REG-1180', 15],
-    ['PRD-FIPRO', 'Fipronil gel', 'جل فيبرونيل', 'PESTICIDE', 'GRAM', 'Fipronil', 'REG-3302', 500],
-    ['PRD-IMIDA', 'Imidacloprid SC', 'إيميداكلوبرايد', 'PESTICIDE', 'LITRE', 'Imidacloprid', 'REG-2907', 10],
+    [
+      'PRD-DELTA',
+      'Deltamethrin 2.5% EC',
+      'دلتامثرين 2.5%',
+      'PESTICIDE',
+      'LITRE',
+      'Deltamethrin',
+      'REG-2451',
+      20,
+    ],
+    [
+      'PRD-BROMA',
+      'Bromadiolone bait blocks',
+      'طعم بروماديولون',
+      'BAIT',
+      'KILOGRAM',
+      'Bromadiolone',
+      'REG-1180',
+      15,
+    ],
+    [
+      'PRD-FIPRO',
+      'Fipronil gel',
+      'جل فيبرونيل',
+      'PESTICIDE',
+      'GRAM',
+      'Fipronil',
+      'REG-3302',
+      500,
+    ],
+    [
+      'PRD-IMIDA',
+      'Imidacloprid SC',
+      'إيميداكلوبرايد',
+      'PESTICIDE',
+      'LITRE',
+      'Imidacloprid',
+      'REG-2907',
+      10,
+    ],
     ['PRD-TRAP', 'Glue traps', 'مصائد لاصقة', 'TRAP', 'PIECE', null, null, 100],
-    ['PRD-MASK', 'Respirator masks', 'أقنعة تنفس', 'PPE', 'PIECE', null, null, 30],
+    [
+      'PRD-MASK',
+      'Respirator masks',
+      'أقنعة تنفس',
+      'PPE',
+      'PIECE',
+      null,
+      null,
+      30,
+    ],
   ] as const;
 
   const products: Awaited<ReturnType<typeof prisma.product.create>>[] = [];
-  for (const [code, nameEn, nameAr, kind, unit, ai, reg, reorder] of productSpecs) {
+  for (const [
+    code,
+    nameEn,
+    nameAr,
+    kind,
+    unit,
+    ai,
+    reg,
+    reorder,
+  ] of productSpecs) {
     products.push(
       await prisma.product.create({
         data: {
-          code, nameEn, nameAr,
+          code,
+          nameEn,
+          nameAr,
           kind: kind as never,
           unit: unit as never,
           activeIngredient: ai,
@@ -221,7 +304,13 @@ async function main() {
     [5, 'MK-2210', 18, null, mainWarehouse.id],
   ];
 
-  for (const [productIdx, batchNo, qty, expiryDays, warehouseId] of batchSpecs) {
+  for (const [
+    productIdx,
+    batchNo,
+    qty,
+    expiryDays,
+    warehouseId,
+  ] of batchSpecs) {
     const batch = await prisma.productBatch.create({
       data: {
         productId: products[productIdx].id,
@@ -247,25 +336,88 @@ async function main() {
   const team = await prisma.team.create({
     data: {
       name: 'Cairo field team A',
-      members: { create: [{ userId: technician.id }, { userId: supervisor.id }] },
+      members: {
+        create: [{ userId: technician.id }, { userId: supervisor.id }],
+      },
     },
   });
 
   await prisma.asset.createMany({
     data: [
-      { code: 'AST-SPR1', name: 'Backpack sprayer 16L', kind: 'SPRAYER', status: 'ASSIGNED', assignedToId: technician.id, nextServiceAt: daysFromNow(45) },
-      { code: 'AST-FOG1', name: 'Thermal fogger', kind: 'FOGGER', status: 'AVAILABLE', nextServiceAt: daysFromNow(12) },
-      { code: 'AST-VAN1', name: 'Service van', kind: 'VEHICLE', status: 'ASSIGNED', plateNumber: 'ق ط ر 4821', assignedToId: technician.id, nextServiceAt: daysFromNow(20) },
+      {
+        code: 'AST-SPR1',
+        name: 'Backpack sprayer 16L',
+        kind: 'SPRAYER',
+        status: 'ASSIGNED',
+        assignedToId: technician.id,
+        nextServiceAt: daysFromNow(45),
+      },
+      {
+        code: 'AST-FOG1',
+        name: 'Thermal fogger',
+        kind: 'FOGGER',
+        status: 'AVAILABLE',
+        nextServiceAt: daysFromNow(12),
+      },
+      {
+        code: 'AST-VAN1',
+        name: 'Service van',
+        kind: 'VEHICLE',
+        status: 'ASSIGNED',
+        plateNumber: 'ق ط ر 4821',
+        assignedToId: technician.id,
+        nextServiceAt: daysFromNow(20),
+      },
     ],
   });
 
   console.log('Customers and sites…');
   const customerSpecs = [
-    ['CUS-2026-000001', 'Nile Towers Residence', 'RESIDENTIAL', 'Nile Towers — Building A', 'Corniche El Nil, Maadi', 'Cairo', 4200],
-    ['CUS-2026-000002', 'Delta Foods Factory', 'FOOD_SERVICE', 'Delta Foods — Plant 2', '10th of Ramadan Industrial Zone', 'Sharqia', 12500],
-    ['CUS-2026-000003', 'Al Rehab Villas', 'RESIDENTIAL', 'Villa 14, Phase 3', 'Al Rehab City', 'Cairo', 650],
-    ['CUS-2026-000004', 'Cairo Grand Museum', 'GOVERNMENT', 'East Wing', 'Giza Plateau Road', 'Giza', 8800],
-    ['CUS-2026-000005', 'Sunrise Hotel', 'HOSPITALITY', 'Main building', 'Sheraton Heliopolis', 'Cairo', 5600],
+    [
+      'CUS-2026-000001',
+      'Nile Towers Residence',
+      'RESIDENTIAL',
+      'Nile Towers — Building A',
+      'Corniche El Nil, Maadi',
+      'Cairo',
+      4200,
+    ],
+    [
+      'CUS-2026-000002',
+      'Delta Foods Factory',
+      'FOOD_SERVICE',
+      'Delta Foods — Plant 2',
+      '10th of Ramadan Industrial Zone',
+      'Sharqia',
+      12500,
+    ],
+    [
+      'CUS-2026-000003',
+      'Al Rehab Villas',
+      'RESIDENTIAL',
+      'Villa 14, Phase 3',
+      'Al Rehab City',
+      'Cairo',
+      650,
+    ],
+    [
+      'CUS-2026-000004',
+      'Cairo Grand Museum',
+      'GOVERNMENT',
+      'East Wing',
+      'Giza Plateau Road',
+      'Giza',
+      8800,
+    ],
+    [
+      'CUS-2026-000005',
+      'Sunrise Hotel',
+      'HOSPITALITY',
+      'Main building',
+      'Sheraton Heliopolis',
+      'Cairo',
+      5600,
+    ],
   ] as const;
 
   const customers = [] as Array<
@@ -273,10 +425,19 @@ async function main() {
       sites: Awaited<ReturnType<typeof prisma.site.create>>[];
     }
   >;
-  for (const [code, name, type, siteName, address, city, area] of customerSpecs) {
+  for (const [
+    code,
+    name,
+    type,
+    siteName,
+    address,
+    city,
+    area,
+  ] of customerSpecs) {
     const customer = await prisma.customer.create({
       data: {
-        code, name,
+        code,
+        name,
         type: type as never,
         contacts: {
           create: {
@@ -306,10 +467,20 @@ async function main() {
     data: { siteId: factorySite.id, kind: 'BUILDING', name: 'Production hall' },
   });
   const storeZone = await prisma.siteArea.create({
-    data: { siteId: factorySite.id, parentId: building.id, kind: 'ZONE', name: 'Raw material store' },
+    data: {
+      siteId: factorySite.id,
+      parentId: building.id,
+      kind: 'ZONE',
+      name: 'Raw material store',
+    },
   });
   await prisma.siteArea.create({
-    data: { siteId: factorySite.id, parentId: building.id, kind: 'ZONE', name: 'Packing line' },
+    data: {
+      siteId: factorySite.id,
+      parentId: building.id,
+      kind: 'ZONE',
+      name: 'Packing line',
+    },
   });
 
   console.log('Inspections with findings…');
@@ -323,12 +494,26 @@ async function main() {
       scheduledAt: daysFromNow(-12),
       completedAt: daysFromNow(-12),
       overallSeverity: 'HIGH',
-      contributingFactors: 'Open drainage near the raw material store; gaps under two loading-bay doors; food debris behind the packing line.',
-      recommendations: 'Proof the loading-bay doors, schedule monthly rodent baiting, and improve nightly cleaning behind the packing line.',
+      contributingFactors:
+        'Open drainage near the raw material store; gaps under two loading-bay doors; food debris behind the packing line.',
+      recommendations:
+        'Proof the loading-bay doors, schedule monthly rodent baiting, and improve nightly cleaning behind the packing line.',
       findings: {
         create: [
-          { pestTypeId: pests[0].id, areaId: storeZone.id, severity: 'HIGH', evidence: 'Droppings and gnaw marks on sacks', locationNote: 'North wall, behind pallets' },
-          { pestTypeId: pests[1].id, areaId: building.id, severity: 'MEDIUM', evidence: 'Live sightings at night', locationNote: 'Drain covers' },
+          {
+            pestTypeId: pests[0].id,
+            areaId: storeZone.id,
+            severity: 'HIGH',
+            evidence: 'Droppings and gnaw marks on sacks',
+            locationNote: 'North wall, behind pallets',
+          },
+          {
+            pestTypeId: pests[1].id,
+            areaId: building.id,
+            severity: 'MEDIUM',
+            evidence: 'Live sightings at night',
+            locationNote: 'Drain covers',
+          },
         ],
       },
     },
@@ -369,9 +554,27 @@ async function main() {
       validUntil: daysFromNow(20),
       lines: {
         create: [
-          { serviceTypeId: services[1].id, description: 'Monthly rodent baiting programme', quantity: new Prisma.Decimal(12), unitPrice: new Prisma.Decimal(2500), lineTotal: new Prisma.Decimal(30000) },
-          { serviceTypeId: services[0].id, description: 'Quarterly general treatment', quantity: new Prisma.Decimal(4), unitPrice: new Prisma.Decimal(3000), lineTotal: new Prisma.Decimal(12000) },
-          { serviceTypeId: services[4].id, description: 'Loading-bay door proofing', quantity: new Prisma.Decimal(2), unitPrice: new Prisma.Decimal(3000), lineTotal: new Prisma.Decimal(6000) },
+          {
+            serviceTypeId: services[1].id,
+            description: 'Monthly rodent baiting programme',
+            quantity: new Prisma.Decimal(12),
+            unitPrice: new Prisma.Decimal(2500),
+            lineTotal: new Prisma.Decimal(30000),
+          },
+          {
+            serviceTypeId: services[0].id,
+            description: 'Quarterly general treatment',
+            quantity: new Prisma.Decimal(4),
+            unitPrice: new Prisma.Decimal(3000),
+            lineTotal: new Prisma.Decimal(12000),
+          },
+          {
+            serviceTypeId: services[4].id,
+            description: 'Loading-bay door proofing',
+            quantity: new Prisma.Decimal(2),
+            unitPrice: new Prisma.Decimal(3000),
+            lineTotal: new Prisma.Decimal(6000),
+          },
         ],
       },
     },
@@ -389,7 +592,8 @@ async function main() {
       endDate: daysFromNow(355),
       visitsPerPeriod: 1,
       value: quote.total,
-      scope: 'Monthly rodent baiting plus quarterly general treatment across the production hall and stores.',
+      scope:
+        'Monthly rodent baiting plus quarterly general treatment across the production hall and stores.',
       services: {
         create: [
           { serviceTypeId: services[1].id },
@@ -450,8 +654,12 @@ async function main() {
 
   // One completed visit gets a full work order with material consumption,
   // drawn out of stock exactly as the API would do it.
-  const deltaBatch = await prisma.productBatch.findFirst({ where: { batchNo: 'DL-2601' } });
-  const baitBatch = await prisma.productBatch.findFirst({ where: { batchNo: 'BR-2412' } });
+  const deltaBatch = await prisma.productBatch.findFirst({
+    where: { batchNo: 'DL-2601' },
+  });
+  const baitBatch = await prisma.productBatch.findFirst({
+    where: { batchNo: 'BR-2412' },
+  });
 
   for (const [idx, visit] of completedVisits.entries()) {
     const wo = await prisma.workOrder.create({
@@ -461,10 +669,15 @@ async function main() {
         status: idx === 0 ? 'APPROVED' : 'AWAITING_REVIEW',
         startedAt: visit.scheduledAt,
         completedAt: new Date(visit.scheduledAt.getTime() + 2 * 3600_000),
-        treatmentNotes: 'Bait stations checked and replenished; gel applied along drain runs.',
-        postServiceAdvice: 'Keep the loading-bay doors closed outside delivery hours.',
+        treatmentNotes:
+          'Bait stations checked and replenished; gel applied along drain runs.',
+        postServiceAdvice:
+          'Keep the loading-bay doors closed outside delivery hours.',
         reviewedById: idx === 0 ? supervisor.id : null,
-        reviewedAt: idx === 0 ? new Date(visit.scheduledAt.getTime() + 3 * 3600_000) : null,
+        reviewedAt:
+          idx === 0
+            ? new Date(visit.scheduledAt.getTime() + 3 * 3600_000)
+            : null,
         photoUrls: [],
       },
     });
@@ -509,7 +722,8 @@ async function main() {
       status: 'INVESTIGATING',
       severity: 'HIGH',
       subject: 'Rodent sighting after treatment',
-      description: 'Night shift reported a sighting in the raw material store three days after the last visit.',
+      description:
+        'Night shift reported a sighting in the raw material store three days after the last visit.',
       assignedToId: supervisor.id,
     },
   });
@@ -520,7 +734,8 @@ async function main() {
       status: 'OPEN',
       severity: 'MEDIUM',
       subject: 'Technician arrived outside the agreed window',
-      description: 'Resident reports the team arrived two hours late without notice.',
+      description:
+        'Resident reports the team arrived two hours late without notice.',
     },
   });
   await prisma.complaint.create({
@@ -532,14 +747,14 @@ async function main() {
       subject: 'Odour after treatment',
       description: 'Guests noticed a lingering smell in one corridor.',
       rootCause: 'Ventilation was not restarted after the treatment window.',
-      correctiveAction: 'Added a ventilation-restart step to the hospitality checklist.',
+      correctiveAction:
+        'Added a ventilation-restart step to the hospitality checklist.',
       // createdAt has to be set too: it defaults to now(), which would leave
       // this complaint resolved five days before it was raised.
       createdAt: daysFromNow(-12),
       resolvedAt: daysFromNow(-5),
     },
   });
-
 
   console.log('Checklists and safety…');
   // Two checklists rather than one: what a supervisor checks after a food
@@ -551,11 +766,34 @@ async function main() {
       nameAr: 'فحص خدمة المنشآت الغذائية',
       items: {
         create: [
-          { order: 1, promptEn: 'Food surfaces covered or cleared before treatment', promptAr: 'تغطية أو إخلاء أسطح الطعام قبل المعالجة', isCritical: true },
-          { order: 2, promptEn: 'Bait stations secured and labelled', promptAr: 'تأمين محطات الطعم ووضع بطاقات عليها', isCritical: true },
-          { order: 3, promptEn: 'Ventilation restarted after the treatment window', promptAr: 'إعادة تشغيل التهوية بعد فترة المعالجة' },
-          { order: 4, promptEn: 'Customer briefed on re-entry time', promptAr: 'إبلاغ العميل بموعد العودة للمكان', isCritical: true },
-          { order: 5, promptEn: 'Empty containers removed from site', promptAr: 'إخراج العبوات الفارغة من الموقع' },
+          {
+            order: 1,
+            promptEn: 'Food surfaces covered or cleared before treatment',
+            promptAr: 'تغطية أو إخلاء أسطح الطعام قبل المعالجة',
+            isCritical: true,
+          },
+          {
+            order: 2,
+            promptEn: 'Bait stations secured and labelled',
+            promptAr: 'تأمين محطات الطعم ووضع بطاقات عليها',
+            isCritical: true,
+          },
+          {
+            order: 3,
+            promptEn: 'Ventilation restarted after the treatment window',
+            promptAr: 'إعادة تشغيل التهوية بعد فترة المعالجة',
+          },
+          {
+            order: 4,
+            promptEn: 'Customer briefed on re-entry time',
+            promptAr: 'إبلاغ العميل بموعد العودة للمكان',
+            isCritical: true,
+          },
+          {
+            order: 5,
+            promptEn: 'Empty containers removed from site',
+            promptAr: 'إخراج العبوات الفارغة من الموقع',
+          },
         ],
       },
     },
@@ -568,10 +806,28 @@ async function main() {
       nameAr: 'فحص برنامج مكافحة القوارض',
       items: {
         create: [
-          { order: 1, promptEn: 'All stations on the plan located and inspected', promptAr: 'الوصول لكل المحطات في الخطة وفحصها', isCritical: true },
-          { order: 2, promptEn: 'Consumption recorded per station', promptAr: 'تسجيل الاستهلاك لكل محطة' },
-          { order: 3, promptEn: 'Entry points noted and reported to the customer', promptAr: 'رصد نقاط الدخول وإبلاغ العميل' },
-          { order: 4, promptEn: 'Dead rodents removed and disposed of', promptAr: 'إزالة القوارض النافقة والتخلص منها', isCritical: true },
+          {
+            order: 1,
+            promptEn: 'All stations on the plan located and inspected',
+            promptAr: 'الوصول لكل المحطات في الخطة وفحصها',
+            isCritical: true,
+          },
+          {
+            order: 2,
+            promptEn: 'Consumption recorded per station',
+            promptAr: 'تسجيل الاستهلاك لكل محطة',
+          },
+          {
+            order: 3,
+            promptEn: 'Entry points noted and reported to the customer',
+            promptAr: 'رصد نقاط الدخول وإبلاغ العميل',
+          },
+          {
+            order: 4,
+            promptEn: 'Dead rodents removed and disposed of',
+            promptAr: 'إزالة القوارض النافقة والتخلص منها',
+            isCritical: true,
+          },
         ],
       },
     },
@@ -585,9 +841,12 @@ async function main() {
       status: 'CLOSED',
       occurredAt: daysFromNow(-20),
       location: 'Main warehouse, decanting bench',
-      description: 'Around 200ml of concentrate spilled while decanting into a service container.',
-      rootCause: 'Decanting was done without the funnel, which was in the other van.',
-      correctiveAction: 'A funnel is now part of the standing van kit and is checked at load-out.',
+      description:
+        'Around 200ml of concentrate spilled while decanting into a service container.',
+      rootCause:
+        'Decanting was done without the funnel, which was in the other van.',
+      correctiveAction:
+        'A funnel is now part of the standing van kit and is checked at load-out.',
       closedAt: daysFromNow(-16),
       reportedById: warehouseUser.id,
       involvesId: technician.id,
@@ -603,12 +862,12 @@ async function main() {
       status: 'OPEN',
       occurredAt: daysFromNow(-3),
       location: 'Delta Foods — Plant 2, loading bay',
-      description: 'Forklift crossed the treatment area while it was still cordoned off. Nobody was hurt.',
+      description:
+        'Forklift crossed the treatment area while it was still cordoned off. Nobody was hurt.',
       reportedById: technician.id,
       createdAt: daysFromNow(-3),
     },
   });
-
 
   console.log('Staff credentials and custody…');
   // A licensed trade: one licence deliberately lapses soon, so the expiry
@@ -668,7 +927,6 @@ async function main() {
     });
   }
 
-
   console.log('Costs and treatment plan…');
   // Standard costs so job costing has something to work with. Roughly the
   // Egyptian trade prices these products go for; they are demo figures.
@@ -722,12 +980,52 @@ async function main() {
         agreedAt: daysFromNow(-25),
         items: {
           create: [
-            { order: 1, kind: 'BAIT_AND_TRAPS', owner: 'COMPANY', description: 'External bait stations on the perimeter, 8 points to the site plan', frequency: 'Checked every visit' },
-            { order: 2, kind: 'CHEMICAL', owner: 'COMPANY', description: 'Residual treatment to drain runs and wall/floor junctions', frequency: 'Monthly' },
-            { order: 3, kind: 'PROOFING', owner: 'CUSTOMER', description: 'Fit brush seals to both loading-bay doors and close the gap under the raw store door' },
-            { order: 4, kind: 'SANITATION', owner: 'CUSTOMER', description: 'Move waste to lidded bins and stop overnight open storage near the raw material store', frequency: 'Daily' },
-            { order: 5, kind: 'MONITORING', owner: 'COMPANY', description: 'Insect monitors in the production hall, read and recorded each visit', frequency: 'Every visit' },
-            { order: 6, kind: 'FOLLOW_UP', owner: 'COMPANY', description: 'Re-treat at no charge if activity persists 14 days after a treatment' },
+            {
+              order: 1,
+              kind: 'BAIT_AND_TRAPS',
+              owner: 'COMPANY',
+              description:
+                'External bait stations on the perimeter, 8 points to the site plan',
+              frequency: 'Checked every visit',
+            },
+            {
+              order: 2,
+              kind: 'CHEMICAL',
+              owner: 'COMPANY',
+              description:
+                'Residual treatment to drain runs and wall/floor junctions',
+              frequency: 'Monthly',
+            },
+            {
+              order: 3,
+              kind: 'PROOFING',
+              owner: 'CUSTOMER',
+              description:
+                'Fit brush seals to both loading-bay doors and close the gap under the raw store door',
+            },
+            {
+              order: 4,
+              kind: 'SANITATION',
+              owner: 'CUSTOMER',
+              description:
+                'Move waste to lidded bins and stop overnight open storage near the raw material store',
+              frequency: 'Daily',
+            },
+            {
+              order: 5,
+              kind: 'MONITORING',
+              owner: 'COMPANY',
+              description:
+                'Insect monitors in the production hall, read and recorded each visit',
+              frequency: 'Every visit',
+            },
+            {
+              order: 6,
+              kind: 'FOLLOW_UP',
+              owner: 'COMPANY',
+              description:
+                'Re-treat at no charge if activity persists 14 days after a treatment',
+            },
           ],
         },
       },
@@ -750,7 +1048,16 @@ async function main() {
       taxTotal: invTax,
       total: invSubtotal.add(invTax),
       amountPaid: invSubtotal.add(invTax),
-      lines: { create: [{ description: 'Monthly rodent baiting — visit 1', quantity: new Prisma.Decimal(1), unitPrice: invSubtotal, lineTotal: invSubtotal }] },
+      lines: {
+        create: [
+          {
+            description: 'Monthly rodent baiting — visit 1',
+            quantity: new Prisma.Decimal(1),
+            unitPrice: invSubtotal,
+            lineTotal: invSubtotal,
+          },
+        ],
+      },
     },
   });
   await prisma.payment.create({
@@ -777,7 +1084,16 @@ async function main() {
       subtotal: overdueSub,
       taxTotal: overdueTax,
       total: overdueSub.add(overdueTax),
-      lines: { create: [{ description: 'Quarterly general treatment', quantity: new Prisma.Decimal(1), unitPrice: overdueSub, lineTotal: overdueSub }] },
+      lines: {
+        create: [
+          {
+            description: 'Quarterly general treatment',
+            quantity: new Prisma.Decimal(1),
+            unitPrice: overdueSub,
+            lineTotal: overdueSub,
+          },
+        ],
+      },
     },
   });
 
@@ -795,11 +1111,25 @@ async function main() {
       taxTotal: partialTax,
       total: partialSub.add(partialTax),
       amountPaid: new Prisma.Decimal(2000),
-      lines: { create: [{ description: 'Hotel-wide preventive treatment', quantity: new Prisma.Decimal(1), unitPrice: partialSub, lineTotal: partialSub }] },
+      lines: {
+        create: [
+          {
+            description: 'Hotel-wide preventive treatment',
+            quantity: new Prisma.Decimal(1),
+            unitPrice: partialSub,
+            lineTotal: partialSub,
+          },
+        ],
+      },
     },
   });
   await prisma.payment.create({
-    data: { invoiceId: partial.id, amount: new Prisma.Decimal(2000), method: 'CASH', paidAt: daysFromNow(-1) },
+    data: {
+      invoiceId: partial.id,
+      amount: new Prisma.Decimal(2000),
+      method: 'CASH',
+      paidAt: daysFromNow(-1),
+    },
   });
 
   console.log('Finance: treasury, claims, a supplier bill, the ledger…');
@@ -813,9 +1143,17 @@ async function main() {
     where: { code: 'CASH-MAIN' },
   });
   const bank =
-    (await prisma.treasuryAccount.findUnique({ where: { code: 'BANK-CIB' } })) ??
+    (await prisma.treasuryAccount.findUnique({
+      where: { code: 'BANK-CIB' },
+    })) ??
     (await treasury.create(
-      { code: 'BANK-CIB', name: 'CIB current account', kind: 'BANK', bankName: 'CIB', accountNumber: '100-2003-4455' },
+      {
+        code: 'BANK-CIB',
+        name: 'CIB current account',
+        kind: 'BANK',
+        bankName: 'CIB',
+        accountNumber: '100-2003-4455',
+      },
       actor,
     ));
   // Journals were cleared above, so the opening balances are posted again;
@@ -846,11 +1184,58 @@ async function main() {
   // Expense claims at every stage of the approval workflow.
   await prisma.expense.createMany({
     data: [
-      { category: 'FUEL', amount: new Prisma.Decimal(650), incurredOn: daysFromNow(-12), description: 'Diesel for the Nasr City van', payee: 'Wataniya station', status: 'PAID', recordedById: supervisor.id, approvedById: financeUser.id, approvedAt: daysFromNow(-11), paidFromId: cashBox.id, paidAt: daysFromNow(-10) },
-      { category: 'RENT', amount: new Prisma.Decimal(12000), incurredOn: daysFromNow(-5), description: 'Branch office rent — this month', payee: 'Landlord', status: 'APPROVED', recordedById: financeUser.id, approvedById: boss.id, approvedAt: daysFromNow(-4) },
-      { category: 'VEHICLE_MAINTENANCE', amount: new Prisma.Decimal(420), incurredOn: daysFromNow(-2), description: 'Puncture repair and tyre balancing', payee: 'Al-Amal tyres', status: 'PENDING_APPROVAL', recordedById: technician.id },
-      { category: 'OTHER', amount: new Prisma.Decimal(95), incurredOn: daysFromNow(-1), description: 'Parking fees at the hotel job', status: 'PENDING_APPROVAL', recordedById: technician.id },
-      { category: 'EQUIPMENT', amount: new Prisma.Decimal(3100), incurredOn: daysFromNow(-9), description: 'Replacement sprayer lance (duplicate claim)', status: 'REJECTED', rejectedReason: 'Already bought on the supplier bill', recordedById: supervisor.id, approvedById: financeUser.id, approvedAt: daysFromNow(-8) },
+      {
+        category: 'FUEL',
+        amount: new Prisma.Decimal(650),
+        incurredOn: daysFromNow(-12),
+        description: 'Diesel for the Nasr City van',
+        payee: 'Wataniya station',
+        status: 'PAID',
+        recordedById: supervisor.id,
+        approvedById: financeUser.id,
+        approvedAt: daysFromNow(-11),
+        paidFromId: cashBox.id,
+        paidAt: daysFromNow(-10),
+      },
+      {
+        category: 'RENT',
+        amount: new Prisma.Decimal(12000),
+        incurredOn: daysFromNow(-5),
+        description: 'Branch office rent — this month',
+        payee: 'Landlord',
+        status: 'APPROVED',
+        recordedById: financeUser.id,
+        approvedById: boss.id,
+        approvedAt: daysFromNow(-4),
+      },
+      {
+        category: 'VEHICLE_MAINTENANCE',
+        amount: new Prisma.Decimal(420),
+        incurredOn: daysFromNow(-2),
+        description: 'Puncture repair and tyre balancing',
+        payee: 'Al-Amal tyres',
+        status: 'PENDING_APPROVAL',
+        recordedById: technician.id,
+      },
+      {
+        category: 'OTHER',
+        amount: new Prisma.Decimal(95),
+        incurredOn: daysFromNow(-1),
+        description: 'Parking fees at the hotel job',
+        status: 'PENDING_APPROVAL',
+        recordedById: technician.id,
+      },
+      {
+        category: 'EQUIPMENT',
+        amount: new Prisma.Decimal(3100),
+        incurredOn: daysFromNow(-9),
+        description: 'Replacement sprayer lance (duplicate claim)',
+        status: 'REJECTED',
+        rejectedReason: 'Already bought on the supplier bill',
+        recordedById: supervisor.id,
+        approvedById: financeUser.id,
+        approvedAt: daysFromNow(-8),
+      },
     ],
   });
 
@@ -864,9 +1249,18 @@ async function main() {
         status: 'PENDING_APPROVAL',
         submittedAt: daysFromNow(-1),
         neededBy: daysFromNow(10),
-        justification: 'Glue-trap stock will not cover next month\'s hotel visits',
+        justification:
+          "Glue-trap stock will not cover next month's hotel visits",
         requestedById: supervisor.id,
-        lines: { create: [{ productId: trap.id, quantity: new Prisma.Decimal(60), estimatedUnitCost: new Prisma.Decimal(12) }] },
+        lines: {
+          create: [
+            {
+              productId: trap.id,
+              quantity: new Prisma.Decimal(60),
+              estimatedUnitCost: new Prisma.Decimal(12),
+            },
+          ],
+        },
       },
     });
   }
@@ -875,7 +1269,12 @@ async function main() {
   const garage = await prisma.supplier.upsert({
     where: { code: 'SUP-GARAGE' },
     update: {},
-    create: { code: 'SUP-GARAGE', name: 'Al-Mostakbal Auto Service', phone: '+20 2 2401 5566', paymentTermsDays: 30 },
+    create: {
+      code: 'SUP-GARAGE',
+      name: 'Al-Mostakbal Auto Service',
+      phone: '+20 2 2401 5566',
+      paymentTermsDays: 30,
+    },
   });
   const vehicleAccount = await prisma.ledgerAccount.findUniqueOrThrow({
     where: { systemKey: 'EXPENSE_VEHICLE' },
@@ -890,7 +1289,12 @@ async function main() {
       billDate: daysFromNow(-20).toISOString(),
       taxRate: 14,
       lines: [
-        { description: 'Van service: brakes and oil', ledgerAccountId: vehicleAccount.id, quantity: 1, unitCost: 1800 },
+        {
+          description: 'Van service: brakes and oil',
+          ledgerAccountId: vehicleAccount.id,
+          quantity: 1,
+          unitCost: 1800,
+        },
       ],
     },
     actor,
@@ -912,20 +1316,56 @@ async function main() {
   // Everything above that predates the ledger's posting rules — the
   // invoices, payments and claims written straight to the tables — goes on
   // the books the same way a real upgrade does.
-  const backfilled = await new JournalsService(prisma as never, ledger).backfill(actor);
+  const backfilled = await new JournalsService(
+    prisma as never,
+    ledger,
+  ).backfill(actor);
   console.log('  backfilled', backfilled);
 
   console.log('HR: departments, employee files, leave, a paid payroll month…');
   await ensureLeaveTypes(prisma);
   const reference = new ReferenceService(prisma as never);
   const permissionsStub = { has: () => Promise.resolve(true) };
-  const leave = new LeaveService(prisma as never, reference, permissionsStub as never);
-  const payroll = new PayrollService(prisma as never, leave, ledger, {} as never);
+  const leave = new LeaveService(
+    prisma as never,
+    reference,
+    permissionsStub as never,
+  );
+  const payroll = new PayrollService(
+    prisma as never,
+    leave,
+    ledger,
+    {} as never,
+  );
   const opsManager = byRole('OPERATIONS_MANAGER');
   const [opsDept, finDept, adminDept] = await serial([
-    () => prisma.department.create({ data: { code: 'OPS', nameAr: 'العمليات', nameEn: 'Operations', managerId: opsManager.id } }),
-    () => prisma.department.create({ data: { code: 'FIN', nameAr: 'المالية', nameEn: 'Finance', managerId: financeUser.id } }),
-    () => prisma.department.create({ data: { code: 'ADM', nameAr: 'الإدارة', nameEn: 'Administration', managerId: boss.id } }),
+    () =>
+      prisma.department.create({
+        data: {
+          code: 'OPS',
+          nameAr: 'العمليات',
+          nameEn: 'Operations',
+          managerId: opsManager.id,
+        },
+      }),
+    () =>
+      prisma.department.create({
+        data: {
+          code: 'FIN',
+          nameAr: 'المالية',
+          nameEn: 'Finance',
+          managerId: financeUser.id,
+        },
+      }),
+    () =>
+      prisma.department.create({
+        data: {
+          code: 'ADM',
+          nameAr: 'الإدارة',
+          nameEn: 'Administration',
+          managerId: boss.id,
+        },
+      }),
   ]);
   // Role → [job title, department, salary, line manager].
   const jobs: Record<string, [string, string, number, string | null]> = {
@@ -936,7 +1376,12 @@ async function main() {
     TECHNICIAN: ['Pest control technician', opsDept.id, 8500, supervisor.id],
     WAREHOUSE: ['Storekeeper', opsDept.id, 9000, opsManager.id],
     FINANCE: ['Accountant', finDept.id, 16000, boss.id],
-    QUALITY_OFFICER: ['Quality & safety officer', opsDept.id, 13000, opsManager.id],
+    QUALITY_OFFICER: [
+      'Quality & safety officer',
+      opsDept.id,
+      13000,
+      opsManager.id,
+    ],
     MARKETING: ['Marketing specialist', adminDept.id, 11000, boss.id],
   };
   const lastYear = new Date().getUTCFullYear() - 1;
@@ -963,38 +1408,91 @@ async function main() {
   }
   await prisma.payComponent.createMany({
     data: [
-      { userId: technician.id, kind: 'ALLOWANCE', label: 'Transport allowance', amount: new Prisma.Decimal(750) },
-      { userId: technician.id, kind: 'ALLOWANCE', label: 'Field hazard allowance', amount: new Prisma.Decimal(500) },
-      { userId: supervisor.id, kind: 'ALLOWANCE', label: 'Transport allowance', amount: new Prisma.Decimal(1000) },
-      { userId: supervisor.id, kind: 'DEDUCTION', label: 'Salary advance instalment', amount: new Prisma.Decimal(600) },
-      { userId: financeUser.id, kind: 'DEDUCTION', label: 'Medical insurance share', amount: new Prisma.Decimal(350) },
+      {
+        userId: technician.id,
+        kind: 'ALLOWANCE',
+        label: 'Transport allowance',
+        amount: new Prisma.Decimal(750),
+      },
+      {
+        userId: technician.id,
+        kind: 'ALLOWANCE',
+        label: 'Field hazard allowance',
+        amount: new Prisma.Decimal(500),
+      },
+      {
+        userId: supervisor.id,
+        kind: 'ALLOWANCE',
+        label: 'Transport allowance',
+        amount: new Prisma.Decimal(1000),
+      },
+      {
+        userId: supervisor.id,
+        kind: 'DEDUCTION',
+        label: 'Salary advance instalment',
+        amount: new Prisma.Decimal(600),
+      },
+      {
+        userId: financeUser.id,
+        kind: 'DEDUCTION',
+        label: 'Medical insurance share',
+        amount: new Prisma.Decimal(350),
+      },
     ],
   });
   const year = new Date().getUTCFullYear();
   await prisma.publicHoliday.createMany({
     data: [
-      { date: new Date(Date.UTC(year, 9, 6)), nameAr: 'عيد القوات المسلحة', nameEn: 'Armed Forces Day' },
-      { date: new Date(Date.UTC(year, 0, 7)), nameAr: 'عيد الميلاد المجيد', nameEn: 'Coptic Christmas' },
-      { date: new Date(Date.UTC(year, 6, 23)), nameAr: 'عيد ثورة 23 يوليو', nameEn: 'Revolution Day' },
+      {
+        date: new Date(Date.UTC(year, 9, 6)),
+        nameAr: 'عيد القوات المسلحة',
+        nameEn: 'Armed Forces Day',
+      },
+      {
+        date: new Date(Date.UTC(year, 0, 7)),
+        nameAr: 'عيد الميلاد المجيد',
+        nameEn: 'Coptic Christmas',
+      },
+      {
+        date: new Date(Date.UTC(year, 6, 23)),
+        nameAr: 'عيد ثورة 23 يوليو',
+        nameEn: 'Revolution Day',
+      },
     ],
     skipDuplicates: true,
   });
   await leave.generateBalances(year);
-  const annualType = await prisma.leaveType.findUniqueOrThrow({ where: { code: 'ANNUAL' } });
-  const unpaidType = await prisma.leaveType.findUniqueOrThrow({ where: { code: 'UNPAID' } });
+  const annualType = await prisma.leaveType.findUniqueOrThrow({
+    where: { code: 'ANNUAL' },
+  });
+  const unpaidType = await prisma.leaveType.findUniqueOrThrow({
+    where: { code: 'UNPAID' },
+  });
   const bossActor = { sub: boss.id, role: 'SENIOR_MANAGEMENT' } as never;
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   // Waiting on the supervisor, who is the technician's line manager.
   await leave.create(
     technician.id,
-    { leaveTypeId: annualType.id, startDate: iso(daysFromNow(10)), endDate: iso(daysFromNow(12)), reason: 'Family wedding in Assiut' },
+    {
+      leaveTypeId: annualType.id,
+      startDate: iso(daysFromNow(10)),
+      endDate: iso(daysFromNow(12)),
+      reason: 'Family wedding in Assiut',
+    },
     { sub: technician.id, role: 'TECHNICIAN' } as never,
   );
   // Last month: an approved annual leave and a day of unpaid leave, so the
   // register and the payroll both show them.
   const now = new Date();
-  const prevMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
-  const inPrev = (day: number) => iso(new Date(Date.UTC(prevMonth.getUTCFullYear(), prevMonth.getUTCMonth(), day)));
+  const prevMonth = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1),
+  );
+  const inPrev = (day: number) =>
+    iso(
+      new Date(
+        Date.UTC(prevMonth.getUTCFullYear(), prevMonth.getUTCMonth(), day),
+      ),
+    );
   // The first day from the 13th that is not Friday, the default rest day.
   let d13 = 13;
   while (new Date(`${inPrev(d13)}T00:00:00Z`).getUTCDay() === 5) d13++;
@@ -1002,13 +1500,23 @@ async function main() {
   if (prevMonth.getUTCFullYear() === year) {
     const salesLeave = await leave.create(
       byRole('SALES').id,
-      { leaveTypeId: annualType.id, startDate: inPrev(8), endDate: inPrev(10), reason: 'Rest after the exhibition' },
+      {
+        leaveTypeId: annualType.id,
+        startDate: inPrev(8),
+        endDate: inPrev(10),
+        reason: 'Rest after the exhibition',
+      },
       bossActor,
     );
     await leave.approve(salesLeave.id, { note: 'Enjoy' }, bossActor);
     const unpaid = await leave.create(
       byRole('WAREHOUSE').id,
-      { leaveTypeId: unpaidType.id, startDate: workday, endDate: workday, reason: 'Personal matter' },
+      {
+        leaveTypeId: unpaidType.id,
+        startDate: workday,
+        endDate: workday,
+        reason: 'Personal matter',
+      },
       bossActor,
     );
     await leave.approve(unpaid.id, {}, bossActor);
@@ -1020,7 +1528,12 @@ async function main() {
   await payroll.approve(run.id, bossActor);
   await payroll.markPaid(
     run.id,
-    { treasuryAccountId: bank.id, paidOn: iso(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))) },
+    {
+      treasuryAccountId: bank.id,
+      paidOn: iso(
+        new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)),
+      ),
+    },
     { sub: financeUser.id, role: 'FINANCE' } as never,
   );
 
@@ -1032,7 +1545,11 @@ async function main() {
   await prisma.permission.upsert({
     where: { key: 'procurement.approve' },
     update: {},
-    create: { key: 'procurement.approve', module: 'procurement', action: 'approve' },
+    create: {
+      key: 'procurement.approve',
+      module: 'procurement',
+      action: 'approve',
+    },
   });
   const admin = users.find((u) => u.role.name === 'SENIOR_MANAGEMENT');
   await prisma.userPermissionOverride.upsert({

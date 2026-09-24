@@ -4,11 +4,13 @@ import {
   Injectable,
   NestInterceptor,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 import { Observable, tap, catchError, throwError } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { JwtPayload } from '../auth/jwt-payload.interface';
 import { Prisma } from '../../generated/prisma/client';
+import { AUDIT_BODY } from './audit-body.decorator';
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const REDACT_KEYS = new Set([
@@ -26,6 +28,10 @@ const REDACT_KEYS = new Set([
   'nationalId',
   'bankAccount',
   'socialInsuranceNo',
+  // Signature images: evidence lives in the Signature row and storage, not
+  // copied (as a 20-60 KB data URL) into every audit entry.
+  'customerSignature',
+  'imageDataUrl',
 ]);
 
 // Global (APP_INTERCEPTOR) — logs every mutating REST request with the
@@ -33,7 +39,10 @@ const REDACT_KEYS = new Set([
 // mutations yet, so this only looks at HTTP for now.
 @Injectable()
 export class AuditInterceptor implements NestInterceptor {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly reflector: Reflector,
+  ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (context.getType() !== 'http') return next.handle();
@@ -42,6 +51,9 @@ export class AuditInterceptor implements NestInterceptor {
       .switchToHttp()
       .getRequest<Request & { user?: JwtPayload }>();
     if (!MUTATING_METHODS.has(request.method)) return next.handle();
+    const summarize = this.reflector.get<
+      ((body: unknown) => unknown) | undefined
+    >(AUDIT_BODY, context.getHandler());
 
     const write = (
       statusOutcome: 'success' | 'error',
@@ -55,7 +67,9 @@ export class AuditInterceptor implements NestInterceptor {
             action: `${request.method} ${request.path}`,
             entity: entity ?? null,
             metadata: {
-              body: this.redact(request.body),
+              body: summarize
+                ? summarize(request.body)
+                : this.redact(request.body),
               outcome: statusOutcome,
               ...(errorMessage ? { error: errorMessage } : {}),
             } as Prisma.InputJsonValue,

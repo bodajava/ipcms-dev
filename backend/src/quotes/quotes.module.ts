@@ -10,6 +10,7 @@ import {
   Patch,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -35,6 +36,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { RequirePermission } from '../permissions/require-permission.decorator';
+import { PdfModule } from '../pdf/pdf.module';
+import { PdfRendererService } from '../pdf/pdf-renderer.service';
+import { CompanyProfileService } from '../pdf/company-profile.service';
+import { PdfLocaleQueryDto, quoteDocument } from '../pdf/commercial-documents';
+import { pdfResponse } from '../pdf/pdf-response';
+import { RateLimit } from '../rate-limit/rate-limit.decorator';
+import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { ContractFrequency, QuoteStatus } from '../../generated/prisma/enums';
@@ -100,7 +108,23 @@ export class QuotesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reference: ReferenceService,
+    private readonly pdf: PdfRendererService,
+    private readonly company: CompanyProfileService,
   ) {}
+
+  /** The quotation as the customer receives it, rendered from the database. */
+  async documentPdf(id: string, locale: 'ar' | 'en', user: JwtPayload) {
+    const quote = await this.findOne(id);
+    const profile = await this.company.get();
+    const dto = quoteDocument(quote, locale, {
+      currency: profile.currency,
+      timeZone: profile.timezone,
+    });
+    const buffer = await this.pdf.render(dto, {
+      generatedBy: await this.company.userName(user.sub),
+    });
+    return { buffer, title: dto.title };
+  }
 
   async findAll(dto: PaginationDto, status?: QuoteStatus) {
     const where = status ? { status } : {};
@@ -284,6 +308,24 @@ export class QuotesController {
     return this.service.findOne(id);
   }
 
+  @RequirePermission('quotes.read')
+  @RateLimit(30, 60)
+  @Get(':id/pdf')
+  @ApiOperation({ summary: 'The quotation as a bilingual PDF document (§6)' })
+  async pdf(
+    @Param('id') id: string,
+    @Query() query: PdfLocaleQueryDto,
+    @CurrentUser() user: JwtPayload,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { buffer, title } = await this.service.documentPdf(
+      id,
+      query.locale ?? 'ar',
+      user,
+    );
+    return pdfResponse(res, buffer, title);
+  }
+
   @RequirePermission('quotes.write')
   @Post()
   @ApiOperation({
@@ -316,6 +358,7 @@ export class QuotesController {
 }
 
 @Module({
+  imports: [PdfModule],
   controllers: [QuotesController],
   providers: [QuotesService],
 })

@@ -11,6 +11,7 @@ import {
   Patch,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -47,6 +48,16 @@ import {
 } from '../../generated/prisma/enums';
 import { LedgerService, type Tx } from '../finance/ledger.service';
 import { SYSTEM_KEYS } from '../finance/chart-of-accounts';
+import { PdfModule } from '../pdf/pdf.module';
+import { PdfRendererService } from '../pdf/pdf-renderer.service';
+import { CompanyProfileService } from '../pdf/company-profile.service';
+import {
+  PdfLocaleQueryDto,
+  invoiceDocument,
+} from '../pdf/commercial-documents';
+import { pdfResponse } from '../pdf/pdf-response';
+import { RateLimit } from '../rate-limit/rate-limit.decorator';
+import type { Response } from 'express';
 
 export class InvoiceLineDto {
   @ApiProperty() @IsString() description: string;
@@ -118,7 +129,23 @@ export class InvoicesService {
     private readonly prisma: PrismaService,
     private readonly reference: ReferenceService,
     private readonly ledger: LedgerService,
+    private readonly pdf: PdfRendererService,
+    private readonly company: CompanyProfileService,
   ) {}
+
+  /** The invoice as the customer receives it, rendered from the database. */
+  async documentPdf(id: string, locale: 'ar' | 'en', user: JwtPayload) {
+    const invoice = await this.findOne(id);
+    const profile = await this.company.get();
+    const dto = invoiceDocument(invoice, locale, {
+      currency: profile.currency,
+      timeZone: profile.timezone,
+    });
+    const buffer = await this.pdf.render(dto, {
+      generatedBy: await this.company.userName(user.sub),
+    });
+    return { buffer, title: dto.title };
+  }
 
   async findAll(
     dto: PaginationDto,
@@ -523,6 +550,24 @@ export class InvoicesController {
     return this.service.findOne(id);
   }
 
+  @RequirePermission('invoices.read')
+  @RateLimit(30, 60)
+  @Get(':id/pdf')
+  @ApiOperation({ summary: 'The invoice as a bilingual PDF document (§16)' })
+  async pdf(
+    @Param('id') id: string,
+    @Query() query: PdfLocaleQueryDto,
+    @CurrentUser() user: JwtPayload,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { buffer, title } = await this.service.documentPdf(
+      id,
+      query.locale ?? 'ar',
+      user,
+    );
+    return pdfResponse(res, buffer, title);
+  }
+
   @RequirePermission('invoices.write')
   @Post()
   create(@Body() dto: CreateInvoiceDto) {
@@ -580,6 +625,7 @@ export class InvoicesController {
 }
 
 @Module({
+  imports: [PdfModule],
   controllers: [InvoicesController],
   providers: [InvoicesService],
 })

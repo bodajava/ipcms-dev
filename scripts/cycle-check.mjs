@@ -169,7 +169,10 @@ async function main() {
   await call('POST', `/work-orders/${workOrder.id}/complete`, {
     treatmentNotes: 'Residual applied to drain runs; bait stations placed.',
     postServiceAdvice: 'Keep the rear door closed outside deliveries.',
-    customerSignature: 'data:image/png;base64,iVBORw0KGgo=',
+    // A real (120x40) PNG: the API checks the bytes and the dimensions.
+    customerSignature: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAAoCAYAAAA16j4lAAAAc0lEQVR4nO3RMQEAIBAAoa/gZgP7J9TVDhwVmLXPnRjKhpQNKRtSNqRsSNmQsiFlQ8qGlA0pG1I2pGxI2ZCyIWVDyoaUDSkbUjakbEjZkLIhZUPKhpQNKRtSNqRsSNmQsiFlQ8qGlA0pG1I2pGxI2ZA/+wFRxDRZMMEQXQAAAABJRU5ErkJggg==',
+    customerSignerName: 'Store manager',
+    signatureMethod: 'TOUCH',
     materials: batch ? [{ batchId: batch.id, quantity: 0.5, dosageNote: '25 ml/L' }] : [],
   });
   step(13, 'materials, signature and advice recorded', batch ? batch.batchNo : 'no stock available');
@@ -185,7 +188,8 @@ async function main() {
   // 15 service report
   await signIn('admin@ipcms.dev');
   const report = await call('GET', `/reports/service/${workOrder.id}`);
-  if (!report.signed) throw new Error('service report does not show a signature');
+  if (!report.signed || report.signatures?.length !== 1)
+    throw new Error('service report does not show the customer signature');
   step(15, 'service report issued', `${report.materials.length} material line(s), signed`);
 
   // 16 invoice and collection

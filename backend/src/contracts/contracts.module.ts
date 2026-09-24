@@ -105,7 +105,13 @@ export class ContractsService {
         include: {
           customer: { select: { id: true, name: true } },
           site: { select: { id: true, name: true, city: true } },
-          _count: { select: { visits: true } },
+          // Active signatures only; the images stay on the document view.
+          _count: {
+            select: {
+              visits: true,
+              signatures: { where: { voidedAt: null } },
+            },
+          },
         },
       }),
       this.prisma.contract.count({ where }),

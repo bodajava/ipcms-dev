@@ -15,6 +15,7 @@ import { PermissionsModule } from './permissions/permissions.module';
 import { AuthModule } from './auth/auth.module';
 import { AuditModule } from './audit/audit.module';
 import { AuditInterceptor } from './audit/audit.interceptor';
+import { SignaturesModule } from './signatures/signatures.module';
 import { CommonModule } from './common/common.module';
 import { StorageModule } from './storage/storage.module';
 import { MailModule } from './mail/mail.module';
@@ -98,6 +99,7 @@ import { FinanceModule } from './finance/finance.module';
     ContractsModule,
     VisitsModule,
     WorkOrdersModule,
+    SignaturesModule,
     InventoryModule,
     ProcurementModule,
     ComplaintsModule,

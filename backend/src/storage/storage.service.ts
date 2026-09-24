@@ -11,13 +11,35 @@ import {
   GetObjectCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { randomUUID } from 'crypto';
-import { mkdir, writeFile, unlink } from 'fs/promises';
-import { join } from 'path';
+import { createHash, randomUUID } from 'crypto';
+import { mkdir, readFile, writeFile, unlink } from 'fs/promises';
+import { join, resolve, sep } from 'path';
 
 export interface StoredFile {
   key: string;
   url: string;
+}
+
+export interface StoredImage {
+  key: string;
+  sha256: string;
+  bytes: number;
+  width: number;
+  height: number;
+}
+
+const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/**
+ * Width and height from a PNG's IHDR chunk, or null when the bytes are not a
+ * PNG at all. Checked on the bytes, not on the claimed content type.
+ */
+export function pngDimensions(
+  buf: Buffer,
+): { width: number; height: number } | null {
+  if (buf.length < 24 || !buf.subarray(0, 8).equals(PNG_MAGIC)) return null;
+  if (buf.subarray(12, 16).toString('latin1') !== 'IHDR') return null;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
 
 /**
@@ -161,26 +183,94 @@ export class StorageService implements OnModuleInit {
     // The stored name never derives from originalname: a client-supplied name
     // is how path traversal and content-type confusion get in.
     const ext = ALLOWED_MIME.get(file.mimetype)!;
-    const key = `${prefix}/${new Date().getFullYear()}/${randomUUID()}${ext}`;
+    const key = this.newKey(prefix, ext);
+    await this.put(key, file.buffer, file.mimetype);
 
+    // The key is what callers persist. The URL is for showing the photo back
+    // immediately after upload, and on S3 it expires — see resolveUrl.
+    return { key, url: await this.resolveUrl(key) };
+  }
+
+  /**
+   * Stores a PNG sent as a data URL (a drawn signature). The bytes must be a
+   * real PNG within the size and dimension bounds; the key and the SHA-256 of
+   * the bytes are returned for the caller to persist as evidence.
+   */
+  async saveDataUrl(
+    dataUrl: string,
+    prefix: string,
+    opts: {
+      maxBytes: number;
+      minSize?: [number, number];
+      maxSize?: [number, number];
+    },
+  ): Promise<StoredImage> {
+    const match = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    if (!match) throw new BadRequestException('Image must be a PNG data URL');
+    const buffer = Buffer.from(match[1], 'base64');
+    if (buffer.length > opts.maxBytes)
+      throw new BadRequestException('Image is too large');
+    const dims = pngDimensions(buffer);
+    if (!dims) throw new BadRequestException('Image is not a valid PNG');
+    const [minW, minH] = opts.minSize ?? [1, 1];
+    const [maxW, maxH] = opts.maxSize ?? [4000, 4000];
+    if (
+      dims.width < minW ||
+      dims.height < minH ||
+      dims.width > maxW ||
+      dims.height > maxH
+    )
+      throw new BadRequestException('Image dimensions are out of range');
+    const key = this.newKey(prefix, '.png');
+    await this.put(key, buffer, 'image/png');
+    return {
+      key,
+      sha256: createHash('sha256').update(buffer).digest('hex'),
+      bytes: buffer.length,
+      ...dims,
+    };
+  }
+
+  /** The stored bytes, for embedding an image in a PDF or a response. */
+  async read(key: string): Promise<Buffer> {
+    if (this.driver === 's3') {
+      const out = await this.s3!.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      if (!out.Body) throw new Error(`Empty object ${key}`);
+      return Buffer.from(await out.Body.transformToByteArray());
+    }
+    return readFile(this.localPath(key));
+  }
+
+  private newKey(prefix: string, ext: string) {
+    return `${prefix}/${new Date().getFullYear()}/${randomUUID()}${ext}`;
+  }
+
+  /** A path under localDir; a key that would escape it is refused. */
+  private localPath(key: string) {
+    const root = resolve(this.localDir);
+    const target = resolve(root, key);
+    if (!target.startsWith(root + sep))
+      throw new BadRequestException('Invalid storage key');
+    return target;
+  }
+
+  private async put(key: string, body: Buffer, contentType: string) {
     if (this.driver === 's3') {
       await this.s3!.send(
         new PutObjectCommand({
           Bucket: this.bucket,
           Key: key,
-          Body: file.buffer,
-          ContentType: file.mimetype,
+          Body: body,
+          ContentType: contentType,
         }),
       );
     } else {
-      const target = join(this.localDir, key);
+      const target = this.localPath(key);
       await mkdir(join(target, '..'), { recursive: true });
-      await writeFile(target, file.buffer);
+      await writeFile(target, body);
     }
-
-    // The key is what callers persist. The URL is for showing the photo back
-    // immediately after upload, and on S3 it expires — see resolveUrl.
-    return { key, url: await this.resolveUrl(key) };
   }
 
   /**
@@ -220,7 +310,7 @@ export class StorageService implements OnModuleInit {
           new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
         );
       } else {
-        await unlink(join(this.localDir, key));
+        await unlink(this.localPath(key));
       }
     } catch (err) {
       // A missing file is already the desired end state; anything else is
