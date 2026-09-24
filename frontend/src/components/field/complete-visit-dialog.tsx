@@ -8,6 +8,7 @@ import {
   completeWorkOrder,
   getBatches,
   getPestTypes,
+  getWorkOrderDeviceChecks,
   type MyDayVisit,
   type BatchRow,
   type UploadedPhoto,
@@ -84,6 +85,14 @@ export function CompleteVisitDialog({
     queryKey: ["pest-types"],
     queryFn: getPestTypes,
     enabled: open,
+  });
+  // The device round is saved on its own as the technician goes; here it is
+  // only a reminder, never a blocker (a device can be genuinely unreachable).
+  const hasDevices = (visit.site._count?.devices ?? 0) > 0;
+  const { data: deviceChecks } = useQuery({
+    queryKey: ["device-readings", workOrderId],
+    queryFn: () => getWorkOrderDeviceChecks(workOrderId),
+    enabled: open && hasDevices,
   });
 
   const mutation = useMutation({
@@ -172,6 +181,18 @@ export function CompleteVisitDialog({
         </DialogHeader>
 
         <div className="grid gap-5 py-2">
+          {deviceChecks ? (
+            <p
+              className={`rounded-md px-3 py-2 text-sm ${
+                deviceChecks.progress.checked < deviceChecks.progress.total
+                  ? "bg-amber-500/15 text-amber-900 dark:text-amber-200"
+                  : "bg-muted"
+              }`}
+            >
+              {t("devicesSummary", deviceChecks.progress)}
+              {deviceChecks.progress.checked < deviceChecks.progress.total ? ` ${t("devicesUnchecked")}` : ""}
+            </p>
+          ) : null}
           <section className="grid gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-sm font-medium">{t("observations")}</label>

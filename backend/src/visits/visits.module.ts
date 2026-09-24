@@ -130,10 +130,15 @@ export class VisitsService {
           include: {
             customer: { select: { id: true, name: true } },
             areas: true,
+            _count: {
+              select: { devices: { where: { isActive: true } } },
+            },
           },
         },
         serviceType: true,
-        workOrder: true,
+        workOrder: {
+          include: { _count: { select: { deviceReadings: true } } },
+        },
         contract: { select: { id: true, reference: true, scope: true } },
       },
     });

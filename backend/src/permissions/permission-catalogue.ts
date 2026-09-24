@@ -71,6 +71,18 @@ export const PERMISSION_MODULES = [
     agreePlan: [OM, SA, SU],
     createRetreatment: [OM, SU, QO],
   }),
+  // Monitoring devices (§12): bait stations and traps placed at a site and
+  // read on every visit.
+  definePermissions('devices', {
+    read: [OM, SA, SU, TE, QO],
+    // Install, edit, retire and label devices; set the site's map location.
+    manage: [OM, SU],
+    // Pin a device at a GPS position. A technician only while on a job there
+    // (enforced server-side).
+    place: [OM, SU, TE],
+    // Record the device round on a work order.
+    recordReadings: [OM, SU, TE],
+  }),
   definePermissions('quotes', {
     read: [OM, SA, FI],
     write: [OM, SA],
@@ -84,6 +96,15 @@ export const PERMISSION_MODULES = [
     list: [OM, SA, SU, QO],
     view: [OM, SA, SU, TE, QO],
     schedule: [OM, SU],
+  }),
+  // The integrated calendar (التقويم). What each source shows is decided by
+  // that source's own permission (visits.list, contracts.read, staff.read…);
+  // these cover the calendar's own events and tasks.
+  definePermissions('calendar', {
+    view: EVERYONE,
+    // Put events on someone else's, a team's, a branch's or the whole
+    // company's calendar, add holidays, and edit anyone's events.
+    manageEvents: [OM, SU],
   }),
   definePermissions('workOrders', {
     list: [OM, SU, QO],
@@ -238,6 +259,8 @@ export const PERMISSION_MODULES = [
     retreatments: [OM, SU, FI, QO],
     profitability: [FI],
     revenueAndExpenses: [FI],
+    // Device activity per site, per visit, per device and per zone.
+    deviceActivity: [OM, SA, SU, QO],
   }),
   definePermissions('search', {
     use: EVERYONE,

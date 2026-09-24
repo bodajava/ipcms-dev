@@ -418,7 +418,9 @@ export interface SiteRow {
   riskNotes: string | null;
   customer: { id: string; name: string; code: string };
   branch: BranchSummary | null;
-  _count: { areas: number; visits: number };
+  latitude: number | null;
+  longitude: number | null;
+  _count: { areas: number; visits: number; devices?: number };
 }
 
 export const getSites = (page = 1, q = '', pageSize = 25, customerId?: string) =>
@@ -547,9 +549,13 @@ export interface CreateSiteInput {
   activityNotes?: string;
   accessNotes?: string;
   riskNotes?: string;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export const createSite = (input: CreateSiteInput) => postJson<SiteRow>('/sites', input);
+export const updateSite = (id: string, input: Partial<CreateSiteInput>) =>
+  patchJson<SiteRow>(`/sites/${id}`, input);
 
 export interface CreateInspectionInput {
   customerId: string;
@@ -589,12 +595,20 @@ export interface MyDayVisit {
     address: string;
     city: string;
     accessNotes: string | null;
+    latitude: number | null;
+    longitude: number | null;
     customer: { id: string; name: string };
     areas: { id: string; name: string; kind: string }[];
+    _count?: { devices: number };
   };
   serviceType: { id: string; nameEn: string; nameAr: string } | null;
   contract: { id: string; reference: string; scope: string | null } | null;
-  workOrder: { id: string; reference: string; status: string } | null;
+  workOrder: {
+    id: string;
+    reference: string;
+    status: string;
+    _count?: { deviceReadings: number };
+  } | null;
 }
 
 export const getMyDay = (date?: string) =>
@@ -1236,6 +1250,10 @@ export interface WorkOrderDetailFull extends WorkOrderRow {
     dosageNote: string | null;
     batch: { batchNo: string; product: { nameEn: string; nameAr: string; unit: string } };
   }[];
+  deviceReadings?: (DeviceReadingRow & {
+    device: { id: string; code: string; type: string; placement: string; area: { name: string } | null };
+    pestType: { nameEn: string; nameAr: string } | null;
+  })[];
 }
 export const getWorkOrder = (id: string) =>
   getJson<WorkOrderDetailFull>(`/work-orders/${id}`);
@@ -1847,6 +1865,27 @@ export interface ServiceReport {
     result: string;
     note: string | null;
   }[];
+  devices?: {
+    activeAtSite: number;
+    checked: number;
+    withActivity: number;
+    missing: number;
+    damaged: number;
+    inaccessible: number;
+    baitReplaced: number;
+    exceptions: {
+      code: string;
+      type: string;
+      area: string | null;
+      condition: string;
+      activity: string | null;
+      pestEn: string | null;
+      pestAr: string | null;
+      catchCount: number | null;
+      baitConsumedPct: number | null;
+      notes: string | null;
+    }[];
+  };
 }
 export const getServiceReport = (workOrderId: string) =>
   getJson<ServiceReport>(`/reports/service/${workOrderId}`);
@@ -3160,3 +3199,196 @@ export const getNotificationPreferences = () =>
   getJson<{ emailDigest: boolean }>('/notifications/preferences');
 export const updateNotificationPreferences = (input: { emailDigest: boolean }) =>
   patchJson<{ emailDigest: boolean }>('/notifications/preferences', input);
+
+// --- monitoring devices (§12: bait stations, traps, light traps) --------------
+
+export const DEVICE_TYPES = [
+  'RODENT_BAIT_STATION',
+  'RODENT_TRAP',
+  'INSECT_LIGHT_TRAP',
+  'GLUE_BOARD',
+  'PHEROMONE_TRAP',
+  'OTHER',
+] as const;
+export type DeviceType = (typeof DEVICE_TYPES)[number];
+export const DEVICE_PLACEMENTS = ['INTERNAL', 'EXTERNAL', 'PERIMETER'] as const;
+export const DEVICE_CONDITIONS = ['OK', 'DAMAGED', 'MISSING', 'INACCESSIBLE'] as const;
+export type DeviceCondition = (typeof DEVICE_CONDITIONS)[number];
+
+export interface MonitoringDeviceRow {
+  id: string;
+  siteId: string;
+  areaId: string | null;
+  code: string;
+  type: DeviceType;
+  placement: string;
+  locationNote: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  locationAccuracyM: number | null;
+  locatedAt: string | null;
+  isActive: boolean;
+  installedAt: string;
+  retiredAt: string | null;
+  notes: string | null;
+  lastReadingAt: string | null;
+  lastCondition: DeviceCondition | null;
+  lastActivity: string | null;
+  area: { id: string; name: string; kind: string } | null;
+}
+
+export interface DeviceReadingRow {
+  id: string;
+  workOrderId: string;
+  deviceId: string;
+  condition: DeviceCondition;
+  activity: string | null;
+  pestTypeId: string | null;
+  catchCount: number | null;
+  baitConsumedPct: number | null;
+  baitReplaced: boolean;
+  deviceReplaced: boolean;
+  scanned: boolean;
+  notes: string | null;
+  recordedAt: string;
+}
+
+export interface DeviceHistoryRow extends DeviceReadingRow {
+  pestType: { id: string; nameEn: string; nameAr: string } | null;
+  recordedBy: { id: string; fullName: string } | null;
+  workOrder: {
+    id: string;
+    reference: string;
+    visit: { scheduledAt: string; technician: { id: string; fullName: string } | null };
+  };
+}
+
+export interface DeviceInput {
+  code: string;
+  type: string;
+  placement?: string;
+  areaId?: string | null;
+  locationNote?: string;
+  notes?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
+export const getSiteDevices = (siteId: string, active: 'true' | 'false' | 'all' = 'true') =>
+  getJson<MonitoringDeviceRow[]>(`/sites/${siteId}/devices?active=${active}`);
+export const createSiteDevice = (siteId: string, input: DeviceInput) =>
+  postJson<MonitoringDeviceRow>(`/sites/${siteId}/devices`, input);
+export const createSiteDevicesBulk = (
+  siteId: string,
+  input: { type: string; prefix: string; start?: number; count: number; pad?: number; placement?: string; areaId?: string },
+) => postJson<MonitoringDeviceRow[]>(`/sites/${siteId}/devices/bulk`, input);
+export const updateSiteDevice = (
+  siteId: string,
+  deviceId: string,
+  input: Partial<DeviceInput> & { isActive?: boolean },
+) => patchJson<MonitoringDeviceRow>(`/sites/${siteId}/devices/${deviceId}`, input);
+export const setDeviceLocation = (
+  siteId: string,
+  deviceId: string,
+  input: { latitude: number; longitude: number; accuracyM?: number },
+) => putJson<MonitoringDeviceRow>(`/sites/${siteId}/devices/${deviceId}/location`, input);
+export const clearDeviceLocation = (siteId: string, deviceId: string) =>
+  deleteJson<MonitoringDeviceRow>(`/sites/${siteId}/devices/${deviceId}/location`);
+export const removeSiteDevice = (siteId: string, deviceId: string) =>
+  deleteJson<{ success: boolean }>(`/sites/${siteId}/devices/${deviceId}`);
+export const getDeviceReadings = (siteId: string, deviceId: string) =>
+  getJson<DeviceHistoryRow[]>(`/sites/${siteId}/devices/${deviceId}/readings?take=30`);
+
+export async function downloadDeviceLabels(
+  siteId: string,
+  input: { locale: 'ar' | 'en'; deviceIds?: string[] },
+) {
+  const res = await apiFetch(`/sites/${siteId}/devices/labels`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.blob();
+}
+
+export interface WorkOrderDeviceChecks {
+  workOrder: { id: string; reference: string; status: string };
+  site: { id: string; name: string; latitude: number | null; longitude: number | null };
+  progress: { total: number; checked: number };
+  devices: (MonitoringDeviceRow & {
+    reading: (DeviceReadingRow & { pestType: { id: string; nameEn: string; nameAr: string } | null }) | null;
+  })[];
+}
+
+export interface DeviceReadingInput {
+  deviceId: string;
+  condition: DeviceCondition;
+  activity?: string | null;
+  pestTypeId?: string | null;
+  catchCount?: number | null;
+  baitConsumedPct?: number | null;
+  baitReplaced?: boolean;
+  deviceReplaced?: boolean;
+  scanned?: boolean;
+  notes?: string | null;
+}
+
+export const getWorkOrderDeviceChecks = (workOrderId: string) =>
+  getJson<WorkOrderDeviceChecks>(`/work-orders/${workOrderId}/device-readings`);
+export const saveDeviceReadings = (workOrderId: string, readings: DeviceReadingInput[]) =>
+  putJson<{ total: number; checked: number }>(`/work-orders/${workOrderId}/device-readings`, { readings });
+export const removeDeviceReading = (workOrderId: string, deviceId: string) =>
+  deleteJson<{ total: number; checked: number }>(`/work-orders/${workOrderId}/device-readings/${deviceId}`);
+
+export interface DeviceActivityGroup {
+  key: string;
+  devices: number;
+  readings: number;
+  activeReadings: number;
+  activityRate: number;
+}
+
+export interface DeviceActivityReport {
+  site: { id: string; name: string; city: string; customer: { id: string; name: string } };
+  window: { from: string; to: string };
+  totals: {
+    devices: number;
+    checked: number;
+    readings: number;
+    activeReadings: number;
+    activityRate: number;
+    missing: number;
+    damaged: number;
+    inaccessible: number;
+    baitReplaced: number;
+  };
+  byType: DeviceActivityGroup[];
+  byArea: DeviceActivityGroup[];
+  devices: {
+    id: string;
+    code: string;
+    type: string;
+    area: string | null;
+    isActive: boolean;
+    readings: number;
+    activeReadings: number;
+    maxActivity: string | null;
+    lastReadingAt: string | null;
+    lastCondition: string | null;
+    avgBaitConsumedPct: number | null;
+    totalCatch: number;
+  }[];
+  visits: {
+    workOrderId: string;
+    reference: string;
+    date: string;
+    checked: number;
+    active: number;
+    activityRate: number;
+  }[];
+}
+
+export const getDeviceActivityReport = (siteId: string, from?: string, to?: string) =>
+  getJson<DeviceActivityReport>(
+    `/reports/device-activity/${siteId}${from || to ? `?${new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) })}` : ''}`,
+  );

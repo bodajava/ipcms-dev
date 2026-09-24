@@ -109,6 +109,33 @@ export function WorkOrderReviewDialog({
               )) : <p className="text-sm text-muted-foreground">{t("noObservations")}</p>}
             </section>
 
+            {data.deviceReadings?.length ? (
+              <section className="grid gap-2 rounded-lg border p-3">
+                <h3 className="font-medium">{t("devices")}</h3>
+                <p className="text-sm text-muted-foreground">
+                  {t("devicesChecked", {
+                    count: data.deviceReadings.length,
+                    active: data.deviceReadings.filter((r) => r.activity).length,
+                  })}
+                </p>
+                {data.deviceReadings
+                  .filter((r) => r.activity || r.condition !== "OK")
+                  .map((r) => (
+                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                      <span>
+                        <bdi dir="ltr" className="font-mono">{r.device.code}</bdi>
+                        {r.device.area ? ` · ${r.device.area.name}` : ""}
+                        {r.pestType ? ` · ${locale === "ar" ? r.pestType.nameAr : r.pestType.nameEn}` : ""}
+                      </span>
+                      <span className="flex gap-1">
+                        {r.condition !== "OK" ? <StatusBadge value={r.condition} namespace="devices.conditions" /> : null}
+                        {r.activity ? <StatusBadge value={r.activity} namespace="severity" /> : null}
+                      </span>
+                    </div>
+                  ))}
+              </section>
+            ) : null}
+
             <section className="grid gap-2 rounded-lg border p-3">
               <div className="flex flex-wrap gap-4 text-sm">
                 <span>{t("photos", { count: data.photoUrls.length })}</span>

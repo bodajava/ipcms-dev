@@ -34,6 +34,7 @@ import { ReportsModule } from './reports/reports.module';
 import { SearchModule } from './search/search.module';
 import { TeamsModule } from './teams/teams.module';
 import { SitesModule } from './sites/sites.module';
+import { MonitoringDevicesModule } from './monitoring-devices/monitoring-devices.module';
 import { InspectionsModule } from './inspections/inspections.module';
 import { QuotesModule } from './quotes/quotes.module';
 import { ContractsModule } from './contracts/contracts.module';
@@ -97,6 +98,7 @@ import { FinanceModule } from './finance/finance.module';
     PlanningModule,
     ExpensesModule,
     SitesModule,
+    MonitoringDevicesModule,
     InspectionsModule,
     QuotesModule,
     ContractsModule,

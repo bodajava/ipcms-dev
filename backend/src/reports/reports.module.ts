@@ -394,9 +394,26 @@ export class ReportsService {
           include: { item: true, template: true },
           orderBy: { item: { order: 'asc' } },
         },
+        deviceReadings: {
+          include: {
+            device: {
+              select: {
+                code: true,
+                type: true,
+                area: { select: { name: true } },
+              },
+            },
+            pestType: { select: { nameEn: true, nameAr: true } },
+          },
+          orderBy: { device: { code: 'asc' } },
+        },
       },
     });
     if (!workOrder) return null;
+    const activeAtSite = await this.prisma.monitoringDevice.count({
+      where: { siteId: workOrder.visit.site.id, isActive: true },
+    });
+    const readings = workOrder.deviceReadings;
 
     const signatures = await this.signaturesOn(
       SignatureSubject.WORK_ORDER,
@@ -444,6 +461,32 @@ export class ReportsService {
         reviewedBy: workOrder.reviewedBy,
         reviewedAt: workOrder.reviewedAt,
         notes: workOrder.reviewNotes,
+      },
+      // §12: the device round. Exceptions are what the customer and the
+      // auditor read first: activity, or a device not in working order.
+      devices: {
+        activeAtSite,
+        checked: readings.length,
+        withActivity: readings.filter((r) => r.activity).length,
+        missing: readings.filter((r) => r.condition === 'MISSING').length,
+        damaged: readings.filter((r) => r.condition === 'DAMAGED').length,
+        inaccessible: readings.filter((r) => r.condition === 'INACCESSIBLE')
+          .length,
+        baitReplaced: readings.filter((r) => r.baitReplaced).length,
+        exceptions: readings
+          .filter((r) => r.activity || r.condition !== 'OK')
+          .map((r) => ({
+            code: r.device.code,
+            type: r.device.type,
+            area: r.device.area?.name ?? null,
+            condition: r.condition,
+            activity: r.activity,
+            pestEn: r.pestType?.nameEn ?? null,
+            pestAr: r.pestType?.nameAr ?? null,
+            catchCount: r.catchCount,
+            baitConsumedPct: r.baitConsumedPct,
+            notes: r.notes,
+          })),
       },
       checklist: workOrder.checklistAnswers.map((a) => ({
         prompt: a.item.promptEn,

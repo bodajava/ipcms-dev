@@ -194,6 +194,9 @@ model User {
   notifications           Notification[] @relation("UserNotifications")
   stockAlertsAcknowledged StockAlert[]   @relation("StockAlertAcknowledgedBy")
 
+  // Monitoring devices (§12): who recorded each device reading.
+  deviceReadings DeviceReading[] @relation("DeviceReadingRecorder")
+
   @@index([branchId])
 }
 
@@ -352,8 +355,14 @@ model Site {
   accessNotes   String?
   riskNotes     String?
   isActive      Boolean       @default(true)
+  // Map centre and navigation target. Float, not Decimal: the "never Float"
+  // rule is about money; a coordinate is a measurement, and a Decimal would
+  // reach every map call as a string to parse back.
+  latitude      Float?
+  longitude     Float?
 
   areas       SiteArea[]
+  devices     MonitoringDevice[]
   inspections Inspection[]
   contracts   Contract[]
   visits      Visit[]
@@ -391,6 +400,7 @@ model SiteArea {
   areaSqm  Decimal?     @db.Decimal(10, 2)
 
   findings InspectionFinding[]
+  devices  MonitoringDevice[]
 
   @@index([siteId])
   @@index([parentId])
@@ -410,6 +420,7 @@ model PestType {
   findings          InspectionFinding[]
   planItems         TreatmentPlanItem[]
   visitObservations VisitObservation[]
+  deviceReadings    DeviceReading[]
 
   @@index([nameEn])
 }
@@ -841,9 +852,10 @@ model WorkOrder {
   checklistAnswers WorkOrderChecklistAnswer[]
   signatures       Signature[]
 
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  observations VisitObservation[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  observations   VisitObservation[]
+  deviceReadings DeviceReading[]
 
   @@index([status])
 }
@@ -2645,4 +2657,118 @@ model Notification {
   @@index([userId, readAt])
   @@index([userId, createdAt])
   @@index([stockAlertId])
+}
+
+// ---------------------------------------------------------------------------
+// Monitoring devices (manual §2/§12 المصائد ومحطات الطعوم): bait stations,
+// traps, light traps, glue boards and pheromone traps installed at a site,
+// placed by GPS, and read on every visit.
+// ---------------------------------------------------------------------------
+
+enum MonitoringDeviceType {
+  RODENT_BAIT_STATION
+  RODENT_TRAP // snap / multi-catch / live-catch
+  INSECT_LIGHT_TRAP // ILT / EFK
+  GLUE_BOARD
+  PHEROMONE_TRAP
+  OTHER
+}
+
+// Pest audits count devices in rings: inside the building, outside it, and on
+// the fence line.
+enum DevicePlacement {
+  INTERNAL
+  EXTERNAL
+  PERIMETER
+}
+
+enum DeviceCondition {
+  OK
+  DAMAGED
+  MISSING
+  INACCESSIBLE
+}
+
+// A monitoring point installed at a customer's site. Distinct from Asset: the
+// point persists while the glue board or lure in it is swapped every visit,
+// its code is unique per site rather than globally, and it is never in a
+// person's custody.
+model MonitoringDevice {
+  id     String    @id @default(uuid())
+  site   Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  siteId String
+  area   SiteArea? @relation(fields: [areaId], references: [id], onDelete: SetNull)
+  areaId String?
+
+  // Printed on the label next to the QR, which encodes "IPCMS-DEV:<id>".
+  code         String
+  type         MonitoringDeviceType
+  placement    DevicePlacement      @default(INTERNAL)
+  locationNote String?
+
+  // Optional: indoor GPS is unreliable, so an internal device may have only
+  // an area and a note.
+  latitude          Float?
+  longitude         Float?
+  locationAccuracyM Float?
+  locatedAt         DateTime?
+
+  isActive    Boolean   @default(true)
+  installedAt DateTime  @default(now())
+  retiredAt   DateTime?
+  notes       String?   @db.Text
+
+  // Snapshot of the latest reading, so the map can colour hundreds of devices
+  // without a "latest per group" query. Recomputed from DeviceReading in the
+  // same transaction as every reading write or removal.
+  lastReadingAt DateTime?
+  lastCondition DeviceCondition?
+  // null = no activity (or never read; see lastReadingAt)
+  lastActivity  SeverityLevel?
+
+  readings DeviceReading[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([siteId, code])
+  @@index([siteId, isActive])
+  @@index([areaId])
+}
+
+// One reading per device per work order. "OK, no activity" is the evidence an
+// audit asks for, which is why this is not a VisitObservation (that one
+// requires a pest).
+model DeviceReading {
+  id          String           @id @default(uuid())
+  workOrder   WorkOrder        @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  workOrderId String
+  device      MonitoringDevice @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+  deviceId    String
+
+  condition  DeviceCondition @default(OK)
+  // null = no activity seen
+  activity   SeverityLevel?
+  pestType   PestType?       @relation(fields: [pestTypeId], references: [id], onDelete: SetNull)
+  pestTypeId String?
+
+  // Light trap / glue board / pheromone / rodent trap.
+  catchCount      Int?
+  // Bait stations: 0, 25, 50, 75, 100.
+  baitConsumedPct Int?
+  baitReplaced    Boolean @default(false)
+  // Board, lure, tube or station swapped.
+  deviceReplaced  Boolean @default(false)
+  // Found by scanning its QR rather than picked from the list.
+  scanned         Boolean @default(false)
+  notes           String? @db.Text
+
+  recordedBy   User     @relation("DeviceReadingRecorder", fields: [recordedById], references: [id])
+  recordedById String
+  recordedAt   DateTime @default(now())
+
+  @@unique([workOrderId, deviceId])
+  @@index([deviceId, recordedAt])
+  @@index([pestTypeId])
+  @@index([recordedById])
 }

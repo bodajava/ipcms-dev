@@ -43,6 +43,12 @@ const VARIANTS: Record<string, Variant> = {
   PENDING: "secondary",
   PROBATION: "secondary",
   TERMINATED: "outline",
+  // monitoring devices
+  OK: "default",
+  DAMAGED: "destructive",
+  MISSING: "destructive",
+  INACCESSIBLE: "outline",
+  RETIRED: "outline",
   // severity
   LOW: "outline",
   MEDIUM: "secondary",

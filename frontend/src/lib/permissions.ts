@@ -39,6 +39,10 @@ export const PERMISSION_KEYS = [
   "customers.delete",
   "sites.read",
   "sites.write",
+  "devices.read",
+  "devices.manage",
+  "devices.place",
+  "devices.recordReadings",
   "inspections.read",
   "inspections.write",
   "inspections.complete",
@@ -54,6 +58,8 @@ export const PERMISSION_KEYS = [
   "visits.list",
   "visits.view",
   "visits.schedule",
+  "calendar.view",
+  "calendar.manageEvents",
   "workOrders.list",
   "workOrders.view",
   "workOrders.execute",
@@ -133,6 +139,7 @@ export const PERMISSION_KEYS = [
   "reports.retreatments",
   "reports.profitability",
   "reports.revenueAndExpenses",
+  "reports.deviceActivity",
   "search.use",
 ] as const;
 

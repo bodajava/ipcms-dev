@@ -394,7 +394,8 @@
       "area": "Area (m²)",
       "areas": "Zones",
       "visits": "Visits",
-      "action": "Action"
+      "action": "Action",
+      "devices": "Devices"
     },
     "manageAreas": "Manage areas",
     "viewHistory": "View history",
@@ -414,7 +415,7 @@
       "update": "Update area",
       "edit": "Edit area",
       "remove": "Delete area",
-      "error": "The area could not be saved. Child areas and inspection findings must be moved before deleting a used area.",
+      "error": "The area could not be saved. Child areas, inspection findings and devices must be moved before deleting a used area.",
       "kinds": {
         "BUILDING": "Building",
         "FLOOR": "Floor",
@@ -466,7 +467,9 @@
         "address": "Enter the address.",
         "city": "Enter the city."
       }
-    }
+    },
+    "manageDevices": "Devices & map",
+    "deviceReport": "Device report"
   },
   "inspections": {
     "title": "Inspections",
@@ -739,7 +742,9 @@
       "notesHint": "Reason for rejection, or approval notes",
       "loadError": "The work-order details could not be loaded.",
       "reject": "Reject",
-      "approve": "Approve service"
+      "approve": "Approve service",
+      "devices": "Device checks",
+      "devicesChecked": "{count, plural, one {# device checked} other {# devices checked}}, {active} with activity"
     },
     "checklistAction": "Checklist",
     "checklist": {
@@ -1095,7 +1100,9 @@
         "address": "Address",
         "kind": "Kind",
         "status": "Status"
-      }
+      },
+      "devicesCount": "{count, plural, one {# monitoring device} other {# monitoring devices}} at this site",
+      "checkDevices": "Check devices ({checked}/{total})"
     },
     "signature": {
       "label": "Customer signature",
@@ -1148,7 +1155,9 @@
         "notEnough": "Only {available} left of {product}.",
         "generic": "Could not submit. Please try again."
       },
-      "photos": "Photos"
+      "photos": "Photos",
+      "devicesSummary": "Devices checked: {checked} of {total}.",
+      "devicesUnchecked": "Some devices have not been checked yet — use Check devices before finishing, or note why."
     },
     "photos": {
       "add": "Add photos",
@@ -1156,6 +1165,41 @@
       "count": "{count} of {max} photos",
       "failed": "Upload failed.",
       "tooMany": "Only {max} photos can be attached."
+    },
+    "devices": {
+      "title": "Device round",
+      "progress": "{checked} of {total} checked",
+      "searchCode": "Find a device by code",
+      "scan": "Scan QR",
+      "map": "Map",
+      "saved": "Saved.",
+      "saveFailed": "Could not save. Check the connection and try again.",
+      "pinned": "Device pinned at your position.",
+      "locating": "Getting your position…",
+      "scanNotFound": "That code is not a device at this site.",
+      "markAllOk": "Mark {count} unchecked as OK, no activity",
+      "markAllConfirm": "Record {count} devices as checked, OK and with no activity?",
+      "none": "This site has no monitoring devices.",
+      "clearReading": "Clear this reading",
+      "pinHere": "Pin here",
+      "condition": "Condition",
+      "activityLabel": "Activity",
+      "activity": {
+        "NONE": "None",
+        "LOW": "Low",
+        "MEDIUM": "Medium",
+        "HIGH": "High",
+        "CRITICAL": "Critical"
+      },
+      "pest": "Pest",
+      "pestUnknown": "Not identified",
+      "baitConsumed": "Bait consumed",
+      "catchCount": "Catch count",
+      "notes": "Notes (optional)",
+      "save": "Save reading",
+      "saving": "Saving…",
+      "scanUnavailable": "The camera is not available here. Type the code instead.",
+      "closeScanner": "Close scanner"
     }
   },
   "reports": {
@@ -1272,7 +1316,10 @@
       "photos": "Photos",
       "yes": "yes",
       "no": "no",
-      "reviewedBy": "Reviewed by {name} on {at}"
+      "reviewedBy": "Reviewed by {name} on {at}",
+      "devices": "Monitoring devices",
+      "devicesChecked": "{checked} of {total} devices checked",
+      "devicesActive": "{count, plural, =0 {no activity} one {# with activity} other {# with activity}}"
     },
     "customerHistory": {
       "title": "Customer history",
@@ -1353,6 +1400,26 @@
       "reason": "Reason",
       "cost": "Direct cost (EGP)",
       "incompleteCost": "Some material costs are missing; this is a minimum cost."
+    },
+    "deviceActivity": {
+      "title": "Device activity report",
+      "devices": "Active devices",
+      "readings": "Readings",
+      "activityRate": "Activity rate",
+      "baitReplaced": "Bait replaced",
+      "exceptions": "Missing / damaged / inaccessible",
+      "trend": "Activity per visit",
+      "empty": "No device readings in the last 90 days.",
+      "visitLine": "{active} of {checked} active",
+      "byArea": "By zone",
+      "byDevice": "By device",
+      "code": "Code",
+      "type": "Type",
+      "area": "Zone",
+      "activeReadings": "Active readings",
+      "maxActivity": "Highest activity",
+      "lastCondition": "Last condition",
+      "catchOrBait": "Catch / avg. bait"
     }
   },
   "quotes": {
@@ -2279,7 +2346,9 @@
       "permissions": "Permissions",
       "reports": "Reports",
       "search": "Search",
-      "finance": "Finance & accounts"
+      "finance": "Finance & accounts",
+      "devices": "Monitoring devices",
+      "calendar": "Calendar"
     },
     "actions": {
       "dashboard": {
@@ -2429,7 +2498,8 @@
         "stockPosition": "Stock position",
         "retreatments": "Re-treatments",
         "profitability": "Costs & profitability",
-        "revenueAndExpenses": "Revenue & expenses"
+        "revenueAndExpenses": "Revenue & expenses",
+        "deviceActivity": "Device activity report"
       },
       "search": {
         "use": "Use global search"
@@ -2444,6 +2514,16 @@
         "paySuppliers": "Pay suppliers",
         "statements": "Financial statements",
         "closeBooks": "Close periods & finance settings"
+      },
+      "devices": {
+        "read": "View devices and the map",
+        "manage": "Install, edit and label devices",
+        "place": "Pin devices on the map",
+        "recordReadings": "Record device checks"
+      },
+      "calendar": {
+        "view": "Open the calendar",
+        "manageEvents": "Manage others' events and holidays"
       }
     },
     "overrides": {
@@ -3419,6 +3499,121 @@
       "save": "Save policy",
       "saved": "Saved.",
       "hint": "The digest is sent only to people who opt in from their user menu, and only when email is configured."
+    }
+  },
+  "devices": {
+    "title": "Monitoring devices",
+    "summary": "{active} active · {placed} on the map",
+    "activityNone": "No activity",
+    "neverRead": "Not read yet",
+    "empty": "No devices here yet.",
+    "types": {
+      "RODENT_BAIT_STATION": "Rodent bait station",
+      "RODENT_TRAP": "Rodent trap",
+      "INSECT_LIGHT_TRAP": "Insect light trap",
+      "GLUE_BOARD": "Glue board",
+      "PHEROMONE_TRAP": "Pheromone trap",
+      "OTHER": "Other"
+    },
+    "placements": {
+      "INTERNAL": "Internal",
+      "EXTERNAL": "External",
+      "PERIMETER": "Perimeter"
+    },
+    "conditions": {
+      "OK": "OK",
+      "DAMAGED": "Damaged",
+      "MISSING": "Missing",
+      "INACCESSIBLE": "Inaccessible"
+    },
+    "statuses": {
+      "RETIRED": "Retired"
+    },
+    "tabs": {
+      "map": "Map",
+      "list": "List"
+    },
+    "actions": {
+      "add": "Add device",
+      "bulk": "Bulk add",
+      "labels": "Print QR labels",
+      "setSiteLocation": "Set site location on map",
+      "siteAtMyLocation": "Site is at my location",
+      "edit": "Edit",
+      "retire": "Retire",
+      "reactivate": "Reactivate",
+      "delete": "Delete",
+      "confirmDelete": "Delete device {code}? This cannot be undone.",
+      "history": "Reading history",
+      "placeOnMap": "Place on map",
+      "useMyLocation": "Use my location",
+      "clearLocation": "Remove from map",
+      "cancel": "Cancel"
+    },
+    "filters": {
+      "allTypes": "All types",
+      "showRetired": "Show retired"
+    },
+    "form": {
+      "titleNew": "Add device",
+      "titleEdit": "Edit device {code}",
+      "code": "Code",
+      "type": "Type",
+      "placement": "Placement",
+      "area": "Zone",
+      "noArea": "No zone",
+      "locationNote": "Where exactly",
+      "notes": "Notes",
+      "validation": {
+        "code": "Use 1–32 letters, digits, dot, dash or underscore."
+      }
+    },
+    "bulk": {
+      "title": "Add a numbered run of devices",
+      "description": "Creates devices with consecutive codes, all of the same type and zone.",
+      "prefix": "Prefix",
+      "start": "First number",
+      "count": "How many",
+      "pad": "Digits",
+      "preview": "{count, plural, one {# device:} other {# devices:}}",
+      "validation": "Check the prefix (up to 16 characters) and a count between 1 and 200."
+    },
+    "map": {
+      "legend": {
+        "clear": "No activity",
+        "low": "Low / medium",
+        "high": "High / critical",
+        "stale": "Not read in 35 days",
+        "fault": "Damaged / missing"
+      },
+      "unplaced": "Not on the map ({count})",
+      "placing": "Click the map where {code} is.",
+      "placingSite": "Click the map at the site's entrance.",
+      "placed": "Position saved.",
+      "siteLocationSaved": "Site location saved.",
+      "locating": "Getting your position…",
+      "locationError": "Your position is not available. Allow location access (it needs HTTPS) and try again.",
+      "accuracyWarning": "GPS accuracy is only {m} m, so the pin may be off. Save it anyway?",
+      "accuracy": "Placed within ±{m} m",
+      "noLocation": "This site has no map location yet. Set it on the map or from your position to see the devices around it.",
+      "selectHint": "Select a device on the map or below.",
+      "onMap": "On the map"
+    },
+    "history": {
+      "title": "Reading history",
+      "empty": "No readings yet."
+    },
+    "round": {
+      "catchShort": "{count} caught",
+      "baitShort": "{pct}% bait taken",
+      "baitReplaced": "Bait replaced",
+      "deviceReplaced": "Board / lure / station replaced"
+    },
+    "errors": {
+      "conflict": "That code is already used at this site.",
+      "failed": "That did not work. Please try again.",
+      "load": "The devices could not be loaded.",
+      "hasReadings": "This device has readings, so it cannot be deleted. Retire it instead."
     }
   }
 }

@@ -27,12 +27,15 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
+  Min,
   MinLength,
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { RequirePermission } from '../permissions/require-permission.decorator';
 import { FacilityType, SiteAreaKind } from '../../generated/prisma/enums';
+import { coordinatePairProblem } from '../monitoring-devices/device-rules';
 
 export class CreateSiteDto {
   @ApiProperty() @IsUUID() customerId: string;
@@ -52,6 +55,21 @@ export class CreateSiteDto {
   @IsOptional()
   facilityType?: FacilityType;
   @ApiPropertyOptional() @IsString() @IsOptional() activityNotes?: string;
+  // Map centre and navigation target (§12 device map). Sent as a pair.
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  @IsOptional()
+  latitude?: number | null;
+  @ApiPropertyOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  @IsOptional()
+  longitude?: number | null;
 }
 
 export class UpdateSiteDto extends PartialType(CreateSiteDto) {}
@@ -68,6 +86,11 @@ export class CreateSiteAreaDto {
 }
 
 export class UpdateSiteAreaDto extends PartialType(CreateSiteAreaDto) {}
+
+function assertCoordinatePair(lat?: number | null, lng?: number | null) {
+  const problem = coordinatePairProblem(lat, lng);
+  if (problem) throw new BadRequestException(problem);
+}
 
 @Injectable()
 export class SitesService {
@@ -89,7 +112,13 @@ export class SitesService {
           branch: {
             select: { id: true, code: true, nameAr: true, nameEn: true },
           },
-          _count: { select: { areas: true, visits: true } },
+          _count: {
+            select: {
+              areas: true,
+              visits: true,
+              devices: { where: { isActive: true } },
+            },
+          },
         },
       }),
       this.prisma.site.count({ where }),
@@ -114,11 +143,16 @@ export class SitesService {
   }
 
   create(dto: CreateSiteDto) {
+    assertCoordinatePair(dto.latitude, dto.longitude);
     return this.prisma.site.create({ data: dto });
   }
 
   async update(id: string, dto: UpdateSiteDto) {
-    await this.findOne(id);
+    const site = await this.findOne(id);
+    assertCoordinatePair(
+      dto.latitude !== undefined ? dto.latitude : site.latitude,
+      dto.longitude !== undefined ? dto.longitude : site.longitude,
+    );
     return this.prisma.site.update({ where: { id }, data: dto });
   }
 
@@ -183,13 +217,15 @@ export class SitesService {
     await this.findOne(siteId);
     const area = await this.prisma.siteArea.findUnique({
       where: { id: areaId },
-      include: { _count: { select: { children: true, findings: true } } },
+      include: {
+        _count: { select: { children: true, findings: true, devices: true } },
+      },
     });
     if (!area || area.siteId !== siteId)
       throw new NotFoundException('Site area not found');
-    if (area._count.children || area._count.findings) {
+    if (area._count.children || area._count.findings || area._count.devices) {
       throw new BadRequestException(
-        'Move child areas and inspection findings before deleting this area',
+        'Move child areas, inspection findings and devices before deleting this area',
       );
     }
     return this.prisma.siteArea.delete({ where: { id: areaId } });

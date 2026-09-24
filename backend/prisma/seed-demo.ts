@@ -92,6 +92,9 @@ async function main() {
   await prisma.checklistTemplate.deleteMany();
   await prisma.safetyIncident.deleteMany();
   await prisma.workOrderMaterial.deleteMany();
+  // Device readings point at work orders; devices at sites and areas.
+  await prisma.deviceReading.deleteMany();
+  await prisma.monitoringDevice.deleteMany();
   await prisma.workOrder.deleteMany();
   await prisma.visit.deleteMany();
   await prisma.contractService.deleteMany();
@@ -883,6 +886,119 @@ async function main() {
         },
       });
     }
+  }
+
+  console.log('Monitoring devices…');
+  // The plan's "8 bait stations on the perimeter", plus the light traps and
+  // glue boards an audit expects inside. The factory gets map coordinates
+  // (10th of Ramadan City) and the perimeter stations a ring around it.
+  const factoryCentre = { latitude: 30.2962, longitude: 31.7418 };
+  await prisma.site.update({
+    where: { id: factorySite.id },
+    data: factoryCentre,
+  });
+  const perimeter = Array.from({ length: 8 }, (_, i) => {
+    const angle = (i / 8) * 2 * Math.PI;
+    return {
+      siteId: factorySite.id,
+      code: `RBS-${String(i + 1).padStart(3, '0')}`,
+      type: 'RODENT_BAIT_STATION' as const,
+      placement: 'PERIMETER' as const,
+      locationNote: 'Fence line',
+      latitude: factoryCentre.latitude + 0.0011 * Math.sin(angle),
+      longitude: factoryCentre.longitude + 0.0014 * Math.cos(angle),
+      locationAccuracyM: 6,
+      locatedAt: daysFromNow(-60),
+      installedAt: daysFromNow(-60),
+    };
+  });
+  const lightTraps = Array.from({ length: 4 }, (_, i) => ({
+    siteId: factorySite.id,
+    areaId: building.id,
+    code: `ILT-${String(i + 1).padStart(3, '0')}`,
+    type: 'INSECT_LIGHT_TRAP' as const,
+    placement: 'INTERNAL' as const,
+    locationNote: i < 2 ? 'Above the loading-bay doors' : 'Packing line wall',
+    installedAt: daysFromNow(-60),
+    // Two are pinned (indoor GPS is rough); two only have their zone.
+    ...(i < 2
+      ? {
+          latitude: factoryCentre.latitude + 0.0002 * (i + 1),
+          longitude: factoryCentre.longitude - 0.0003,
+          locationAccuracyM: 22,
+          locatedAt: daysFromNow(-60),
+        }
+      : {}),
+  }));
+  const glueBoards = Array.from({ length: 6 }, (_, i) => ({
+    siteId: factorySite.id,
+    areaId: storeZone.id,
+    code: `GLB-${String(i + 1).padStart(3, '0')}`,
+    type: 'GLUE_BOARD' as const,
+    placement: 'INTERNAL' as const,
+    locationNote: `Rack ${i + 1}`,
+    installedAt: daysFromNow(-60),
+  }));
+  await prisma.monitoringDevice.createMany({
+    data: [...perimeter, ...lightTraps, ...glueBoards],
+  });
+  const devices = await prisma.monitoringDevice.findMany({
+    where: { siteId: factorySite.id },
+    orderBy: { code: 'asc' },
+  });
+  const factoryOrders = await prisma.workOrder.findMany({
+    where: { visit: { siteId: factorySite.id } },
+    include: { visit: true },
+    orderBy: { visit: { scheduledAt: 'asc' } },
+  });
+  // Mostly "checked, no activity", which is what most rounds look like, with
+  // a few findings that match the complaint in the raw material store.
+  for (const [n, wo] of factoryOrders.entries()) {
+    const at = new Date(wo.visit.scheduledAt.getTime() + 30 * 60_000);
+    for (const device of devices) {
+      const late = n === factoryOrders.length - 1;
+      const bait = device.type === 'RODENT_BAIT_STATION';
+      const hit =
+        (late && (device.code === 'RBS-003' || device.code === 'GLB-002')) ||
+        (!late && device.code === 'ILT-001');
+      const missing = late && device.code === 'RBS-006';
+      await prisma.deviceReading.create({
+        data: {
+          workOrderId: wo.id,
+          deviceId: device.id,
+          condition: missing ? 'MISSING' : 'OK',
+          activity: missing ? null : hit ? (bait ? 'MEDIUM' : 'LOW') : null,
+          pestTypeId:
+            hit && !missing
+              ? device.type === 'INSECT_LIGHT_TRAP'
+                ? pests[4].id
+                : pests[0].id
+              : null,
+          catchCount: bait || missing ? null : hit ? 3 : 0,
+          baitConsumedPct: bait && !missing ? (hit ? 75 : 25) : null,
+          baitReplaced: bait && hit,
+          deviceReplaced: missing,
+          notes: missing ? 'Station gone; replaced with a new one' : null,
+          recordedById: technician.id,
+          recordedAt: at,
+        },
+      });
+    }
+  }
+  for (const device of devices) {
+    const latest = await prisma.deviceReading.findFirst({
+      where: { deviceId: device.id },
+      orderBy: { recordedAt: 'desc' },
+    });
+    if (latest)
+      await prisma.monitoringDevice.update({
+        where: { id: device.id },
+        data: {
+          lastReadingAt: latest.recordedAt,
+          lastCondition: latest.condition,
+          lastActivity: latest.activity,
+        },
+      });
   }
 
   console.log('Complaints…');

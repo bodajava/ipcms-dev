@@ -197,6 +197,21 @@ export class WorkOrdersService {
         materials: { include: { batch: { include: { product: true } } } },
         observations: { include: { pestType: true } },
         reviewedBy: { select: { id: true, fullName: true } },
+        deviceReadings: {
+          include: {
+            device: {
+              select: {
+                id: true,
+                code: true,
+                type: true,
+                placement: true,
+                area: { select: { name: true } },
+              },
+            },
+            pestType: true,
+          },
+          orderBy: { device: { code: 'asc' } },
+        },
       },
     });
     if (!wo) throw new NotFoundException('Work order not found');
