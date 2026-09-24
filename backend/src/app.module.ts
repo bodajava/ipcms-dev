@@ -25,6 +25,7 @@ import { AssetsModule } from './assets/assets.module';
 import { ExpensesModule } from './expenses/expenses.module';
 import { PlanningModule } from './planning/planning.module';
 import { StaffModule } from './staff/staff.module';
+import { HrModule } from './hr/hr.module';
 import { QualityModule } from './quality/quality.module';
 import { ReportsModule } from './reports/reports.module';
 import { SearchModule } from './search/search.module';
@@ -88,6 +89,7 @@ import { FinanceModule } from './finance/finance.module';
     ReportsModule,
     QualityModule,
     StaffModule,
+    HrModule,
     PlanningModule,
     ExpensesModule,
     SitesModule,

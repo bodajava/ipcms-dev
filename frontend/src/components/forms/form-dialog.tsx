@@ -28,6 +28,7 @@ export function FormDialog({
   errorMessage,
   onSubmit,
   children,
+  contentClassName,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,6 +39,8 @@ export function FormDialog({
   errorMessage?: string | null;
   onSubmit: () => void;
   children: React.ReactNode;
+  /** Wider or scrolling content for long forms. */
+  contentClassName?: string;
 }) {
   const t = useTranslations("forms");
 
@@ -51,7 +54,7 @@ export function FormDialog({
           </Button>
         </DialogTrigger>
       ) : null}
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className={contentClassName ?? "sm:max-w-lg"}>
         <form
           onSubmit={(e) => {
             e.preventDefault();

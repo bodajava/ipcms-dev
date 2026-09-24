@@ -24,6 +24,7 @@
     "teams": "Teams",
     "quality": "Quality & safety",
     "staff": "Staff",
+    "hr": "HR",
     "expenses": "Expenses",
     "branches": "Branches",
     "purchases": "Purchasing",
@@ -87,7 +88,8 @@
         "tooShort": "Use at least {count} characters.",
         "mismatch": "The two new passwords do not match."
       }
-    }
+    },
+    "myHr": "My HR"
   },
   "setup": {
     "title": "First-time setup",
@@ -2060,6 +2062,8 @@
       "invoices": "Invoices",
       "expenses": "Expenses",
       "staff": "Staff",
+      "hr": "HR & leave",
+      "payroll": "Payroll",
       "users": "User accounts",
       "permissions": "Permissions",
       "reports": "Reports",
@@ -2171,6 +2175,16 @@
         "read": "View",
         "recordAttendance": "Record attendance",
         "manageCredentials": "Manage licences & certificates"
+      },
+      "hr": {
+        "view": "View employee files and leave",
+        "manage": "Manage employee files, departments and leave setup",
+        "decideLeave": "Decide anyone's leave"
+      },
+      "payroll": {
+        "manage": "Manage salaries and payroll",
+        "approve": "Approve a month's payroll",
+        "pay": "Pay payroll and post it"
       },
       "users": {
         "read": "View accounts",
@@ -2622,5 +2636,439 @@
       "closing": "Cash at end",
       "fullStatements": "Full financial statements"
     }
+  },
+  "employmentStatus": {
+    "PROBATION": "Probation",
+    "ACTIVE": "Active",
+    "SUSPENDED": "Suspended",
+    "TERMINATED": "Left"
+  },
+  "employmentType": {
+    "FULL_TIME": "Full time",
+    "PART_TIME": "Part time",
+    "CONTRACT": "Fixed-term contract",
+    "TEMPORARY": "Temporary"
+  },
+  "leaveStatus": {
+    "PENDING": "Pending",
+    "APPROVED": "Approved",
+    "REJECTED": "Rejected",
+    "CANCELLED": "Cancelled"
+  },
+  "hr": {
+    "title": "HR",
+    "subtitle": "Employee files, departments, leave and payroll.",
+    "searchPlaceholder": "Search by name, number or job…",
+    "allDepartments": "All departments",
+    "allStatuses": "All statuses",
+    "empty": "No employee files yet. Open one for each person you employ.",
+    "openFile": "Open file",
+    "tabs": {
+      "employees": "Employees",
+      "departments": "Departments",
+      "leave": "Leave",
+      "payroll": "Payroll"
+    },
+    "columns": {
+      "employeeNo": "No.",
+      "name": "Name",
+      "department": "Department",
+      "status": "Status",
+      "hireDate": "Hired",
+      "basicSalary": "Basic salary",
+      "action": "Action"
+    },
+    "form": {
+      "none": "None",
+      "pickPerson": "Choose a person",
+      "newTrigger": "New employee file",
+      "newTitle": "New employee file",
+      "newDescription": "Open an employee file for an existing account. Create the account first under Staff if the person has none.",
+      "person": "Person",
+      "allProfiled": "Everyone with an account already has a file.",
+      "jobTitle": "Job title",
+      "hireDate": "Hiring date",
+      "department": "Department",
+      "manager": "Line manager",
+      "employmentType": "Employment type",
+      "employeeNo": "Employee number",
+      "employeeNoHint": "Automatic if left empty",
+      "nationalId": "National ID",
+      "phone": "Phone",
+      "editTitle": "Edit {name}'s file",
+      "status": "Status",
+      "probationEndsOn": "Probation ends",
+      "birthDate": "Date of birth",
+      "gender": "Gender",
+      "genders": {
+        "MALE": "Male",
+        "FEMALE": "Female"
+      },
+      "emergencyName": "Emergency contact",
+      "emergencyPhone": "Emergency phone",
+      "address": "Address",
+      "notes": "Notes",
+      "validation": {
+        "person": "Choose the person this file is for.",
+        "jobTitle": "Enter a job title.",
+        "nationalId": "A national ID is 14 digits."
+      }
+    },
+    "compensation": {
+      "title": "Pay for {name}",
+      "description": "The salary payroll calculates from, and where it is paid.",
+      "basicSalary": "Basic monthly salary",
+      "paymentMethod": "Paid by",
+      "bankName": "Bank",
+      "bankAccount": "Account number",
+      "insuranceNo": "Social insurance no.",
+      "hourlyRate": "Labour rate per hour",
+      "suggested": "Suggested labour rate for job costing: {rate} (26 days of 8 hours).",
+      "validation": {
+        "salary": "Enter the basic salary (0 or more)."
+      }
+    },
+    "terminate": {
+      "title": "End {name}'s employment",
+      "description": "Pending leave, and approved leave after the last day, is cancelled. Their final month is paid for the days worked.",
+      "lastDay": "Last working day",
+      "reason": "Reason",
+      "deactivate": "Also disable their sign-in",
+      "validation": {
+        "reason": "Give a reason."
+      }
+    },
+    "components": {
+      "trigger": "Add pay item",
+      "title": "Recurring allowance or deduction",
+      "kind": "Kind",
+      "kinds": {
+        "ALLOWANCE": "Allowance",
+        "DEDUCTION": "Deduction"
+      },
+      "amount": "Monthly amount",
+      "label": "Description",
+      "labelHint": "Transport allowance, loan instalment…",
+      "startsOn": "From",
+      "endsOn": "Until",
+      "validation": {
+        "label": "Describe the item.",
+        "amount": "Enter an amount above zero.",
+        "dates": "The end is before the start."
+      }
+    },
+    "departments": {
+      "subtitle": "Departments and their heads. A head decides their department's leave.",
+      "inactive": "Inactive",
+      "edit": "Edit",
+      "empty": "No departments yet.",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "manager": "Head",
+        "employees": "Employees"
+      },
+      "form": {
+        "trigger": "Add department",
+        "title": "New department",
+        "editTitle": "Edit department {code}",
+        "code": "Code",
+        "nameAr": "Name (Arabic)",
+        "nameEn": "Name (English)",
+        "manager": "Head of department",
+        "active": "Active",
+        "validation": {
+          "code": "The code is 2-20 letters, digits or dashes.",
+          "name": "Enter both names."
+        }
+      }
+    },
+    "file": {
+      "title": "Employee file",
+      "loading": "Loading the file…",
+      "error": "The file could not be loaded.",
+      "actions": {
+        "edit": "Edit details",
+        "compensation": "Pay & bank",
+        "terminate": "End employment",
+        "remove": "Remove"
+      },
+      "details": "Details",
+      "terminatedOn": "Left on",
+      "email": "Email",
+      "emergency": "Emergency contact",
+      "basicSalary": "Basic salary",
+      "payment": "Paid by",
+      "bankAccount": "Bank account",
+      "hourlyRate": "Labour rate / hour",
+      "balances": "Leave this year",
+      "noBalances": "No leave balances this year yet.",
+      "balanceDetail": "of {entitled} · used {used} · pending {pending}",
+      "requests": "Recent leave",
+      "noRequests": "No leave requests.",
+      "documents": "Documents and certificates",
+      "noDocuments": "No documents recorded. Add them under Staff.",
+      "noExpiry": "No expiry",
+      "expired": "Expired",
+      "expiringSoon": "Expiring soon",
+      "payComponents": "Recurring pay items",
+      "noComponents": "No allowances or deductions.",
+      "ended": "Ended",
+      "payslips": "Payslips",
+      "noPayslips": "No payslips yet."
+    }
+  },
+  "leave": {
+    "subtitle": "Leave requests and decisions, balances, leave types and public holidays.",
+    "requestsTitle": "Leave requests",
+    "searchPlaceholder": "Search by name or reference…",
+    "allStatuses": "All statuses",
+    "empty": "No leave requests.",
+    "cancel": "Cancel",
+    "confirmCancel": "Cancel leave {reference}? Approved days go back to the balance.",
+    "columns": {
+      "reference": "Reference",
+      "employee": "Employee",
+      "type": "Type",
+      "dates": "Dates",
+      "days": "Days",
+      "status": "Status",
+      "action": "Action"
+    },
+    "form": {
+      "trigger": "Request leave",
+      "onBehalfTrigger": "File leave for someone",
+      "title": "Request leave",
+      "onBehalfTitle": "File leave on someone's behalf",
+      "description": "Working days are counted for you, skipping rest days and public holidays.",
+      "person": "Employee",
+      "type": "Leave type",
+      "pickType": "Choose a type",
+      "startDate": "From",
+      "endDate": "To (inclusive)",
+      "halfDay": "Half a day",
+      "reason": "Reason (optional)",
+      "validation": {
+        "person": "Choose the employee.",
+        "type": "Choose a leave type.",
+        "dates": "The leave ends before it starts.",
+        "year": "File one request per calendar year."
+      }
+    },
+    "errors": {
+      "balance": "There are not enough days left on this balance, counting requests still pending.",
+      "overlap": "These dates overlap another pending or approved leave.",
+      "year": "A leave cannot cross the new year. File one request per year.",
+      "noWorkingDays": "Those dates are all rest days or public holidays.",
+      "noFile": "There is no current employee file for this person."
+    },
+    "decide": {
+      "approveTitle": "Approve {reference} for {name}",
+      "rejectTitle": "Reject {reference} for {name}",
+      "noteOptional": "Note (optional)",
+      "reason": "Reason",
+      "validation": {
+        "note": "Give the reason for rejecting."
+      }
+    },
+    "inbox": {
+      "title": "{count, plural, one {# leave request awaits your decision} other {# leave requests await your decision}}",
+      "days": "{days} days",
+      "approve": "Approve",
+      "reject": "Reject"
+    },
+    "adjust": {
+      "title": "Adjust {type} for {name}",
+      "description": "Days added to (or, negative, taken from) this year's entitlement. The reason is kept.",
+      "days": "Adjustment (days)",
+      "note": "Reason",
+      "validation": {
+        "days": "Enter a number of days.",
+        "note": "Give the reason for the adjustment."
+      }
+    },
+    "balances": {
+      "title": "Balances",
+      "year": "Year",
+      "generate": "Generate balances for {year}",
+      "generated": "{count, plural, =0 {Every balance already existed.} one {# balance created.} other {# balances created.}}",
+      "empty": "No balances for this year yet. Generate them, or they are created with the first request.",
+      "adjust": "Adjust",
+      "columns": {
+        "employee": "Employee",
+        "type": "Type",
+        "entitled": "Entitled",
+        "used": "Used",
+        "pending": "Pending",
+        "remaining": "Left",
+        "action": "Action"
+      }
+    },
+    "types": {
+      "title": "Leave types",
+      "unpaid": "Unpaid",
+      "noBalance": "No balance",
+      "inactive": "Inactive",
+      "perYear": "{days} days a year",
+      "edit": "Edit",
+      "form": {
+        "trigger": "New leave type",
+        "title": "New leave type",
+        "editTitle": "Edit leave type {code}",
+        "code": "Code",
+        "nameAr": "Name (Arabic)",
+        "nameEn": "Name (English)",
+        "annualDays": "Days per year",
+        "carryOver": "Most days carried over",
+        "isPaid": "Paid",
+        "deductsBalance": "Draws on a yearly balance",
+        "requiresDocument": "Needs a supporting document",
+        "sick": "Recorded as sick in attendance",
+        "active": "Active",
+        "validation": {
+          "code": "The code is 2-20 letters, digits or underscores.",
+          "name": "Enter both names.",
+          "days": "Days cannot be negative."
+        }
+      }
+    },
+    "holidays": {
+      "title": "Public holidays {year}",
+      "empty": "No public holidays entered for this year.",
+      "remove": "Remove holiday",
+      "form": {
+        "trigger": "Add holiday",
+        "title": "New public holiday",
+        "date": "Date",
+        "nameAr": "Name (Arabic)",
+        "nameEn": "Name (English)",
+        "validation": {
+          "name": "Enter both names."
+        }
+      }
+    },
+    "policy": {
+      "title": "Working week and absence",
+      "restDays": "Weekly rest days",
+      "dockAbsence": "Dock a day's pay for an unexcused absence",
+      "weekdays": {
+        "0": "Sunday",
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday"
+      }
+    }
+  },
+  "payroll": {
+    "subtitle": "Monthly payroll: calculate, approve, pay and post to the books.",
+    "empty": "No payroll months yet.",
+    "statuses": {
+      "DRAFT": "Draft",
+      "APPROVED": "Approved",
+      "PAID": "Paid"
+    },
+    "columns": {
+      "reference": "Reference",
+      "month": "Month",
+      "status": "Status",
+      "headcount": "Employees",
+      "gross": "Gross",
+      "deductions": "Deductions",
+      "net": "Net"
+    },
+    "actions": {
+      "open": "Open",
+      "recalculate": "Recalculate",
+      "approve": "Approve",
+      "reopen": "Reopen",
+      "markPaid": "Mark paid",
+      "registerPdf": "Register PDF",
+      "delete": "Delete draft",
+      "confirmDelete": "Delete this draft payroll? Its payslips are removed.",
+      "addLine": "Add line",
+      "removeLine": "Remove line"
+    },
+    "detail": {
+      "title": "Payroll — {month}",
+      "loading": "Loading the payroll…",
+      "warnings": "Check before approving",
+      "paid": "Paid on {date} and posted to the books.",
+      "unpaidDays": "{days} unpaid days",
+      "empty": "Nobody is on this payroll. Check hiring dates and salaries, then recalculate."
+    },
+    "warnings": {
+      "NO_SALARY": "{name} has no basic salary set.",
+      "NEGATIVE_NET": "{name}'s net pay is below zero.",
+      "SUSPENDED": "{name} is suspended and not on this payroll."
+    },
+    "sources": {
+      "BASIC": "Basic salary",
+      "COMPONENT": "Recurring",
+      "UNPAID_LEAVE": "Unpaid leave",
+      "ABSENCE": "Unexcused absence",
+      "MANUAL": "One-off"
+    },
+    "new": {
+      "trigger": "New payroll month",
+      "title": "Start a payroll month",
+      "description": "Every current employee's payslip is calculated from their file, pay items, unpaid leave and absence.",
+      "month": "Month",
+      "exists": "That month already has a payroll.",
+      "validation": {
+        "month": "Choose a month."
+      }
+    },
+    "line": {
+      "title": "One-off line for {name}",
+      "kind": "Kind",
+      "kinds": {
+        "EARNING": "Earning",
+        "DEDUCTION": "Deduction"
+      },
+      "amount": "Amount",
+      "label": "Description",
+      "labelHint": "Overtime, bonus, advance recovered…",
+      "validation": {
+        "label": "Describe the line.",
+        "amount": "Enter an amount above zero."
+      }
+    },
+    "pay": {
+      "title": "Mark payroll paid",
+      "description": "Posts the month to the books: salaries against the account paid from, and deductions withheld as payable.",
+      "account": "Paid from",
+      "pickAccount": "Choose a bank or cash account",
+      "paidOn": "Paid on",
+      "closed": "The books are closed for that date. Choose a later date.",
+      "validation": {
+        "account": "Choose the account it was paid from."
+      }
+    }
+  },
+  "myHr": {
+    "title": "My HR",
+    "back": "Back to work",
+    "loading": "Loading…",
+    "error": "Your HR file could not be loaded.",
+    "noFile": "You have no employee file yet. HR opens one when you join.",
+    "employeeNo": "Employee number",
+    "department": "Department",
+    "manager": "Line manager",
+    "hireDate": "Hired",
+    "basicSalary": "Basic salary",
+    "bankAccount": "Salary account",
+    "balances": "My leave",
+    "noBalances": "No leave balances yet this year.",
+    "pending": "{days} days pending",
+    "daysLeft": "days left",
+    "requests": "My requests",
+    "noRequests": "You have not requested any leave.",
+    "days": "{days} days",
+    "cancel": "Cancel",
+    "payslips": "My payslips",
+    "noPayslips": "No payslips yet."
   }
 }

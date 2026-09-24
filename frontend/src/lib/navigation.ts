@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarClock,
   ClipboardList,
+  Contact,
   FileSpreadsheet,
   FileText,
   IdCard,
@@ -74,6 +75,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "assets", href: "/assets", icon: Truck, anyOf: ["assets.read"] },
   { key: "teams", href: "/teams", icon: UsersRound, anyOf: ["teams.read"] },
   { key: "staff", href: "/staff", icon: IdCard, anyOf: ["staff.read", "users.read"] },
+  { key: "hr", href: "/hr", icon: Contact, anyOf: ["hr.view", "payroll.manage"] },
   { key: "complaints", href: "/complaints", icon: MessageCircleWarning, anyOf: ["complaints.read"] },
   { key: "quality", href: "/quality", icon: ShieldCheck, anyOf: ["quality.read"] },
   {

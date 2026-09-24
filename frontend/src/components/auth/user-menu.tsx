@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, LogOut } from "lucide-react";
+import { CalendarDays, KeyRound, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ChangePasswordDialog } from "@/components/auth/change-password-dialog";
@@ -53,6 +53,12 @@ export function UserMenu() {
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {/* Self-service: reachable by everyone, including technicians who
+            have no sidebar. */}
+        <DropdownMenuItem onSelect={() => router.push("/my-hr")}>
+          <CalendarDays className="size-4" />
+          {t("myHr")}
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => setChangingPassword(true)}>
           <KeyRound className="size-4" />
           {t("changePassword.trigger")}

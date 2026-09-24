@@ -8,6 +8,10 @@ import { LedgerService } from '../src/finance/ledger.service';
 import { TreasuryService } from '../src/finance/treasury';
 import { JournalsService } from '../src/finance/journals';
 import { PayablesService } from '../src/finance/payables';
+import { ReferenceService } from '../src/common/reference.service';
+import { ensureLeaveTypes } from '../src/hr/leave-types';
+import { LeaveService } from '../src/hr/leave';
+import { PayrollService } from '../src/hr/payroll';
 
 // Demo data walking the manual's own cycle (§20): customers → sites →
 // inspections → quotes → contracts → visits → work orders → materials →
@@ -62,6 +66,18 @@ async function main() {
   await prisma.supplierBillLine.deleteMany();
   await prisma.supplierBill.deleteMany();
   await prisma.expense.deleteMany();
+  // HR: payroll after the expenses that point at it; leave before the
+  // register rows it wrote are unlinked; profiles before departments.
+  await prisma.payslipLine.deleteMany();
+  await prisma.payslip.deleteMany();
+  await prisma.payrollRun.deleteMany();
+  await prisma.attendance.deleteMany({ where: { leaveRequestId: { not: null } } });
+  await prisma.leaveRequest.deleteMany();
+  await prisma.leaveBalance.deleteMany();
+  await prisma.payComponent.deleteMany();
+  await prisma.employeeProfile.deleteMany();
+  await prisma.department.deleteMany();
+  await prisma.publicHoliday.deleteMany();
   await prisma.payment.deleteMany();
   await prisma.invoiceLine.deleteMany();
   await prisma.invoice.deleteMany();
@@ -123,7 +139,14 @@ async function main() {
   const warehouseUser = byRole('WAREHOUSE');
 
   console.log('Pest and service catalogues…');
-  const pests = await Promise.all(
+  // One at a time: parallel inserts into a table that was just emptied take
+  // InnoDB gap locks against each other and deadlock on a re-run.
+  const serial = async <T>(jobs: (() => Promise<T>)[]) => {
+    const out: T[] = [];
+    for (const job of jobs) out.push(await job());
+    return out;
+  };
+  const pests = await serial(
     [
       ['PEST-RAT', 'Rodents', 'قوارض', 'Mammal'],
       ['PEST-CKR', 'Cockroaches', 'صراصير', 'Insect'],
@@ -132,12 +155,12 @@ async function main() {
       ['PEST-FLY', 'Flies', 'ذباب', 'Insect'],
       ['PEST-MOS', 'Mosquitoes', 'بعوض', 'Insect'],
       ['PEST-BED', 'Bed bugs', 'بق الفراش', 'Insect'],
-    ].map(([code, nameEn, nameAr, category]) =>
+    ].map(([code, nameEn, nameAr, category]) => () =>
       prisma.pestType.create({ data: { code, nameEn, nameAr, category } }),
     ),
   );
 
-  const services = await Promise.all(
+  const services = await serial(
     [
       ['SRV-GEN', 'General pest control', 'مكافحة آفات عامة', 'CHEMICAL_TREATMENT'],
       ['SRV-ROD', 'Rodent control programme', 'برنامج مكافحة القوارض', 'BAIT_AND_TRAPS'],
@@ -145,7 +168,7 @@ async function main() {
       ['SRV-FUM', 'Fumigation', 'تبخير', 'FUMIGATION'],
       ['SRV-PRF', 'Proofing and exclusion', 'إجراءات وقائية ومنع الدخول', 'PREVENTIVE_PROOFING'],
       ['SRV-MON', 'Monitoring programme', 'برنامج مراقبة', 'MONITORING'],
-    ].map(([code, nameEn, nameAr, kind]) =>
+    ].map(([code, nameEn, nameAr, kind]) => () =>
       prisma.serviceType.create({
         data: { code, nameEn, nameAr, kind: kind as never },
       }),
@@ -891,6 +914,115 @@ async function main() {
   // the books the same way a real upgrade does.
   const backfilled = await new JournalsService(prisma as never, ledger).backfill(actor);
   console.log('  backfilled', backfilled);
+
+  console.log('HR: departments, employee files, leave, a paid payroll month…');
+  await ensureLeaveTypes(prisma);
+  const reference = new ReferenceService(prisma as never);
+  const permissionsStub = { has: () => Promise.resolve(true) };
+  const leave = new LeaveService(prisma as never, reference, permissionsStub as never);
+  const payroll = new PayrollService(prisma as never, leave, ledger, {} as never);
+  const opsManager = byRole('OPERATIONS_MANAGER');
+  const [opsDept, finDept, adminDept] = await serial([
+    () => prisma.department.create({ data: { code: 'OPS', nameAr: 'العمليات', nameEn: 'Operations', managerId: opsManager.id } }),
+    () => prisma.department.create({ data: { code: 'FIN', nameAr: 'المالية', nameEn: 'Finance', managerId: financeUser.id } }),
+    () => prisma.department.create({ data: { code: 'ADM', nameAr: 'الإدارة', nameEn: 'Administration', managerId: boss.id } }),
+  ]);
+  // Role → [job title, department, salary, line manager].
+  const jobs: Record<string, [string, string, number, string | null]> = {
+    SENIOR_MANAGEMENT: ['General manager', adminDept.id, 45000, null],
+    OPERATIONS_MANAGER: ['Operations manager', opsDept.id, 28000, boss.id],
+    SALES: ['Sales executive', adminDept.id, 12000, boss.id],
+    SUPERVISOR: ['Field supervisor', opsDept.id, 14000, opsManager.id],
+    TECHNICIAN: ['Pest control technician', opsDept.id, 8500, supervisor.id],
+    WAREHOUSE: ['Storekeeper', opsDept.id, 9000, opsManager.id],
+    FINANCE: ['Accountant', finDept.id, 16000, boss.id],
+    QUALITY_OFFICER: ['Quality & safety officer', opsDept.id, 13000, opsManager.id],
+    MARKETING: ['Marketing specialist', adminDept.id, 11000, boss.id],
+  };
+  const lastYear = new Date().getUTCFullYear() - 1;
+  let n = 0;
+  for (const u of users) {
+    const job = jobs[u.role.name];
+    if (!job) continue;
+    n++;
+    await prisma.employeeProfile.create({
+      data: {
+        userId: u.id,
+        employeeNo: `EMP-${String(n).padStart(4, '0')}`,
+        jobTitle: job[0],
+        departmentId: job[1],
+        basicSalary: new Prisma.Decimal(job[2]),
+        managerId: job[3],
+        hireDate: new Date(Date.UTC(lastYear, (n * 2) % 12, 1)),
+        paymentMethod: 'BANK_TRANSFER',
+        bankName: 'CIB',
+        bankAccount: `100-2003-${String(4400 + n)}`,
+        phone: `+20 10 0000 ${String(1000 + n)}`,
+      },
+    });
+  }
+  await prisma.payComponent.createMany({
+    data: [
+      { userId: technician.id, kind: 'ALLOWANCE', label: 'Transport allowance', amount: new Prisma.Decimal(750) },
+      { userId: technician.id, kind: 'ALLOWANCE', label: 'Field hazard allowance', amount: new Prisma.Decimal(500) },
+      { userId: supervisor.id, kind: 'ALLOWANCE', label: 'Transport allowance', amount: new Prisma.Decimal(1000) },
+      { userId: supervisor.id, kind: 'DEDUCTION', label: 'Salary advance instalment', amount: new Prisma.Decimal(600) },
+      { userId: financeUser.id, kind: 'DEDUCTION', label: 'Medical insurance share', amount: new Prisma.Decimal(350) },
+    ],
+  });
+  const year = new Date().getUTCFullYear();
+  await prisma.publicHoliday.createMany({
+    data: [
+      { date: new Date(Date.UTC(year, 9, 6)), nameAr: 'عيد القوات المسلحة', nameEn: 'Armed Forces Day' },
+      { date: new Date(Date.UTC(year, 0, 7)), nameAr: 'عيد الميلاد المجيد', nameEn: 'Coptic Christmas' },
+      { date: new Date(Date.UTC(year, 6, 23)), nameAr: 'عيد ثورة 23 يوليو', nameEn: 'Revolution Day' },
+    ],
+    skipDuplicates: true,
+  });
+  await leave.generateBalances(year);
+  const annualType = await prisma.leaveType.findUniqueOrThrow({ where: { code: 'ANNUAL' } });
+  const unpaidType = await prisma.leaveType.findUniqueOrThrow({ where: { code: 'UNPAID' } });
+  const bossActor = { sub: boss.id, role: 'SENIOR_MANAGEMENT' } as never;
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  // Waiting on the supervisor, who is the technician's line manager.
+  await leave.create(
+    technician.id,
+    { leaveTypeId: annualType.id, startDate: iso(daysFromNow(10)), endDate: iso(daysFromNow(12)), reason: 'Family wedding in Assiut' },
+    { sub: technician.id, role: 'TECHNICIAN' } as never,
+  );
+  // Last month: an approved annual leave and a day of unpaid leave, so the
+  // register and the payroll both show them.
+  const now = new Date();
+  const prevMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  const inPrev = (day: number) => iso(new Date(Date.UTC(prevMonth.getUTCFullYear(), prevMonth.getUTCMonth(), day)));
+  // The first day from the 13th that is not Friday, the default rest day.
+  let d13 = 13;
+  while (new Date(`${inPrev(d13)}T00:00:00Z`).getUTCDay() === 5) d13++;
+  const workday = inPrev(d13);
+  if (prevMonth.getUTCFullYear() === year) {
+    const salesLeave = await leave.create(
+      byRole('SALES').id,
+      { leaveTypeId: annualType.id, startDate: inPrev(8), endDate: inPrev(10), reason: 'Rest after the exhibition' },
+      bossActor,
+    );
+    await leave.approve(salesLeave.id, { note: 'Enjoy' }, bossActor);
+    const unpaid = await leave.create(
+      byRole('WAREHOUSE').id,
+      { leaveTypeId: unpaidType.id, startDate: workday, endDate: workday, reason: 'Personal matter' },
+      bossActor,
+    );
+    await leave.approve(unpaid.id, {}, bossActor);
+  }
+  const run = await payroll.create(
+    { year: prevMonth.getUTCFullYear(), month: prevMonth.getUTCMonth() + 1 },
+    bossActor,
+  );
+  await payroll.approve(run.id, bossActor);
+  await payroll.markPaid(
+    run.id,
+    { treasuryAccountId: bank.id, paidOn: iso(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))) },
+    { sub: financeUser.id, role: 'FINANCE' } as never,
+  );
 
   console.log('Permission exceptions…');
   // One temporary exception, so the Roles & permissions screen has something

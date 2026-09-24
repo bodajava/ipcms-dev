@@ -312,4 +312,39 @@ test.describe("write dialogs actually submit", () => {
     expect(response.headers()["content-type"]).toContain("application/pdf");
     expect(download.suggestedFilename()).toMatch(/\.pdf$/);
   });
+
+  test("creating an HR department saves it", async () => {
+    await openApp(page, "/en/hr/departments");
+    await page.getByRole("button", { name: "Add department" }).click();
+    const dialog = page.getByRole("dialog");
+    const fields = dialog.getByRole("textbox");
+    const unique = Date.now().toString().slice(-6);
+    await fields.nth(0).fill(`E2E-${unique}`);
+    await fields.nth(1).fill(`قسم اختبار ${unique}`);
+    await fields.nth(2).fill(`E2E department ${unique}`);
+
+    const write = page.waitForResponse(
+      (r) => r.url().endsWith("/hr/departments") && r.request().method() === "POST",
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    expect((await write).status()).toBeLessThan(400);
+    await expect(dialog).toBeHidden();
+  });
+
+  test("my own payslip downloads as a PDF", async () => {
+    // Self-service has no sidebar, like /my-day.
+    await page.goto("/en/my-hr");
+    const button = page.getByRole("button", { name: "Official PDF" }).first();
+    await expect(button).toBeVisible({ timeout: 20_000 });
+    const responsePromise = page.waitForResponse(
+      (r) => /\/hr\/me\/payslips\/[^/]+\/pdf/.test(r.url()) && r.request().method() === "GET",
+    );
+    const downloadPromise = page.waitForEvent("download");
+    await button.click();
+    const response = await responsePromise;
+    const download = await downloadPromise;
+    expect(response.status()).toBeLessThan(400);
+    expect(response.headers()["content-type"]).toContain("application/pdf");
+    expect(download.suggestedFilename()).toMatch(/\.pdf$/);
+  });
 });

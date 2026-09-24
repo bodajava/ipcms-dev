@@ -22,6 +22,7 @@ export const SYSTEM_KEYS = {
   VAT_INPUT: 'VAT_INPUT',
   AP: 'AP',
   EXPENSE_CLAIMS: 'EXPENSE_CLAIMS',
+  PAYROLL_WITHHOLDINGS: 'PAYROLL_WITHHOLDINGS',
   VAT_OUTPUT: 'VAT_OUTPUT',
   RETAINED_EARNINGS: 'RETAINED_EARNINGS',
   OPENING_BALANCE: 'OPENING_BALANCE',
@@ -150,6 +151,16 @@ export const DEFAULT_CHART: readonly ChartEntry[] = [
     type: LIABILITY,
     parent: '2000',
     systemKey: K.EXPENSE_CLAIMS,
+  },
+  {
+    // What payroll kept back from salaries (loan instalments, insurance
+    // shares) and still owes to whoever it was withheld for.
+    code: '2160',
+    nameAr: 'استقطاعات رواتب مستحقة',
+    nameEn: 'Payroll deductions payable',
+    type: LIABILITY,
+    parent: '2000',
+    systemKey: K.PAYROLL_WITHHOLDINGS,
   },
   {
     code: '2200',

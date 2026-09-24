@@ -2415,3 +2415,356 @@ export const getTrialBalance = (from: string, to: string) =>
   getJson<TrialBalance>(`/finance/statements/trial-balance?from=${from}&to=${to}`);
 export const getCashFlow = (from: string, to: string) =>
   getJson<CashFlowSummary>(`/finance/statements/cash-flow?from=${from}&to=${to}`);
+
+// --- HR: employees, leave, payroll ---------------------------------------------
+
+async function deleteJson<T>(path: string): Promise<T> {
+  const res = await apiFetch(path, { method: 'DELETE' });
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.json();
+}
+
+/** A server-built PDF (payslip, register), fetched with the session. */
+export async function downloadPdf(path: string): Promise<Blob> {
+  const res = await apiFetch(path);
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+  return res.blob();
+}
+
+export interface DepartmentRow {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  isActive: boolean;
+  managerId: string | null;
+  manager: { id: string; fullName: string } | null;
+  _count: { employees: number };
+}
+export const getDepartments = () => getJson<DepartmentRow[]>('/hr/departments');
+export const createDepartment = (input: { code: string; nameAr: string; nameEn: string; managerId?: string }) =>
+  postJson<DepartmentRow>('/hr/departments', input);
+export const updateDepartment = (
+  id: string,
+  input: Partial<{ code: string; nameAr: string; nameEn: string; managerId: string; isActive: boolean }>,
+) => patchJson<DepartmentRow>(`/hr/departments/${id}`, input);
+
+export interface EmployeeProfile {
+  id: string;
+  userId: string;
+  employeeNo: string;
+  nationalId: string | null;
+  birthDate: string | null;
+  gender: 'MALE' | 'FEMALE' | null;
+  phone: string | null;
+  address: string | null;
+  emergencyContactName: string | null;
+  emergencyContactPhone: string | null;
+  jobTitle: string;
+  departmentId: string | null;
+  managerId: string | null;
+  employmentType: string;
+  status: string;
+  hireDate: string;
+  probationEndsOn: string | null;
+  terminationDate: string | null;
+  terminationReason: string | null;
+  notes: string | null;
+  // Present only for callers who hold payroll.manage (or on one's own file).
+  basicSalary?: string;
+  paymentMethod?: string;
+  bankName?: string | null;
+  bankAccount?: string | null;
+  socialInsuranceNo?: string | null;
+  hourlyRate?: string | null;
+}
+export interface EmployeeRow extends EmployeeProfile {
+  user: {
+    id: string;
+    fullName: string;
+    email: string;
+    isActive: boolean;
+    role: { name: string };
+    branch: BranchSummary | null;
+  };
+  department: { id: string; code: string; nameAr: string; nameEn: string } | null;
+  manager: { id: string; fullName: string } | null;
+}
+export interface EmployeeFilters {
+  q?: string;
+  departmentId?: string;
+  status?: string;
+}
+export const getEmployees = (page = 1, filters: EmployeeFilters = {}, pageSize = 25) => {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (filters.q) params.set('q', filters.q);
+  if (filters.departmentId) params.set('departmentId', filters.departmentId);
+  if (filters.status) params.set('status', filters.status);
+  return getJson<Paginated<EmployeeRow>>(`/hr/employees?${params}`);
+};
+export interface UnprofiledUser {
+  id: string;
+  fullName: string;
+  email: string;
+  isActive: boolean;
+  role: { name: string };
+}
+export const getUnprofiledUsers = () => getJson<UnprofiledUser[]>('/hr/employees/unprofiled');
+
+export interface LeaveTypeRow {
+  id: string;
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  annualDays: string;
+  maxCarryOverDays: string;
+  isPaid: boolean;
+  deductsBalance: boolean;
+  requiresDocument: boolean;
+  attendanceStatus: 'LEAVE' | 'SICK';
+  isActive: boolean;
+}
+export interface LeaveBalanceRow {
+  id: string;
+  userId: string;
+  leaveTypeId: string;
+  year: number;
+  entitledDays: string;
+  carriedOverDays: string;
+  adjustmentDays: string;
+  usedDays: string;
+  adjustmentNote: string | null;
+  remaining: string;
+  pending: string;
+  leaveType: LeaveTypeRow;
+  user: { id: string; fullName: string };
+}
+export interface LeaveRequestRow {
+  id: string;
+  reference: string;
+  userId: string;
+  status: string;
+  startDate: string;
+  endDate: string;
+  halfDay: boolean;
+  days: string;
+  reason: string | null;
+  decisionNote: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+  leaveType: { id: string; code: string; nameAr: string; nameEn: string };
+  user?: { id: string; fullName: string };
+  requestedBy?: { id: string; fullName: string };
+  decidedBy: { id: string; fullName: string } | null;
+}
+export interface PayComponentRow {
+  id: string;
+  userId: string;
+  kind: 'ALLOWANCE' | 'DEDUCTION';
+  label: string;
+  amount: string;
+  startsOn: string | null;
+  endsOn: string | null;
+  isActive: boolean;
+}
+export interface PayslipLineRow {
+  id: string;
+  kind: 'EARNING' | 'DEDUCTION';
+  source: 'BASIC' | 'COMPONENT' | 'UNPAID_LEAVE' | 'ABSENCE' | 'MANUAL';
+  label: string;
+  amount: string;
+  order: number;
+}
+export interface PayslipRow {
+  id: string;
+  runId: string;
+  userId: string;
+  employeeNo: string;
+  fullName: string;
+  jobTitle: string;
+  departmentName: string | null;
+  basicSalary: string;
+  paidDays: number;
+  unpaidDays: string;
+  grossPay: string;
+  totalDeductions: string;
+  netPay: string;
+  paymentMethod: string;
+  lines: PayslipLineRow[];
+  run?: { id: string; reference: string; year: number; month: number; status: string };
+}
+export interface CredentialSummary {
+  id: string;
+  kind: string;
+  name: string;
+  issuer: string | null;
+  issuedOn: string;
+  expiresOn: string | null;
+  expired: boolean;
+  expiringSoon: boolean;
+}
+export interface EmployeeFile {
+  profile: EmployeeRow;
+  credentials: CredentialSummary[];
+  balances: LeaveBalanceRow[];
+  requests: LeaveRequestRow[];
+  payComponents: PayComponentRow[] | null;
+  payslips: PayslipRow[] | null;
+}
+export const getEmployeeFile = (userId: string) => getJson<EmployeeFile>(`/hr/employees/${userId}`);
+
+export interface ProfileInput {
+  jobTitle?: string;
+  hireDate?: string;
+  departmentId?: string;
+  managerId?: string;
+  employmentType?: string;
+  status?: string;
+  nationalId?: string;
+  birthDate?: string;
+  gender?: string;
+  phone?: string;
+  address?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  probationEndsOn?: string;
+  employeeNo?: string;
+  notes?: string;
+}
+export const createEmployeeProfile = (input: ProfileInput & { userId: string; jobTitle: string; hireDate: string }) =>
+  postJson<EmployeeProfile>('/hr/employees', input);
+export const updateEmployeeProfile = (userId: string, input: ProfileInput) =>
+  patchJson<EmployeeProfile>(`/hr/employees/${userId}`, input);
+export const updateCompensation = (
+  userId: string,
+  input: {
+    basicSalary: number;
+    paymentMethod?: string;
+    bankName?: string;
+    bankAccount?: string;
+    socialInsuranceNo?: string;
+    hourlyRate?: number;
+  },
+) => patchJson<EmployeeProfile & { suggestedHourlyRate: string }>(`/hr/employees/${userId}/compensation`, input);
+export const terminateEmployee = (
+  userId: string,
+  input: { terminationDate: string; reason: string; deactivateAccount?: boolean },
+) => postJson<EmployeeProfile>(`/hr/employees/${userId}/terminate`, input);
+export const addPayComponent = (
+  userId: string,
+  input: { kind: string; label: string; amount: number; startsOn?: string; endsOn?: string },
+) => postJson<PayComponentRow>(`/hr/employees/${userId}/pay-components`, input);
+export const updatePayComponent = (id: string, input: Partial<{ label: string; amount: number; isActive: boolean }>) =>
+  patchJson<PayComponentRow>(`/hr/pay-components/${id}`, input);
+export const removePayComponent = (id: string) =>
+  deleteJson<{ success: boolean; deactivated: boolean }>(`/hr/pay-components/${id}`);
+
+export interface HolidayRow {
+  id: string;
+  date: string;
+  nameAr: string;
+  nameEn: string;
+}
+export interface HrSettings {
+  restDays: number[];
+  dockAbsence: boolean;
+}
+export const getLeaveTypes = (all = false) => getJson<LeaveTypeRow[]>(`/hr/leave-types${all ? '?all=true' : ''}`);
+export const createLeaveType = (input: Omit<LeaveTypeRow, 'id' | 'isActive' | 'annualDays' | 'maxCarryOverDays'> & { annualDays: number; maxCarryOverDays?: number }) =>
+  postJson<LeaveTypeRow>('/hr/leave-types', input);
+export const updateLeaveType = (
+  id: string,
+  input: Partial<Omit<LeaveTypeRow, 'id' | 'code' | 'annualDays' | 'maxCarryOverDays'> & { annualDays: number; maxCarryOverDays: number }>,
+) => patchJson<LeaveTypeRow>(`/hr/leave-types/${id}`, input);
+export const getHolidays = (year: number) => getJson<HolidayRow[]>(`/hr/holidays?year=${year}`);
+export const createHoliday = (input: { date: string; nameAr: string; nameEn: string }) =>
+  postJson<HolidayRow>('/hr/holidays', input);
+export const deleteHoliday = (id: string) => deleteJson<{ success: boolean }>(`/hr/holidays/${id}`);
+export const getHrSettings = () => getJson<HrSettings>('/hr/settings');
+export const updateHrSettings = (input: { weeklyRestDays?: number[]; deductUnexcusedAbsence?: boolean }) =>
+  patchJson<HrSettings>('/hr/settings', input);
+
+export const getLeaveBalances = (year: number, userId?: string) =>
+  getJson<LeaveBalanceRow[]>(`/hr/leave-balances?year=${year}${userId ? `&userId=${userId}` : ''}`);
+export const generateLeaveBalances = (year: number) =>
+  postJson<{ year: number; created: number }>('/hr/leave-balances/generate', { year });
+export const adjustLeaveBalance = (id: string, input: { adjustmentDays: number; adjustmentNote: string }) =>
+  patchJson<LeaveBalanceRow>(`/hr/leave-balances/${id}`, input);
+export const getLeaveRequests = (page = 1, filters: { status?: string; q?: string } = {}) => {
+  const params = new URLSearchParams({ page: String(page), pageSize: '25' });
+  if (filters.status) params.set('status', filters.status);
+  if (filters.q) params.set('q', filters.q);
+  return getJson<Paginated<LeaveRequestRow>>(`/hr/leave-requests?${params}`);
+};
+export const getLeaveInbox = () => getJson<LeaveRequestRow[]>('/hr/leave-requests/inbox');
+export interface LeaveRequestInput {
+  leaveTypeId: string;
+  startDate: string;
+  endDate: string;
+  halfDay?: boolean;
+  reason?: string;
+}
+export const fileLeaveRequest = (input: LeaveRequestInput & { userId: string }) =>
+  postJson<LeaveRequestRow>('/hr/leave-requests', input);
+export const approveLeave = (id: string, note?: string) =>
+  postJson<LeaveRequestRow & { skippedDays: string[] }>(`/hr/leave-requests/${id}/approve`, { note });
+export const rejectLeave = (id: string, note: string) =>
+  postJson<LeaveRequestRow>(`/hr/leave-requests/${id}/reject`, { note });
+export const cancelLeave = (id: string, note?: string) =>
+  postJson<LeaveRequestRow>(`/hr/leave-requests/${id}/cancel`, { note });
+
+export interface MyHr {
+  profile:
+    | (EmployeeProfile & {
+        department: { id: string; code: string; nameAr: string; nameEn: string } | null;
+        manager: { id: string; fullName: string } | null;
+      })
+    | null;
+  balances: LeaveBalanceRow[];
+  requests: LeaveRequestRow[];
+}
+export const getMyHr = () => getJson<MyHr>('/hr/me');
+export const requestMyLeave = (input: LeaveRequestInput) => postJson<LeaveRequestRow>('/hr/me/leave-requests', input);
+export const cancelMyLeave = (id: string) => postJson<LeaveRequestRow>(`/hr/me/leave-requests/${id}/cancel`, {});
+export const getMyPayslips = () => getJson<PayslipRow[]>('/hr/me/payslips');
+
+export interface PayrollRunRow {
+  id: string;
+  reference: string;
+  year: number;
+  month: number;
+  status: string;
+  totalGross: string;
+  totalDeductions: string;
+  totalNet: string;
+  headcount: number;
+  notes: string | null;
+  approvedAt: string | null;
+  paidAt: string | null;
+  createdBy: { id: string; fullName: string };
+  approvedBy: { id: string; fullName: string } | null;
+}
+export interface PayrollWarning {
+  code: 'NO_SALARY' | 'NEGATIVE_NET' | 'SUSPENDED';
+  employeeNo: string;
+  fullName: string;
+}
+export interface PayrollRunDetail extends PayrollRunRow {
+  payslips: PayslipRow[];
+  warnings: PayrollWarning[];
+  expense: { id: string; amount: string; paidAt: string | null } | null;
+}
+export const getPayrollRuns = () => getJson<PayrollRunRow[]>('/hr/payroll-runs');
+export const getPayrollRun = (id: string) => getJson<PayrollRunDetail>(`/hr/payroll-runs/${id}`);
+export const createPayrollRun = (input: { year: number; month: number; notes?: string }) =>
+  postJson<PayrollRunDetail>('/hr/payroll-runs', input);
+export const recalculatePayrollRun = (id: string) => postJson<PayrollRunDetail>(`/hr/payroll-runs/${id}/recalculate`, {});
+export const addPayslipLine = (runId: string, payslipId: string, input: { kind: string; label: string; amount: number }) =>
+  postJson<PayrollRunDetail>(`/hr/payroll-runs/${runId}/payslips/${payslipId}/lines`, input);
+export const removePayslipLine = (runId: string, payslipId: string, lineId: string) =>
+  deleteJson<PayrollRunDetail>(`/hr/payroll-runs/${runId}/payslips/${payslipId}/lines/${lineId}`);
+export const approvePayrollRun = (id: string) => postJson<PayrollRunDetail>(`/hr/payroll-runs/${id}/approve`, {});
+export const reopenPayrollRun = (id: string) => postJson<PayrollRunDetail>(`/hr/payroll-runs/${id}/reopen`, {});
+export const markPayrollRunPaid = (id: string, input: { treasuryAccountId: string; paidOn?: string }) =>
+  postJson<PayrollRunDetail>(`/hr/payroll-runs/${id}/mark-paid`, input);
+export const deletePayrollRun = (id: string) => deleteJson<{ success: boolean }>(`/hr/payroll-runs/${id}`);

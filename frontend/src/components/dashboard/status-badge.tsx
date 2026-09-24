@@ -38,6 +38,10 @@ const VARIANTS: Record<string, Variant> = {
   VOID: "outline",
   PENDING_APPROVAL: "secondary",
   ORDERED: "default",
+  // hr
+  PENDING: "secondary",
+  PROBATION: "secondary",
+  TERMINATED: "outline",
   // severity
   LOW: "outline",
   MEDIUM: "secondary",

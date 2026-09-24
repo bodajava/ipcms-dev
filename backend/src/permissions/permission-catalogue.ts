@@ -176,6 +176,25 @@ export const PERMISSION_MODULES = [
     recordAttendance: [OM, SU],
     manageCredentials: [OM],
   }),
+  // HR (نظام الموارد البشرية). Salaries and bank details sit behind
+  // payroll.*, not hr.*, so an HR clerk can keep files without seeing pay.
+  definePermissions('hr', {
+    // Employee files, departments, the leave register and balances.
+    view: [OM, FI],
+    // Profiles, departments, leave types, holidays, balances, terminations.
+    manage: [OM],
+    // Decide anyone's leave. A line manager or department head can always
+    // decide their own people's, without this (enforced server-side).
+    decideLeave: [OM],
+  }),
+  definePermissions('payroll', {
+    // Salaries, pay components, payroll runs and payslips.
+    manage: [FI],
+    // Sign off a month's payroll.
+    approve: NOBODY,
+    // Mark an approved month paid, which posts it to the books.
+    pay: [FI],
+  }),
   definePermissions('users', {
     read: [OM],
     // Grantable, but whoever holds it still cannot create, promote or edit a

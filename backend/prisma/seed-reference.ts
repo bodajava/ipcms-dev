@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient } from '../generated/prisma/client';
 import { ensureChartOfAccounts } from '../src/finance/chart-of-accounts';
+import { ensureLeaveTypes } from '../src/hr/leave-types';
 
 /**
  * The pest and service catalogues, safe to run against a real database.
@@ -72,8 +73,11 @@ async function main() {
   // Additive like the catalogues above: accounts an accountant renamed or
   // renumbered are matched by their system key and left alone.
   const chart = await ensureChartOfAccounts(prisma);
+  // Same rule: a leave type HR has since edited is left as it is.
+  const leaveTypes = await ensureLeaveTypes(prisma);
 
   console.log(`Ledger accounts: ${chart.created} added`);
+  console.log(`Leave types:     ${leaveTypes.created} added`);
   console.log(
     `Pest types:    ${pestsAdded} added, ${PESTS.length - pestsAdded} already there`,
   );

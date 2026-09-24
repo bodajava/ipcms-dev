@@ -21,6 +21,11 @@ const REDACT_KEYS = new Set([
   'otp',
   'code', // password-reset OTP arrives under this name
   'token',
+  // HR personal data. Salary amounts are deliberately kept, as the history
+  // of who changed whose pay.
+  'nationalId',
+  'bankAccount',
+  'socialInsuranceNo',
 ]);
 
 // Global (APP_INTERCEPTOR) — logs every mutating REST request with the

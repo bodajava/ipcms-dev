@@ -16,6 +16,7 @@ const ROUTES = [
   "assets",
   "teams",
   "staff",
+  "hr",
   "complaints",
   "quality",
   "finance",
