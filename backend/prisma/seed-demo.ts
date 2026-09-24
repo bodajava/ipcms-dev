@@ -92,6 +92,8 @@ async function main() {
   await prisma.checklistTemplate.deleteMany();
   await prisma.safetyIncident.deleteMany();
   await prisma.workOrderMaterial.deleteMany();
+  // Calendar events point at users, teams, branches and sites.
+  await prisma.calendarEvent.deleteMany();
   // Device readings point at work orders; devices at sites and areas.
   await prisma.deviceReading.deleteMany();
   await prisma.monitoringDevice.deleteMany();
@@ -1000,6 +1002,61 @@ async function main() {
         },
       });
   }
+
+  console.log('Calendar events…');
+  // What the calendar holds of its own: meetings, training, tasks and
+  // holidays. Visits, leave and renewals are read from their own tables.
+  const at = (days: number, hour: number, minute = 0) => {
+    const d = daysFromNow(days);
+    d.setHours(hour, minute, 0, 0);
+    return d;
+  };
+  const utcDay = (days: number) => {
+    const d = daysFromNow(days);
+    return new Date(
+      Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()),
+    );
+  };
+  await prisma.calendarEvent.createMany({
+    data: [
+      {
+        kind: 'MEETING',
+        title: 'Weekly team briefing',
+        description: 'Route plan for the week, open complaints, stock.',
+        location: 'Head office',
+        startsAt: at(1, 8),
+        endsAt: at(1, 8, 45),
+        teamId: team.id,
+        createdById: supervisor.id,
+      },
+      {
+        kind: 'TRAINING',
+        title: 'Safe handling of rodenticides',
+        location: 'Training room',
+        startsAt: at(3, 10),
+        endsAt: at(3, 13),
+        assigneeId: technician.id,
+        createdById: supervisor.id,
+      },
+      {
+        kind: 'TASK',
+        title: 'Replace the light-trap tubes at Plant 2',
+        startsAt: at(2, 12),
+        endsAt: at(2, 12, 30),
+        assigneeId: technician.id,
+        siteId: factorySite.id,
+        createdById: supervisor.id,
+      },
+      {
+        kind: 'HOLIDAY',
+        title: 'Armed Forces Day',
+        allDay: true,
+        startsAt: utcDay(12),
+        endsAt: utcDay(12),
+        createdById: supervisor.id,
+      },
+    ],
+  });
 
   console.log('Complaints…');
   await prisma.complaint.create({

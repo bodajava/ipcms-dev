@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -27,7 +28,10 @@ import {
   IsArray,
   IsDateString,
   IsEnum,
+  IsInt,
   IsOptional,
+  Max,
+  Min,
   IsString,
   IsUUID,
   Length,
@@ -77,6 +81,13 @@ export class CreateInspectionDto {
   @ApiProperty() @IsDateString() scheduledAt: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() inspectorId?: string;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
+  @ApiPropertyOptional({ default: 60, description: 'Planned length' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(15)
+  @Max(720)
+  @IsOptional()
+  durationMinutes?: number;
 }
 
 // The manual (§4/§5) treats the completed inspection as the decision record:
@@ -223,8 +234,16 @@ export class InspectionsService {
   }
 
   async update(id: string, dto: UpdateInspectionDto) {
-    await this.findOne(id);
+    const current = await this.findOne(id);
     await this.assertNotSigned(id);
+    // Only a booked inspection can be moved; a held one happened when it did.
+    if (
+      dto.scheduledAt !== undefined &&
+      new Date(dto.scheduledAt).getTime() !== current.scheduledAt.getTime() &&
+      current.status !== InspectionStatus.SCHEDULED
+    ) {
+      throw new BadRequestException('Only a scheduled inspection can be moved');
+    }
     return this.prisma.inspection.update({
       where: { id },
       data: {

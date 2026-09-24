@@ -361,6 +361,7 @@ export interface VisitRow {
   technician: { id: string; fullName: string } | null;
   team: { id: string; name: string } | null;
   workOrder: { id: string; reference: string; status: string } | null;
+  durationMinutes?: number;
 }
 
 export const getVisits = (page = 1, pageSize = 25) =>
@@ -563,6 +564,7 @@ export interface CreateInspectionInput {
   scheduledAt: string;
   inspectorId?: string;
   notes?: string;
+  durationMinutes?: number;
 }
 
 export const createInspection = (input: CreateInspectionInput) =>
@@ -1210,11 +1212,12 @@ export const createVisit = (input: {
   technicianId?: string;
   teamId?: string;
   notes?: string;
+  durationMinutes?: number;
 }) => postJson<VisitRow>('/visits', input);
 
 export const assignVisit = (
   id: string,
-  input: { technicianId?: string; teamId?: string; scheduledAt?: string },
+  input: { technicianId?: string; teamId?: string; scheduledAt?: string; durationMinutes?: number },
 ) => patchJson<VisitRow>(`/visits/${id}/assign`, input);
 
 export const setVisitStatus = (id: string, status: string) =>
@@ -3392,3 +3395,125 @@ export const getDeviceActivityReport = (siteId: string, from?: string, to?: stri
   getJson<DeviceActivityReport>(
     `/reports/device-activity/${siteId}${from || to ? `?${new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) })}` : ''}`,
   );
+
+// --- calendar (التقويم المتكامل) ----------------------------------------------
+
+export const CALENDAR_SOURCES = [
+  'VISIT',
+  'INSPECTION',
+  'CONTRACT_RENEWAL',
+  'LEAVE',
+  'CREDENTIAL_EXPIRY',
+  'EVENT',
+] as const;
+export type CalendarSource = (typeof CALENDAR_SOURCES)[number];
+export type CalendarItemType =
+  | 'VISIT'
+  | 'WORK_ORDER'
+  | 'INSPECTION'
+  | 'CONTRACT_RENEWAL'
+  | 'LEAVE'
+  | 'CREDENTIAL_EXPIRY'
+  | 'EVENT'
+  | 'TASK';
+export const CALENDAR_EVENT_KINDS = ['MEETING', 'TRAINING', 'TASK', 'REMINDER', 'HOLIDAY', 'OTHER'] as const;
+
+export interface CalendarItem {
+  id: string;
+  type: CalendarItemType;
+  entityId: string;
+  title: string;
+  reference?: string | null;
+  start: string;
+  end: string;
+  allDay: boolean;
+  status?: string | null;
+  priority?: string | null;
+  technician?: { id: string; fullName: string } | null;
+  team?: { id: string; name: string } | null;
+  site?: { id: string; name: string; city: string } | null;
+  href: string;
+  editable: boolean;
+  meta: {
+    kind?: string;
+    durationMinutes?: number;
+    visit?: VisitRow;
+    description?: string | null;
+    location?: string | null;
+    completedAt?: string | null;
+    createdBy?: { id: string; fullName: string };
+    assigneeId?: string | null;
+    teamId?: string | null;
+    branchId?: string | null;
+    siteId?: string | null;
+    canComplete?: boolean;
+    leaveType?: { code: string; nameAr: string; nameEn: string };
+    days?: string;
+    halfDay?: boolean;
+    attendanceStatus?: string;
+    frequency?: string;
+    daysLeft?: number;
+  };
+}
+
+export interface CalendarFeed {
+  from: string;
+  to: string;
+  sources: CalendarSource[];
+  items: CalendarItem[];
+  truncated: boolean;
+}
+
+export interface CalendarFilters {
+  from: string;
+  to: string;
+  sources?: CalendarSource[];
+  branchId?: string;
+  teamId?: string;
+  technicianId?: string;
+  includeCancelled?: boolean;
+}
+
+export const getCalendar = (f: CalendarFilters) => {
+  const params = new URLSearchParams({ from: f.from, to: f.to });
+  if (f.sources?.length) params.set('sources', f.sources.join(','));
+  if (f.branchId) params.set('branchId', f.branchId);
+  if (f.teamId) params.set('teamId', f.teamId);
+  if (f.technicianId) params.set('technicianId', f.technicianId);
+  if (f.includeCancelled) params.set('includeCancelled', 'true');
+  return getJson<CalendarFeed>(`/calendar?${params}`);
+};
+
+export interface CalendarEventInput {
+  title: string;
+  kind?: string;
+  description?: string | null;
+  location?: string | null;
+  startsAt: string;
+  endsAt: string;
+  allDay?: boolean;
+  assigneeId?: string | null;
+  teamId?: string | null;
+  branchId?: string | null;
+  siteId?: string | null;
+}
+
+export const createCalendarEvent = (input: CalendarEventInput) =>
+  postJson<{ id: string }>('/calendar/events', input);
+export const updateCalendarEvent = (id: string, input: Partial<CalendarEventInput> & { completed?: boolean }) =>
+  patchJson<{ id: string }>(`/calendar/events/${id}`, input);
+export const deleteCalendarEvent = (id: string) =>
+  deleteJson<{ success: boolean }>(`/calendar/events/${id}`);
+
+export const updateInspection = (
+  id: string,
+  input: { scheduledAt?: string; durationMinutes?: number; inspectorId?: string },
+) => patchJson<InspectionRow>(`/inspections/${id}`, input);
+
+export interface ReferenceTeam {
+  id: string;
+  name: string;
+  members: { user: { id: string; fullName: string } }[];
+}
+/** Teams for pickers and filters, readable by any signed-in user (unlike /teams). */
+export const getReferenceTeams = () => getJson<ReferenceTeam[]>('/reference-data/teams');

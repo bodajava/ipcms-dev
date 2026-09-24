@@ -18,12 +18,16 @@ import {
   ApiPropertyOptional,
   ApiTags,
 } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
+  Max,
+  Min,
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReferenceService } from '../common/reference.service';
@@ -56,12 +60,26 @@ export class CreateVisitDto {
   @IsOptional()
   priority?: VisitPriority;
   @ApiPropertyOptional() @IsString() @IsOptional() notes?: string;
+  @ApiPropertyOptional({ default: 60, description: 'Planned length' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(15)
+  @Max(720)
+  @IsOptional()
+  durationMinutes?: number;
 }
 
 export class AssignVisitDto {
   @ApiPropertyOptional() @IsUUID() @IsOptional() teamId?: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() technicianId?: string;
   @ApiPropertyOptional() @IsDateString() @IsOptional() scheduledAt?: string;
+  @ApiPropertyOptional({ description: 'Planned length' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(15)
+  @Max(720)
+  @IsOptional()
+  durationMinutes?: number;
 }
 
 @Injectable()
@@ -183,6 +201,16 @@ export class VisitsService {
     const visit = await this.findOne(id);
     if (visit.status === VisitStatus.COMPLETED) {
       throw new BadRequestException('A completed visit cannot be reassigned');
+    }
+    // Moving a visit that has started would rewrite when the work happened.
+    // Only a real change of time is refused: the manage dialog always sends
+    // scheduledAt, and a supervisor may still hand a started job to someone
+    // else.
+    const moves =
+      dto.scheduledAt !== undefined &&
+      new Date(dto.scheduledAt).getTime() !== visit.scheduledAt.getTime();
+    if (moves && (visit.status !== VisitStatus.SCHEDULED || visit.workOrder)) {
+      throw new BadRequestException('A visit that has started cannot be moved');
     }
     return this.prisma.visit.update({
       where: { id },

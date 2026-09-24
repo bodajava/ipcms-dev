@@ -39,6 +39,7 @@ import { InspectionsModule } from './inspections/inspections.module';
 import { QuotesModule } from './quotes/quotes.module';
 import { ContractsModule } from './contracts/contracts.module';
 import { VisitsModule } from './visits/visits.module';
+import { CalendarModule } from './calendar/calendar.module';
 import { WorkOrdersModule } from './work-orders/work-orders.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { ComplaintsModule } from './complaints/complaints.module';
@@ -103,6 +104,7 @@ import { FinanceModule } from './finance/finance.module';
     QuotesModule,
     ContractsModule,
     VisitsModule,
+    CalendarModule,
     WorkOrdersModule,
     SignaturesModule,
     InventoryModule,

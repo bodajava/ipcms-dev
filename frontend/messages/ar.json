@@ -30,7 +30,8 @@
     "branches": "الفروع",
     "purchases": "المشتريات",
     "permissions": "الأدوار والصلاحيات",
-    "finance": "المالية"
+    "finance": "المالية",
+    "calendar": "التقويم"
   },
   "theme": {
     "light": "فاتح",
@@ -694,7 +695,9 @@
         "NORMAL": "عادية",
         "HIGH": "عالية",
         "URGENT": "عاجلة"
-      }
+      },
+      "duration": "المدة",
+      "minutes": "{count, plural, =30 {30 دقيقة} =60 {ساعة} =90 {ساعة ونصف} =120 {ساعتان} =180 {3 ساعات} =240 {4 ساعات} =480 {8 ساعات} other {# دقيقة}}"
     },
     "manage": {
       "title": "الإسناد وإعادة الجدولة",
@@ -707,8 +710,10 @@
         "SCHEDULED": "مجدولة",
         "MISSED": "فات موعدها",
         "CANCELLED": "ملغاة"
-      }
-    }
+      },
+      "duration": "المدة"
+    },
+    "openCalendar": "عرض التقويم"
   },
   "workOrders": {
     "title": "أوامر العمل",
@@ -3614,6 +3619,129 @@
       "failed": "لم تنجح العملية. حاول مرة أخرى.",
       "load": "تعذر تحميل الأجهزة.",
       "hasReadings": "لهذا الجهاز قراءات فلا يمكن حذفه. استبعده بدلًا من ذلك."
+    }
+  },
+  "calendar": {
+    "title": "التقويم",
+    "subtitle": "الزيارات والمعاينات والتجديدات والإجازات وانتهاء التراخيص والأحداث في مكان واحد",
+    "today": "اليوم",
+    "previous": "السابق",
+    "next": "التالي",
+    "views": {
+      "label": "العرض",
+      "month": "شهر",
+      "week": "أسبوع",
+      "day": "يوم"
+    },
+    "sources": {
+      "VISIT": "زيارة",
+      "WORK_ORDER": "أمر عمل",
+      "INSPECTION": "معاينة",
+      "CONTRACT_RENEWAL": "تجديد عقد",
+      "LEAVE": "إجازة",
+      "CREDENTIAL_EXPIRY": "انتهاء ترخيص",
+      "EVENT": "حدث",
+      "TASK": "مهمة"
+    },
+    "sourceFilters": {
+      "VISIT": "الزيارات وأوامر العمل",
+      "INSPECTION": "المعاينات",
+      "CONTRACT_RENEWAL": "تجديدات العقود",
+      "LEAVE": "الإجازات",
+      "CREDENTIAL_EXPIRY": "انتهاء التراخيص",
+      "EVENT": "الأحداث والمهام"
+    },
+    "filters": {
+      "branch": "الفرع",
+      "allBranches": "كل الفروع",
+      "team": "الفريق",
+      "allTeams": "كل الفرق",
+      "technician": "الفني",
+      "allTechnicians": "الجميع",
+      "sources": "إظهار",
+      "includeCancelled": "إظهار الملغى"
+    },
+    "allDay": "طوال اليوم",
+    "more": "+{count} أخرى",
+    "empty": "لا شيء في هذه الفترة.",
+    "emptyDay": "لا شيء في هذا اليوم.",
+    "loading": "جارٍ تحميل التقويم…",
+    "error": "تعذر تحميل التقويم.",
+    "truncated": "في هذه الفترة عناصر أكثر مما يمكن عرضه دفعة واحدة. ضيّقها بالفلاتر.",
+    "create": {
+      "title": "جديد",
+      "visit": "زيارة",
+      "inspection": "معاينة",
+      "event": "حدث",
+      "task": "مهمة"
+    },
+    "event": {
+      "newTitle": "حدث جديد",
+      "editTitle": "تعديل الحدث",
+      "title": "العنوان",
+      "kind": "النوع",
+      "allDay": "طوال اليوم",
+      "startsAt": "يبدأ",
+      "endsAt": "ينتهي",
+      "assignee": "لمن",
+      "me": "أنا",
+      "nobody": "لا أحد بعينه",
+      "team": "الفريق",
+      "noTeam": "بدون فريق",
+      "branch": "الفرع",
+      "allBranches": "كل الفروع",
+      "location": "المكان",
+      "description": "التفاصيل",
+      "delete": "حذف",
+      "confirmDelete": "حذف هذا الحدث؟",
+      "edit": "تعديل",
+      "markDone": "تم الإنجاز",
+      "reopen": "إعادة فتح",
+      "kinds": {
+        "MEETING": "اجتماع",
+        "TRAINING": "تدريب",
+        "TASK": "مهمة",
+        "REMINDER": "تذكير",
+        "HOLIDAY": "عطلة",
+        "OTHER": "أخرى"
+      },
+      "validation": {
+        "title": "اكتب عنوانًا من حرفين على الأقل.",
+        "start": "حدد وقت البداية والنهاية.",
+        "order": "لا يمكن أن ينتهي قبل أن يبدأ.",
+        "failed": "تعذر حفظ الحدث."
+      }
+    },
+    "reschedule": {
+      "saved": "تم تغيير الموعد.",
+      "failed": "تعذر النقل. ربما بدأ العمل بالفعل.",
+      "pastWarning": "الموعد الجديد في الماضي.",
+      "onLeaveWarning": "{name} في إجازة في ذلك اليوم.",
+      "confirm": "هل تريد النقل على أي حال؟",
+      "notMovable": "بدأ العمل، فلم يعد نقله من التقويم ممكنًا."
+    },
+    "details": {
+      "when": "الموعد",
+      "reference": "المرجع",
+      "status": "الحالة",
+      "kind": "النوع",
+      "leaveType": "نوع الإجازة",
+      "person": "الشخص",
+      "team": "الفريق",
+      "site": "الموقع",
+      "location": "المكان",
+      "renewal": "التجديد",
+      "organiser": "المنظِّم",
+      "manage": "إدارة الزيارة",
+      "open": "فتح"
+    },
+    "renewal": {
+      "daysLeft": "{count, plural, =0 {ينتهي اليوم} one {ينتهي بعد يوم} two {ينتهي بعد يومين} few {ينتهي بعد # أيام} many {ينتهي بعد # يومًا} other {ينتهي بعد # يوم}}",
+      "ended": "انتهى منذ {count, plural, one {يوم} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}"
+    },
+    "taskStatus": {
+      "OPEN": "مفتوحة",
+      "DONE": "منجزة"
     }
   }
 }

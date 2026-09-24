@@ -9,6 +9,7 @@ const ROUTES = [
   "inspections",
   "quotes",
   "contracts",
+  "calendar",
   "schedule",
   "work-orders",
   "projects",

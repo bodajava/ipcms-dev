@@ -11,6 +11,8 @@ import { NewVisitDialog, ManageVisitDialog } from "@/components/forms/visit-dial
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
+import { Link } from "@/i18n/navigation";
+import { CalendarDays } from "lucide-react";
 
 export default function SchedulePage() {
   const t = useTranslations("schedule");
@@ -69,7 +71,15 @@ export default function SchedulePage() {
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
-      <div className="flex justify-end"><NewVisitDialog /></div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button asChild variant="outline">
+          <Link href="/calendar">
+            <CalendarDays className="size-4" />
+            {t("openCalendar")}
+          </Link>
+        </Button>
+        <NewVisitDialog />
+      </div>
       <DataTable exportPdf={{ fetchPage: (p, n) => getVisits(p, n) }}
         rows={data?.items}
         columns={columns}

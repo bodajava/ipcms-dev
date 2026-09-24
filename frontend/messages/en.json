@@ -30,7 +30,8 @@
     "branches": "Branches",
     "purchases": "Purchasing",
     "permissions": "Roles & permissions",
-    "finance": "Finance"
+    "finance": "Finance",
+    "calendar": "Calendar"
   },
   "theme": {
     "light": "Light",
@@ -694,7 +695,9 @@
         "NORMAL": "Normal",
         "HIGH": "High",
         "URGENT": "Urgent"
-      }
+      },
+      "duration": "Duration",
+      "minutes": "{count, plural, =30 {30 min} =60 {1 hour} =90 {1.5 hours} =120 {2 hours} =180 {3 hours} =240 {4 hours} =480 {8 hours} other {# min}}"
     },
     "manage": {
       "title": "Assign and reschedule",
@@ -707,8 +710,10 @@
         "SCHEDULED": "Scheduled",
         "MISSED": "Missed",
         "CANCELLED": "Cancelled"
-      }
-    }
+      },
+      "duration": "Duration"
+    },
+    "openCalendar": "Calendar view"
   },
   "workOrders": {
     "title": "Work Orders",
@@ -3614,6 +3619,129 @@
       "failed": "That did not work. Please try again.",
       "load": "The devices could not be loaded.",
       "hasReadings": "This device has readings, so it cannot be deleted. Retire it instead."
+    }
+  },
+  "calendar": {
+    "title": "Calendar",
+    "subtitle": "Visits, inspections, renewals, leave, expiries and events in one place",
+    "today": "Today",
+    "previous": "Previous",
+    "next": "Next",
+    "views": {
+      "label": "View",
+      "month": "Month",
+      "week": "Week",
+      "day": "Day"
+    },
+    "sources": {
+      "VISIT": "Visit",
+      "WORK_ORDER": "Work order",
+      "INSPECTION": "Inspection",
+      "CONTRACT_RENEWAL": "Contract renewal",
+      "LEAVE": "Leave",
+      "CREDENTIAL_EXPIRY": "Licence expiry",
+      "EVENT": "Event",
+      "TASK": "Task"
+    },
+    "sourceFilters": {
+      "VISIT": "Visits & work orders",
+      "INSPECTION": "Inspections",
+      "CONTRACT_RENEWAL": "Contract renewals",
+      "LEAVE": "Leave",
+      "CREDENTIAL_EXPIRY": "Licence expiries",
+      "EVENT": "Events & tasks"
+    },
+    "filters": {
+      "branch": "Branch",
+      "allBranches": "All branches",
+      "team": "Team",
+      "allTeams": "All teams",
+      "technician": "Technician",
+      "allTechnicians": "Everyone",
+      "sources": "Show",
+      "includeCancelled": "Include cancelled"
+    },
+    "allDay": "All day",
+    "more": "+{count} more",
+    "empty": "Nothing in this period.",
+    "emptyDay": "Nothing on this day.",
+    "loading": "Loading the calendar…",
+    "error": "The calendar could not be loaded.",
+    "truncated": "This period has more items than can be shown at once. Narrow it with the filters.",
+    "create": {
+      "title": "New",
+      "visit": "Visit",
+      "inspection": "Inspection",
+      "event": "Event",
+      "task": "Task"
+    },
+    "event": {
+      "newTitle": "New event",
+      "editTitle": "Edit event",
+      "title": "Title",
+      "kind": "Type",
+      "allDay": "All day",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "assignee": "For",
+      "me": "Me",
+      "nobody": "Nobody in particular",
+      "team": "Team",
+      "noTeam": "No team",
+      "branch": "Branch",
+      "allBranches": "All branches",
+      "location": "Location",
+      "description": "Details",
+      "delete": "Delete",
+      "confirmDelete": "Delete this event?",
+      "edit": "Edit",
+      "markDone": "Mark done",
+      "reopen": "Reopen",
+      "kinds": {
+        "MEETING": "Meeting",
+        "TRAINING": "Training",
+        "TASK": "Task",
+        "REMINDER": "Reminder",
+        "HOLIDAY": "Holiday",
+        "OTHER": "Other"
+      },
+      "validation": {
+        "title": "Give it a title of at least 2 characters.",
+        "start": "Choose when it starts and ends.",
+        "order": "It cannot end before it starts.",
+        "failed": "The event could not be saved."
+      }
+    },
+    "reschedule": {
+      "saved": "Rescheduled.",
+      "failed": "That could not be moved. It may have started already.",
+      "pastWarning": "The new time is in the past.",
+      "onLeaveWarning": "{name} is on leave that day.",
+      "confirm": "Move it anyway?",
+      "notMovable": "Work has started, so this can no longer be moved from the calendar."
+    },
+    "details": {
+      "when": "When",
+      "reference": "Reference",
+      "status": "Status",
+      "kind": "Type",
+      "leaveType": "Leave type",
+      "person": "Person",
+      "team": "Team",
+      "site": "Site",
+      "location": "Location",
+      "renewal": "Renewal",
+      "organiser": "Organiser",
+      "manage": "Manage visit",
+      "open": "Open"
+    },
+    "renewal": {
+      "daysLeft": "{count, plural, =0 {Ends today} one {Ends in # day} other {Ends in # days}}",
+      "ended": "Ended {count, plural, one {# day} other {# days}} ago"
+    },
+    "taskStatus": {
+      "OPEN": "Open",
+      "DONE": "Done"
     }
   }
 }

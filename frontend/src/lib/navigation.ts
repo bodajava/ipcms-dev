@@ -4,6 +4,7 @@ import {
   Briefcase,
   Building2,
   CalendarClock,
+  CalendarDays,
   ClipboardList,
   Contact,
   FileSpreadsheet,
@@ -43,6 +44,11 @@ export interface NavItem {
   icon: LucideIcon;
   /** Shown when the user holds at least one of these. */
   anyOf: readonly PermissionKey[];
+  /**
+   * False for a section everyone can open but nobody should land on after
+   * signing in (the calendar), so it does not become every role's home.
+   */
+  landing?: false;
 }
 
 const REPORT_KEYS: PermissionKey[] = [
@@ -67,6 +73,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "inspections", href: "/inspections", icon: ClipboardList, anyOf: ["inspections.read"] },
   { key: "quotes", href: "/quotes", icon: FileSpreadsheet, anyOf: ["quotes.read"] },
   { key: "contracts", href: "/contracts", icon: FileText, anyOf: ["contracts.read"] },
+  { key: "calendar", href: "/calendar", icon: CalendarDays, anyOf: ["calendar.view"], landing: false },
   { key: "schedule", href: "/schedule", icon: CalendarClock, anyOf: ["visits.list"] },
   { key: "workOrders", href: "/work-orders", icon: Wrench, anyOf: ["workOrders.list"] },
   { key: "projects", href: "/projects", icon: Briefcase, anyOf: ["projects.read"] },
@@ -108,5 +115,8 @@ export function mayOpen(user: WithPermissions, item: NavItem): boolean {
 export function landingPathFor(user: WithPermissions): string {
   if (canAny(user, "dashboard.view")) return "/";
   if (canAny(user, "workOrders.execute")) return "/my-day";
-  return NAV_ITEMS.find((item) => item.href !== "/" && mayOpen(user, item))?.href ?? "/";
+  return (
+    NAV_ITEMS.find((item) => item.href !== "/" && item.landing !== false && mayOpen(user, item))?.href ??
+    "/"
+  );
 }

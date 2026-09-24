@@ -197,6 +197,10 @@ model User {
   // Monitoring devices (§12): who recorded each device reading.
   deviceReadings DeviceReading[] @relation("DeviceReadingRecorder")
 
+  // The calendar (التقويم): events and tasks assigned to and created by.
+  calendarEventsAssigned CalendarEvent[] @relation("CalendarEventAssignee")
+  calendarEventsCreated  CalendarEvent[] @relation("CalendarEventCreator")
+
   @@index([branchId])
 }
 
@@ -222,6 +226,7 @@ model Branch {
   purchaseOrders PurchaseOrder[]
 
   treasuryAccounts TreasuryAccount[]
+  calendarEvents   CalendarEvent[]
   requisitions     PurchaseRequisition[]
   supplierBills    SupplierBill[]
   expenses         Expense[]
@@ -361,15 +366,16 @@ model Site {
   latitude      Float?
   longitude     Float?
 
-  areas       SiteArea[]
-  devices     MonitoringDevice[]
-  inspections Inspection[]
-  contracts   Contract[]
-  visits      Visit[]
-  complaints  Complaint[]
-  incidents   SafetyIncident[]
-  projects    Project[]
-  quotes      Quote[]
+  areas          SiteArea[]
+  devices        MonitoringDevice[]
+  calendarEvents CalendarEvent[]
+  inspections    Inspection[]
+  contracts      Contract[]
+  visits         Visit[]
+  complaints     Complaint[]
+  incidents      SafetyIncident[]
+  projects       Project[]
+  quotes         Quote[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -440,17 +446,19 @@ enum InspectionStatus {
 }
 
 model Inspection {
-  id          String           @id @default(uuid())
-  reference   String           @unique
-  customer    Customer         @relation(fields: [customerId], references: [id])
-  customerId  String
-  site        Site             @relation(fields: [siteId], references: [id])
-  siteId      String
-  inspector   User?            @relation("InspectionInspector", fields: [inspectorId], references: [id])
-  inspectorId String?
-  status      InspectionStatus @default(SCHEDULED)
-  scheduledAt DateTime
-  completedAt DateTime?
+  id              String           @id @default(uuid())
+  reference       String           @unique
+  customer        Customer         @relation(fields: [customerId], references: [id])
+  customerId      String
+  site            Site             @relation(fields: [siteId], references: [id])
+  siteId          String
+  inspector       User?            @relation("InspectionInspector", fields: [inspectorId], references: [id])
+  inspectorId     String?
+  status          InspectionStatus @default(SCHEDULED)
+  scheduledAt     DateTime
+  // Planned length, for the calendar.
+  durationMinutes Int              @default(60)
+  completedAt     DateTime?
 
   // §5: overall risk for the site.
   overallSeverity SeverityLevel?
@@ -727,8 +735,9 @@ model Team {
   branch   Branch? @relation(fields: [branchId], references: [id])
   branchId String?
 
-  members TeamMember[]
-  visits  Visit[]
+  members        TeamMember[]
+  visits         Visit[]
+  calendarEvents CalendarEvent[]
 
   @@index([branchId])
 }
@@ -770,23 +779,27 @@ enum VisitStatus {
 }
 
 model Visit {
-  id            String        @id @default(uuid())
-  reference     String        @unique
-  contract      Contract?     @relation(fields: [contractId], references: [id])
-  contractId    String?
-  site          Site          @relation(fields: [siteId], references: [id])
-  siteId        String
-  serviceType   ServiceType?  @relation(fields: [serviceTypeId], references: [id])
-  serviceTypeId String?
-  team          Team?         @relation(fields: [teamId], references: [id])
-  teamId        String?
-  technician    User?         @relation("VisitTechnician", fields: [technicianId], references: [id])
-  technicianId  String?
-  kind          VisitKind     @default(ROUTINE)
-  priority      VisitPriority @default(NORMAL)
-  status        VisitStatus   @default(SCHEDULED)
-  scheduledAt   DateTime
-  notes         String?
+  id              String        @id @default(uuid())
+  reference       String        @unique
+  contract        Contract?     @relation(fields: [contractId], references: [id])
+  contractId      String?
+  site            Site          @relation(fields: [siteId], references: [id])
+  siteId          String
+  serviceType     ServiceType?  @relation(fields: [serviceTypeId], references: [id])
+  serviceTypeId   String?
+  team            Team?         @relation(fields: [teamId], references: [id])
+  teamId          String?
+  technician      User?         @relation("VisitTechnician", fields: [technicianId], references: [id])
+  technicianId    String?
+  kind            VisitKind     @default(ROUTINE)
+  priority        VisitPriority @default(NORMAL)
+  status          VisitStatus   @default(SCHEDULED)
+  scheduledAt     DateTime
+  // Planned length of the job, so the calendar can size it. The end is
+  // derived (scheduledAt + duration), never stored, so a reschedule cannot
+  // leave the two out of step.
+  durationMinutes Int           @default(60)
+  notes           String?
 
   // §14: a re-treatment is not a visit that merely happens to be second. It
   // points at the job being redone and at the complaint that triggered it, so
@@ -2771,4 +2784,60 @@ model DeviceReading {
   @@index([deviceId, recordedAt])
   @@index([pestTypeId])
   @@index([recordedById])
+}
+
+// ---------------------------------------------------------------------------
+// The integrated calendar (التقويم المتكامل). Visits, inspections, contract
+// renewals, leave and credential expiries are projected onto it from their
+// own tables and never copied here, so moving a visit cannot leave a stale
+// event behind. This table holds only what is not already one of those:
+// meetings, training, tasks, reminders and company holidays.
+// ---------------------------------------------------------------------------
+
+enum CalendarEventKind {
+  MEETING
+  TRAINING
+  TASK
+  REMINDER
+  HOLIDAY
+  OTHER
+}
+
+model CalendarEvent {
+  id          String            @id @default(uuid())
+  kind        CalendarEventKind @default(OTHER)
+  title       String
+  description String?           @db.Text
+  location    String?
+  startsAt    DateTime
+  endsAt      DateTime
+  // All-day rows are stored at midnight UTC (like Attendance.date) and drawn
+  // with UTC date parts; endsAt is then the last day, inclusive.
+  allDay      Boolean           @default(false)
+  // Tasks only: done is a fact with a time, not a flag.
+  completedAt DateTime?
+
+  // Who and where it is for. All null = company-wide (a holiday, say).
+  assignee   User?   @relation("CalendarEventAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  assigneeId String?
+  team       Team?   @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  teamId     String?
+  branch     Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  branchId   String?
+  site       Site?   @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  siteId     String?
+
+  createdBy   User   @relation("CalendarEventCreator", fields: [createdById], references: [id])
+  createdById String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([startsAt])
+  @@index([endsAt])
+  @@index([assigneeId])
+  @@index([teamId])
+  @@index([branchId])
+  @@index([siteId])
+  @@index([createdById])
 }

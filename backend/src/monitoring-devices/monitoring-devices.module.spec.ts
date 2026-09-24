@@ -81,7 +81,7 @@ function setup(granted: string[] = []) {
 
 const workOrder = (
   technicianId = 'tech-1',
-  status = WorkOrderStatus.IN_PROGRESS,
+  status: WorkOrderStatus = WorkOrderStatus.IN_PROGRESS,
 ) => ({
   id: 'wo-1',
   reference: 'WO-1',
