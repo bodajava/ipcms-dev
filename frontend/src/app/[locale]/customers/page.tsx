@@ -14,6 +14,7 @@ import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { Input } from "@/components/ui/input";
 import { NewCustomerDialog } from "@/components/forms/new-customer-dialog";
 import { CustomerFileDialog } from "@/components/forms/customer-file-dialog";
+import { Link } from "@/i18n/navigation";
 
 export default function CustomersPage() {
   const t = useTranslations("customers");
@@ -36,7 +37,16 @@ export default function CustomersPage() {
 
   const columns: Column<CustomerRow>[] = [
     { header: t("columns.code"), cell: (r) => r.code, className: "font-mono text-xs" },
-    { header: t("columns.name"), cell: (r) => r.name, className: "font-medium" },
+    {
+      header: t("columns.name"),
+      cell: (r) => (
+        <Link href={`/customers/view?id=${r.id}`} className="underline-offset-2 hover:underline">
+          {r.name}
+        </Link>
+      ),
+      exportValue: (r) => r.name,
+      className: "font-medium",
+    },
     { header: t("columns.type"), cell: (r) => tType(r.type) },
     {
       header: t("columns.contact"),
@@ -62,7 +72,7 @@ export default function CustomersPage() {
       header: t("columns.action"), noExport: true,
       align: "end",
       cell: (r) => (
-        <div className="flex justify-end gap-2"><Button size="sm" onClick={() => setOpening(r)}>{t("openAction")}</Button><Button size="sm" variant="outline" onClick={() => setHistory(r)}>{t("historyAction")}</Button></div>
+        <div className="flex justify-end gap-2"><Button asChild size="sm" variant="secondary"><Link href={`/customers/view?id=${r.id}`}>{t("open360")}</Link></Button><Button size="sm" onClick={() => setOpening(r)}>{t("openAction")}</Button><Button size="sm" variant="outline" onClick={() => setHistory(r)}>{t("historyAction")}</Button></div>
       ),
     },
   ];

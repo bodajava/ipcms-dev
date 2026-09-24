@@ -94,11 +94,16 @@ export class VisitsService {
     filters: {
       status?: VisitStatus;
       technicianId?: string;
+      customerId?: string;
       from?: string;
       to?: string;
     } = {},
   ) {
     const where = {
+      // Customer 360 pages through one customer's records.
+      ...(filters.customerId
+        ? { site: { customerId: filters.customerId } }
+        : {}),
       ...(filters.status ? { status: filters.status } : {}),
       ...(filters.technicianId ? { technicianId: filters.technicianId } : {}),
       ...(filters.from || filters.to
@@ -242,8 +247,15 @@ export class VisitsController {
     @Query('technicianId') technicianId?: string,
     @Query('from') from?: string,
     @Query('to') to?: string,
+    @Query('customerId') customerId?: string,
   ) {
-    return this.service.findAll(dto, { status, technicianId, from, to });
+    return this.service.findAll(dto, {
+      status,
+      technicianId,
+      customerId,
+      from,
+      to,
+    });
   }
 
   // Any authenticated user can read their own day — that's the technician's

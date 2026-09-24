@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, KeyRound, LogOut } from "lucide-react";
+import { CalendarDays, Gauge, KeyRound, LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ChangePasswordDialog } from "@/components/auth/change-password-dialog";
@@ -76,6 +76,10 @@ export function UserMenu() {
         <DropdownMenuItem onSelect={() => router.push("/my-hr")}>
           <CalendarDays className="size-4" />
           {t("myHr")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/my-performance")}>
+          <Gauge className="size-4" />
+          {t("myPerformance")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => setChangingPassword(true)}>
           <KeyRound className="size-4" />

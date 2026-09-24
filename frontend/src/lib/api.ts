@@ -4243,3 +4243,152 @@ export async function exportReport(
   if (!res.ok) throw new ApiError(await parseError(res), res.status);
   return res.blob();
 }
+
+// --- customer 360 and the employee dashboard (§14, §18) -----------------------
+
+export interface CustomerOverview {
+  customer: {
+    id: string;
+    code: string;
+    name: string;
+    type: string;
+    taxNumber: string | null;
+    isActive: boolean;
+    createdAt: string;
+    paymentTermsDays: number | null;
+    primaryContact: { name: string; phone: string; email: string | null; role: string | null } | null;
+  };
+  kpis: {
+    activeSites: number;
+    activeContracts: number;
+    activeContractValue: string;
+    nextRenewalDate: string | null;
+    upcomingVisits30d: number;
+    visits90d: { scheduled: number; completed: number; missed: number; completionRate: number | null };
+    reworkVisits12m: number;
+    openComplaints: number;
+    complaints12m: number;
+    avgDaysToResolve: number | null;
+  };
+  monthly: { month: string; completed: number; missed: number; complaints: number }[];
+  pestTrend: {
+    pestTypeId: string;
+    nameAr: string;
+    nameEn: string;
+    total: number;
+    months: { month: string; count: number; maxSeverity: string | null }[];
+  }[];
+  upcoming: {
+    id: string;
+    reference: string;
+    scheduledAt: string;
+    status: string;
+    kind: string;
+    site: { name: string };
+    technician: { fullName: string } | null;
+    serviceType: { nameAr: string; nameEn: string } | null;
+  }[];
+  timeline: {
+    at: string;
+    kind: 'VISIT' | 'INSPECTION' | 'COMPLAINT' | 'INVOICE' | 'PAYMENT' | 'CONTRACT';
+    reference: string;
+    label: string;
+    status: string | null;
+    amount: string | null;
+  }[];
+  finance: {
+    invoiced: string;
+    paid: string;
+    outstanding: string;
+    overdue: string;
+    avgDaysToPay: number | null;
+    lastPaymentAt: string | null;
+  } | null;
+}
+
+export const getCustomerOverview = (id: string) =>
+  getJson<CustomerOverview>(`/customers/${encodeURIComponent(id)}/overview`);
+
+const byCustomer = (customerId: string) => `&customerId=${encodeURIComponent(customerId)}`;
+export const getCustomerContracts = (customerId: string, page = 1) =>
+  getJson<Paginated<ContractRow>>(`/contracts?page=${page}&pageSize=10${byCustomer(customerId)}`);
+export const getCustomerVisits = (customerId: string, page = 1) =>
+  getJson<Paginated<VisitRow>>(`/visits?page=${page}&pageSize=10${byCustomer(customerId)}`);
+export const getCustomerComplaints = (customerId: string, page = 1) =>
+  getJson<Paginated<ComplaintRow>>(`/complaints?page=${page}&pageSize=10${byCustomer(customerId)}`);
+export const getCustomerInvoices = (customerId: string, page = 1) =>
+  getJson<Paginated<InvoiceRow>>(`/invoices?page=${page}&pageSize=10${byCustomer(customerId)}`);
+
+export interface StaffOverview {
+  window: { days: number; from: string; to: string };
+  profile: {
+    id: string;
+    fullName: string;
+    email: string;
+    role: string;
+    isActive: boolean;
+    branch: { id: string; nameAr: string; nameEn: string } | null;
+    teams: { id: string; name: string }[];
+    employeeNo: string | null;
+    jobTitle: string | null;
+    department: { nameAr: string; nameEn: string } | null;
+    hireDate: string | null;
+    hourlyRate: string | null;
+  };
+  credentials: {
+    id: string;
+    name: string;
+    kind: string;
+    expiresOn: string | null;
+    expired: boolean;
+    expiringSoon: boolean;
+  }[];
+  visits: {
+    assigned: number;
+    completed: number;
+    missed: number;
+    inProgress: number;
+    completionRate: number | null;
+    onTimeRate: number | null;
+    avgJobMinutes: number | null;
+  };
+  workOrders: { byStatus: Record<string, number>; awaitingReview: number; firstTimeApprovalRate: number | null };
+  rework: { count: number; rate: number | null };
+  reviewsDone: number;
+  complaints: { open: number; resolved: number };
+  incidents: { reported: number; involved: number };
+  materials: { code: string; nameAr: string; nameEn: string; unit: string; quantity: string }[];
+  attendance: {
+    byStatus: Record<string, number>;
+    unrecorded: number;
+    avgCheckIn: string | null;
+    days: { date: string; status: string | null }[];
+  };
+  leave: {
+    ytdLeaveDays: number;
+    ytdSickDays: number;
+    pending: number;
+    recent: {
+      reference: string;
+      status: string;
+      startDate: string;
+      endDate: string;
+      days: string;
+      leaveType: { nameAr: string; nameEn: string };
+    }[];
+    balances: { code: string; nameAr: string; nameEn: string; available: string; used: string }[];
+  };
+  dailySeries: { date: string; assigned: number; completed: number }[];
+  upcoming: {
+    id: string;
+    reference: string;
+    scheduledAt: string;
+    status: string;
+    kind: string;
+    site: { name: string; city: string; customer: { name: string } };
+  }[];
+}
+
+/** "me" for the signed-in employee's own dashboard. */
+export const getStaffOverview = (userId: string, days = 30) =>
+  getJson<StaffOverview>(`/staff/${userId === 'me' ? 'me' : encodeURIComponent(userId)}/overview?days=${days}`);

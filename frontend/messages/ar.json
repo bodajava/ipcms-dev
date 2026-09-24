@@ -94,7 +94,8 @@
         "mismatch": "كلمتا المرور الجديدتان غير متطابقتين."
       }
     },
-    "myHr": "خدماتي الوظيفية"
+    "myHr": "خدماتي الوظيفية",
+    "myPerformance": "أدائي"
   },
   "setup": {
     "title": "إعداد النظام لأول مرة",
@@ -387,7 +388,8 @@
       "incomplete": "حد أدنى وليس إجماليًا — هذه الأوامر بها مدخلات بلا تكلفة مسجّلة: {refs}",
       "close": "إغلاق"
     },
-    "historyAction": "التاريخ"
+    "historyAction": "التاريخ",
+    "open360": "الملف الشامل"
   },
   "sites": {
     "title": "المواقع",
@@ -4787,5 +4789,156 @@
   "checklistPurpose": {
     "SERVICE": "مراجعة العمل",
     "QA_AUDIT": "تدقيق الجودة"
+  },
+  "customer360": {
+    "title": "ملف العميل الشامل",
+    "subtitle": "الخدمة واتجاه الآفات والشكاوى والحساب لعميل واحد.",
+    "back": "كل العملاء",
+    "notFound": "تعذر العثور على هذا العميل.",
+    "forbidden": "لا يملك حسابك صلاحية فتح ملفات العملاء.",
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "taxNumber": "الرقم الضريبي",
+    "openFile": "تعديل الملف",
+    "history": "السجل",
+    "profitability": "الربحية",
+    "kpis": {
+      "activeSites": "مواقع نشطة",
+      "activeContracts": "عقود سارية",
+      "nextRenewal": "أقرب تجديد {date}",
+      "upcoming30d": "زيارات خلال ٣٠ يومًا",
+      "completion90d": "إنجاز الزيارات (٩٠ يومًا)",
+      "completedOf": "{completed} منجزة · {missed} فائتة",
+      "rework12m": "إعادات المعالجة (١٢ شهرًا)",
+      "openComplaints": "شكاوى مفتوحة",
+      "complaints12m": "الشكاوى (١٢ شهرًا)",
+      "avgDaysToResolve": "متوسط أيام الحل"
+    },
+    "finance": {
+      "title": "الحساب",
+      "contractValue": "قيمة العقود السارية",
+      "invoiced": "المفوتر",
+      "paid": "المدفوع",
+      "outstanding": "المستحق",
+      "overdue": "المتأخر",
+      "avgDaysToPay": "متوسط أيام السداد",
+      "lastPayment": "آخر دفعة"
+    },
+    "service": {
+      "title": "الخدمة خلال ١٢ شهرًا",
+      "completed": "زيارات منجزة",
+      "missed": "زيارات فائتة",
+      "complaints": "شكاوى"
+    },
+    "pests": {
+      "title": "اتجاه الآفات (آخر ٦ أشهر)",
+      "pest": "الآفة",
+      "total": "١٢ شهرًا",
+      "empty": "لا مشاهدات آفات مسجلة في الزيارات المنجزة.",
+      "legend": "عدد المشاهدات شهريًا في الزيارات المنجزة؛ واللون يمثل أعلى خطورة."
+    },
+    "upcoming": {
+      "title": "القادم",
+      "empty": "لا شيء مجدول."
+    },
+    "timeline": {
+      "title": "النشاط الأخير",
+      "empty": "لا شيء مسجل بعد.",
+      "kinds": {
+        "VISIT": "زيارة",
+        "INSPECTION": "معاينة",
+        "COMPLAINT": "شكوى",
+        "INVOICE": "فاتورة",
+        "PAYMENT": "دفعة",
+        "CONTRACT": "عقد"
+      }
+    },
+    "tabs": {
+      "sites": "المواقع",
+      "contracts": "العقود",
+      "visits": "الزيارات",
+      "complaints": "الشكاوى",
+      "invoices": "الفواتير"
+    },
+    "columns": {
+      "name": "الاسم",
+      "city": "المدينة",
+      "reference": "المرجع",
+      "site": "الموقع",
+      "period": "المدة",
+      "value": "القيمة",
+      "scheduled": "الموعد",
+      "technician": "الفني",
+      "subject": "الموضوع",
+      "raised": "تاريخ الورود",
+      "issued": "تاريخ الإصدار",
+      "due": "الاستحقاق",
+      "total": "الإجمالي",
+      "status": "الحالة"
+    }
+  },
+  "employeeDashboard": {
+    "title": "لوحة الموظف",
+    "subtitle": "عمل الموظف وحضوره وإجازاته وشهاداته.",
+    "myTitle": "أدائي",
+    "mySubtitle": "زياراتك ومراجعاتك وحضورك وإجازاتك.",
+    "back": "كل الموظفين",
+    "notFound": "تعذر العثور على هذا الموظف.",
+    "forbidden": "لا يملك حسابك صلاحية فتح لوحات الموظفين الآخرين.",
+    "inactive": "غير نشط",
+    "window": "الفترة",
+    "lastDays": "آخر {days} يومًا",
+    "hourlyRate": "الأجر {rate}/ساعة",
+    "minutes": "{minutes} دقيقة",
+    "kpis": {
+      "visits": "زيارات مكلف بها",
+      "visitsHint": "{completed} منجزة · {missed} فائتة",
+      "completionRate": "نسبة الإنجاز",
+      "onTimeRate": "الالتزام بالموعد",
+      "onTimeHint": "بدأت خلال ساعة من الموعد",
+      "avgJob": "متوسط المهمة",
+      "firstTimeApproval": "اعتماد من أول مرة",
+      "rework": "إعادات معالجة ناتجة",
+      "reviewsDone": "مراجعات منجزة",
+      "complaints": "شكاوى مسندة",
+      "complaintsHint": "{resolved} حُلّت في الفترة",
+      "incidents": "حوادث السلامة",
+      "incidentsHint": "{reported} أبلغ عنها · {involved} طرف فيها",
+      "avgCheckIn": "متوسط وقت الحضور"
+    },
+    "daily": {
+      "title": "الزيارات خلال الفترة",
+      "assigned": "مكلف بها",
+      "completed": "منجزة"
+    },
+    "workOrders": {
+      "title": "أوامر العمل حسب الحالة",
+      "empty": "لا أوامر عمل في هذه الفترة."
+    },
+    "attendance": {
+      "title": "الحضور",
+      "none": "غير مسجل",
+      "unrecorded": "{count, plural, =0 {كل الأيام مسجلة} one {يوم واحد غير مسجل} two {يومان غير مسجلين} few {# أيام غير مسجلة} many {# يومًا غير مسجل} other {# يوم غير مسجل}}"
+    },
+    "leave": {
+      "title": "الإجازات",
+      "ytd": "هذا العام: {leave} إجازة · {sick} مرضي",
+      "pending": "{count} قيد الانتظار",
+      "available": "متبقٍ {days} يوم"
+    },
+    "credentials": {
+      "title": "التراخيص والشهادات",
+      "empty": "لا شيء مسجل.",
+      "expired": "منتهية",
+      "expiresOn": "تنتهي {date}",
+      "validUntil": "سارية حتى {date}",
+      "noExpiry": "بلا انتهاء"
+    },
+    "materials": {
+      "title": "المواد المستخدمة"
+    },
+    "upcoming": {
+      "title": "الأيام السبعة القادمة"
+    }
   }
 }

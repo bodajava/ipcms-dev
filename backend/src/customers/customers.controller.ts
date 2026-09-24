@@ -18,18 +18,32 @@ import {
 } from './customers.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { RequirePermission } from '../permissions/require-permission.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/jwt-payload.interface';
+import { CustomerOverviewService } from './customer-overview.service';
 
 @ApiTags('customers')
 @ApiBearerAuth()
 @Controller('customers')
 export class CustomersController {
-  constructor(private readonly service: CustomersService) {}
+  constructor(
+    private readonly service: CustomersService,
+    private readonly overviews: CustomerOverviewService,
+  ) {}
 
   @RequirePermission('customers.read')
   @Get()
   @ApiOperation({ summary: 'List customers' })
   findAll(@Query() dto: PaginationDto) {
     return this.service.findAll(dto);
+  }
+
+  // The account section is included only for readers holding invoices.read.
+  @RequirePermission('customers.read')
+  @Get(':id/overview')
+  @ApiOperation({ summary: 'Customer 360: KPIs, trends, timeline (§14, §18)' })
+  overview(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.overviews.overview(id, user);
   }
 
   @RequirePermission('customers.read')

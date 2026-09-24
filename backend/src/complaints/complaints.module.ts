@@ -64,8 +64,16 @@ export class ComplaintsService {
     private readonly reference: ReferenceService,
   ) {}
 
-  async findAll(dto: PaginationDto, status?: ComplaintStatus) {
-    const where = status ? { status } : {};
+  async findAll(
+    dto: PaginationDto,
+    status?: ComplaintStatus,
+    customerId?: string,
+  ) {
+    const where = {
+      ...(status ? { status } : {}),
+      // Customer 360 pages through one customer's records.
+      ...(customerId ? { customerId } : {}),
+    };
     const [items, total] = await Promise.all([
       this.prisma.complaint.findMany({
         where,
@@ -156,8 +164,9 @@ export class ComplaintsController {
   findAll(
     @Query() dto: PaginationDto,
     @Query('status') status?: ComplaintStatus,
+    @Query('customerId') customerId?: string,
   ) {
-    return this.service.findAll(dto, status);
+    return this.service.findAll(dto, status, customerId);
   }
 
   @RequirePermission('complaints.read')

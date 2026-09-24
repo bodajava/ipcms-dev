@@ -3,6 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { getTechnicianPerformance } from "@/lib/api";
+import { Link } from "@/i18n/navigation";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 /**
@@ -14,6 +17,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
  */
 export function TechnicianBoard() {
   const t = useTranslations("dashboard.technicians");
+  const { user } = useAuth();
+  // Each row opens that technician's dashboard, for those who may read it.
+  const mayOpen = can(user, "staff.read");
 
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard", "technician-performance"],
@@ -41,7 +47,13 @@ export function TechnicianBoard() {
           return (
             <div key={row.technicianId} className="grid gap-1.5">
               <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="truncate font-medium">{row.fullName}</span>
+                {mayOpen ? (
+                  <Link href={`/staff/view?id=${row.technicianId}`} className="truncate font-medium underline-offset-2 hover:underline">
+                    {row.fullName}
+                  </Link>
+                ) : (
+                  <span className="truncate font-medium">{row.fullName}</span>
+                )}
                 <span className="shrink-0 text-muted-foreground tabular-nums">
                   {t("outOf", { completed: row.completed, total: row.total })}
                 </span>

@@ -83,9 +83,12 @@ export class ContractsService {
     dto: PaginationDto,
     status?: ContractStatus,
     expiringInDays?: number,
+    customerId?: string,
   ) {
     const where = {
       ...(status ? { status } : {}),
+      // Customer 360 pages through one customer's records.
+      ...(customerId ? { customerId } : {}),
       ...(expiringInDays
         ? {
             status: ContractStatus.ACTIVE,
@@ -256,11 +259,13 @@ export class ContractsController {
     @Query() dto: PaginationDto,
     @Query('status') status?: ContractStatus,
     @Query('expiringInDays') expiringInDays?: string,
+    @Query('customerId') customerId?: string,
   ) {
     return this.service.findAll(
       dto,
       status,
       expiringInDays ? Number(expiringInDays) : undefined,
+      customerId,
     );
   }
 

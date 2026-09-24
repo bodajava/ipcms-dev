@@ -12,6 +12,7 @@ import { UserAccounts } from "@/components/dashboard/user-accounts";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { NewCredentialDialog } from "@/components/forms/credential-dialogs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Link } from "@/i18n/navigation";
 
 export default function StaffPage() {
   const t = useTranslations("staff");
@@ -119,7 +120,11 @@ export default function StaffPage() {
         {data?.map((person) => (
           <Card key={person.id}>
             <CardHeader className="gap-1">
-              <CardTitle className="text-base">{person.fullName}</CardTitle>
+              <CardTitle className="text-base">
+                <Link href={`/staff/view?id=${person.id}`} className="underline-offset-2 hover:underline">
+                  {person.fullName}
+                </Link>
+              </CardTitle>
               <span className="text-xs text-muted-foreground">
                 {t(`roles.${person.role}`)}
               </span>

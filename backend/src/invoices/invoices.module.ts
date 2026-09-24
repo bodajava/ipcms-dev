@@ -151,9 +151,12 @@ export class InvoicesService {
     dto: PaginationDto,
     status?: InvoiceStatus,
     overdueOnly?: boolean,
+    customerId?: string,
   ) {
     const where = {
       ...(status ? { status } : {}),
+      // Customer 360 pages through one customer's records.
+      ...(customerId ? { customerId } : {}),
       // OVERDUE has to be in this list. It is the status markOverdue() sets,
       // so leaving it out made an invoice disappear from the overdue report
       // the moment it was correctly flagged as overdue — while the dashboard,
@@ -540,8 +543,9 @@ export class InvoicesController {
     @Query() dto: PaginationDto,
     @Query('status') status?: InvoiceStatus,
     @Query('overdue') overdue?: string,
+    @Query('customerId') customerId?: string,
   ) {
-    return this.service.findAll(dto, status, overdue === 'true');
+    return this.service.findAll(dto, status, overdue === 'true', customerId);
   }
 
   @RequirePermission('invoices.read')

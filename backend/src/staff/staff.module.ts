@@ -7,6 +7,7 @@ import {
   Module,
   NotFoundException,
   Param,
+  ParseUUIDPipe,
   Post,
   Query,
 } from '@nestjs/common';
@@ -26,7 +27,11 @@ import {
   MinLength,
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
-import { RequirePermission } from '../permissions/require-permission.decorator';
+import {
+  AnyAuthenticated,
+  RequirePermission,
+} from '../permissions/require-permission.decorator';
+import { StaffOverviewService } from './staff-overview.service';
 import { AttendanceStatus, CredentialKind } from '../../generated/prisma/enums';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
@@ -245,7 +250,29 @@ export class StaffService {
 @ApiBearerAuth()
 @Controller('staff')
 export class StaffController {
-  constructor(private readonly service: StaffService) {}
+  constructor(
+    private readonly service: StaffService,
+    private readonly overview: StaffOverviewService,
+  ) {}
+
+  // Declared before ':userId/overview' so "me" is never read as an id.
+  @AnyAuthenticated()
+  @Get('me/overview')
+  @ApiOperation({ summary: 'My own performance dashboard (§13, §18)' })
+  myOverview(@CurrentUser() user: JwtPayload, @Query('days') days?: string) {
+    return this.overview.overview(user.sub, user, days);
+  }
+
+  @RequirePermission('staff.read')
+  @Get(':userId/overview')
+  @ApiOperation({ summary: "An employee's performance dashboard (§13, §18)" })
+  employeeOverview(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @CurrentUser() user: JwtPayload,
+    @Query('days') days?: string,
+  ) {
+    return this.overview.overview(userId, user, days);
+  }
 
   @RequirePermission('staff.read')
   @Get()
@@ -296,6 +323,6 @@ export class StaffController {
 
 @Module({
   controllers: [StaffController],
-  providers: [StaffService],
+  providers: [StaffService, StaffOverviewService],
 })
 export class StaffModule {}

@@ -94,7 +94,8 @@
         "mismatch": "The two new passwords do not match."
       }
     },
-    "myHr": "My HR"
+    "myHr": "My HR",
+    "myPerformance": "My performance"
   },
   "setup": {
     "title": "First-time setup",
@@ -387,7 +388,8 @@
       "incomplete": "A floor, not a total — these jobs had inputs with no cost on file: {refs}",
       "close": "Close"
     },
-    "historyAction": "History"
+    "historyAction": "History",
+    "open360": "360 view"
   },
   "sites": {
     "title": "Sites",
@@ -4787,5 +4789,156 @@
   "checklistPurpose": {
     "SERVICE": "Job review",
     "QA_AUDIT": "QA audit"
+  },
+  "customer360": {
+    "title": "Customer 360",
+    "subtitle": "Service, pest trend, complaints and the account for one customer.",
+    "back": "All customers",
+    "notFound": "This customer could not be found.",
+    "forbidden": "Your account cannot open customer files.",
+    "active": "Active",
+    "inactive": "Inactive",
+    "taxNumber": "Tax no.",
+    "openFile": "Edit file",
+    "history": "History",
+    "profitability": "Profitability",
+    "kpis": {
+      "activeSites": "Active sites",
+      "activeContracts": "Active contracts",
+      "nextRenewal": "Next renewal {date}",
+      "upcoming30d": "Visits in the next 30 days",
+      "completion90d": "Visit completion (90 days)",
+      "completedOf": "{completed} done · {missed} missed",
+      "rework12m": "Re-treatments (12 months)",
+      "openComplaints": "Open complaints",
+      "complaints12m": "Complaints (12 months)",
+      "avgDaysToResolve": "Avg. days to resolve"
+    },
+    "finance": {
+      "title": "Account",
+      "contractValue": "Active contract value",
+      "invoiced": "Invoiced",
+      "paid": "Paid",
+      "outstanding": "Outstanding",
+      "overdue": "Overdue",
+      "avgDaysToPay": "Avg. days to pay",
+      "lastPayment": "Last payment"
+    },
+    "service": {
+      "title": "Service over 12 months",
+      "completed": "Completed visits",
+      "missed": "Missed visits",
+      "complaints": "Complaints"
+    },
+    "pests": {
+      "title": "Pest trend (last 6 months)",
+      "pest": "Pest",
+      "total": "12 months",
+      "empty": "No pest sightings recorded on completed visits.",
+      "legend": "Sightings per month on completed visits; the colour is the worst severity seen."
+    },
+    "upcoming": {
+      "title": "Coming up",
+      "empty": "Nothing scheduled."
+    },
+    "timeline": {
+      "title": "Recent activity",
+      "empty": "Nothing recorded yet.",
+      "kinds": {
+        "VISIT": "Visit",
+        "INSPECTION": "Inspection",
+        "COMPLAINT": "Complaint",
+        "INVOICE": "Invoice",
+        "PAYMENT": "Payment",
+        "CONTRACT": "Contract"
+      }
+    },
+    "tabs": {
+      "sites": "Sites",
+      "contracts": "Contracts",
+      "visits": "Visits",
+      "complaints": "Complaints",
+      "invoices": "Invoices"
+    },
+    "columns": {
+      "name": "Name",
+      "city": "City",
+      "reference": "Reference",
+      "site": "Site",
+      "period": "Period",
+      "value": "Value",
+      "scheduled": "Scheduled",
+      "technician": "Technician",
+      "subject": "Subject",
+      "raised": "Raised",
+      "issued": "Issued",
+      "due": "Due",
+      "total": "Total",
+      "status": "Status"
+    }
+  },
+  "employeeDashboard": {
+    "title": "Employee dashboard",
+    "subtitle": "One person's work, attendance, leave and credentials.",
+    "myTitle": "My performance",
+    "mySubtitle": "Your visits, reviews, attendance and leave.",
+    "back": "All staff",
+    "notFound": "This employee could not be found.",
+    "forbidden": "Your account cannot open other employees' dashboards.",
+    "inactive": "Inactive",
+    "window": "Window",
+    "lastDays": "Last {days} days",
+    "hourlyRate": "Rate {rate}/h",
+    "minutes": "{minutes} min",
+    "kpis": {
+      "visits": "Visits assigned",
+      "visitsHint": "{completed} done · {missed} missed",
+      "completionRate": "Completion",
+      "onTimeRate": "On time",
+      "onTimeHint": "Started within an hour of the slot",
+      "avgJob": "Average job",
+      "firstTimeApproval": "Approved first time",
+      "rework": "Re-treatments caused",
+      "reviewsDone": "Reviews done",
+      "complaints": "Complaints assigned",
+      "complaintsHint": "{resolved} resolved in the window",
+      "incidents": "Safety incidents",
+      "incidentsHint": "{reported} reported · {involved} involved",
+      "avgCheckIn": "Average check-in"
+    },
+    "daily": {
+      "title": "Visits over the window",
+      "assigned": "Assigned",
+      "completed": "Completed"
+    },
+    "workOrders": {
+      "title": "Work orders by status",
+      "empty": "No work orders in this window."
+    },
+    "attendance": {
+      "title": "Attendance",
+      "none": "Unrecorded",
+      "unrecorded": "{count, plural, =0 {Every day recorded} one {# day unrecorded} other {# days unrecorded}}"
+    },
+    "leave": {
+      "title": "Leave",
+      "ytd": "This year: {leave} leave · {sick} sick days",
+      "pending": "{count} pending",
+      "available": "{days} days left"
+    },
+    "credentials": {
+      "title": "Licences & certificates",
+      "empty": "None on file.",
+      "expired": "Expired",
+      "expiresOn": "Expires {date}",
+      "validUntil": "Valid until {date}",
+      "noExpiry": "No expiry"
+    },
+    "materials": {
+      "title": "Materials used"
+    },
+    "upcoming": {
+      "title": "Next 7 days"
+    }
   }
 }
