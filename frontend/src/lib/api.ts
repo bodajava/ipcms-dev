@@ -70,6 +70,17 @@ export async function apiFetch(
   init: RequestInit = {},
   retryOn401 = true,
 ): Promise<Response> {
+  // On a hard load a page's queries mount before AuthProvider starts the
+  // session restore (child effects run first), so without this each one went
+  // out with no token, came back 401 and rotated the refresh token a second
+  // time. Until the first restore of this page load has settled, a call with
+  // no token waits for it — sharing the one in-flight refresh — instead.
+  let waitedForSession = false;
+  if (!accessToken && !sessionSettled && retryOn401 && !path.startsWith("/auth/")) {
+    waitedForSession = true;
+    await restoreSession().catch(() => null);
+  }
+
   const headers = new Headers(init.headers);
   if (init.body) headers.set("Content-Type", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
@@ -80,7 +91,7 @@ export async function apiFetch(
     credentials: "include",
   });
 
-  if (res.status === 401 && retryOn401 && path !== "/auth/refresh") {
+  if (res.status === 401 && retryOn401 && !waitedForSession && path !== "/auth/refresh") {
     const refreshed = await restoreSession();
     if (refreshed) return apiFetch(path, init, false);
   }
@@ -128,6 +139,11 @@ export async function confirmPasswordReset(input: { email: string; code: string;
 // user out. This promise collapses them into a single round trip.
 let inFlightRefresh: Promise<SessionResponse | null> | null = null;
 
+// Set once the first refresh of this page load has returned, either way.
+// After that a call without a token is simply anonymous (the sign-in and
+// setup pages), and apiFetch no longer waits for a restore first.
+let sessionSettled = false;
+
 // Told about every silent refresh, so the signed-in user (and with it their
 // permissions) is replaced when an administrator has changed them — at the
 // latest when the 15-minute access token next expires.
@@ -160,6 +176,7 @@ export function restoreSession(): Promise<SessionResponse | null> {
       return session;
     } finally {
       inFlightRefresh = null;
+      sessionSettled = true;
     }
   })();
 
