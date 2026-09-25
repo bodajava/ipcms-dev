@@ -29,8 +29,10 @@ import { RateLimit } from '../rate-limit/rate-limit.decorator';
 import { OtpService } from './otp/otp.service';
 import {
   AnyAuthenticated,
+  CustomerAccessible,
   RequirePermission,
 } from '../permissions/require-permission.decorator';
+import { RoleName } from '../../generated/prisma/enums';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -152,6 +154,7 @@ export class AuthController {
   }
 
   @AnyAuthenticated()
+  @CustomerAccessible()
   @Get('me')
   @ApiOperation({
     summary: 'Current authenticated user, resolved fresh from the database',
@@ -159,7 +162,11 @@ export class AuthController {
   async me(@CurrentUser() user: JwtPayload) {
     const record = await this.prisma.user.findUnique({
       where: { id: user.sub },
-      include: { role: true, branch: true },
+      include: {
+        role: true,
+        branch: true,
+        customer: { select: { id: true, name: true } },
+      },
     });
     if (!record) return null;
     return {
@@ -168,6 +175,7 @@ export class AuthController {
       fullName: record.fullName,
       role: record.role.name,
       branch: record.branch,
+      customer: record.customer,
       permissions: await this.authService.permissionsFor(record),
     };
   }
@@ -178,7 +186,9 @@ export class AuthController {
     summary: 'Lists user accounts (users.read)',
   })
   async listUsers() {
+    // Staff accounts only: portal logins are managed from the customer file.
     const users = await this.prisma.user.findMany({
+      where: { role: { name: { not: RoleName.CUSTOMER } } },
       include: { role: true, branch: true },
       orderBy: { createdAt: 'asc' },
     });
@@ -215,6 +225,7 @@ export class AuthController {
   // Any signed-in user, for their own account only — the id comes from the
   // token, never from the body, so this cannot be aimed at someone else.
   @AnyAuthenticated()
+  @CustomerAccessible()
   @Post('change-password')
   @ApiOperation({ summary: 'Changes your own password' })
   changePassword(

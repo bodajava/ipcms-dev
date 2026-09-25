@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../../generated/prisma/client';
 import {
+  ComplaintChannel,
   ComplaintStatus,
   DeviceCondition,
   NonConformanceStatus,
@@ -588,6 +589,7 @@ export class OperationsReports {
           createdAt: true,
           resolvedAt: true,
           siteId: true,
+          channel: true,
           customer: { select: { name: true } },
           site: { select: { name: true } },
           _count: { select: { retreatments: true } },
@@ -629,6 +631,7 @@ export class OperationsReports {
         customer: c.customer.name,
         site: c.site?.name ?? null,
         subject: c.subject,
+        channel: c.channel,
         severity: c.severity,
         status: c.status,
         daysToResolve: toResolve,
@@ -656,6 +659,13 @@ export class OperationsReports {
           type: 'number',
           value: [...perSite.values()].filter((n) => n >= 2).length,
         },
+        // Raised by the customer themselves, through the portal.
+        {
+          key: 'fromPortal',
+          type: 'number',
+          value: raised.filter((c) => c.channel === ComplaintChannel.PORTAL)
+            .length,
+        },
         {
           key: 'highSeverity',
           type: 'number',
@@ -678,6 +688,7 @@ export class OperationsReports {
         { key: 'customer', type: 'text' },
         { key: 'site', type: 'text' },
         { key: 'subject', type: 'text' },
+        { key: 'channel', type: 'enum', enum: 'complaintChannel' },
         { key: 'severity', type: 'enum', enum: 'severity' },
         { key: 'status', type: 'enum', enum: 'status' },
         { key: 'daysToResolve', type: 'number' },

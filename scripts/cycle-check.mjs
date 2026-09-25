@@ -225,6 +225,28 @@ async function main() {
   if (remaining === 0) throw new Error('no follow-up visit remains');
   step(17, 'next visit already scheduled', `${remaining} remaining on the contract`);
 
+  // 18 the customer follows it all in the portal (بوابة العملاء)
+  const portalEmail = `cycle-${stamp}@portal.ipcms.test`;
+  await call('POST', `/customers/${customer.id}/portal-users`, {
+    contactId: customer.contacts?.[0]?.id,
+    email: portalEmail,
+    password: PASSWORD,
+  });
+  await signIn(portalEmail);
+  const summary = await call('GET', '/portal/summary');
+  if (summary.customer?.code !== customer.code) throw new Error('portal shows another customer');
+  const released = await call('GET', `/portal/service-reports/${workOrder.id}`);
+  if (released.reference !== workOrder.reference) throw new Error('portal service report mismatch');
+  const bills = await call('GET', '/portal/invoices');
+  if (!bills.items.some((i) => i.reference === invoice.reference)) throw new Error('invoice missing from the portal');
+  // …and nothing else: a portal login is refused on every staff route.
+  const refused = await call('GET', '/customers').then(
+    () => false,
+    (err) => / → 403 /.test(err.message),
+  );
+  if (!refused) throw new Error('a portal login reached a staff route');
+  step(18, 'customer sees the report and invoice in the portal', portalEmail);
+
   console.log(`\n  ${steps.length} steps, all green.\n`);
 }
 

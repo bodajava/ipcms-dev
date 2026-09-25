@@ -37,6 +37,7 @@ export const PERMISSION_KEYS = [
   "customers.read",
   "customers.write",
   "customers.delete",
+  "customers.managePortal",
   "sites.read",
   "sites.write",
   "devices.read",

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useAuth } from "@/components/auth-provider";
+import { Link } from "@/i18n/navigation";
 import type { AuthUser } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
@@ -90,7 +91,12 @@ export function LoginForm({ onSuccess }: { onSuccess: (user: AuthUser) => void }
             )}
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="password">{t("password")}</Label>
+            <div className="flex items-baseline justify-between gap-2">
+              <Label htmlFor="password">{t("password")}</Label>
+              <Link href="/reset-password" className="text-xs text-muted-foreground hover:text-foreground hover:underline">
+                {t("forgot")}
+              </Link>
+            </div>
             <Input
               id="password"
               type="password"

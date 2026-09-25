@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BellRing, CalendarX, PackageMinus, Scale, TriangleAlert } from "lucide-react";
+import { Bell, BellRing, CalendarX, MessageSquareWarning, PackageMinus, Scale, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import {
@@ -15,6 +15,7 @@ import {
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
+import { isPortalUser } from "@/lib/navigation";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -51,24 +52,26 @@ export function NotificationBell() {
   const relative = useRelativeTime();
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(0);
+  // A customer's portal login has no staff inbox (the API refuses it).
+  const staff = !!user && !isPortalUser(user);
 
   const { data: unread } = useQuery({
     queryKey: ["notifications", "unread-count"],
     queryFn: getUnreadNotificationCount,
-    enabled: !!user,
+    enabled: staff,
     refetchInterval: connected ? 120_000 : 30_000,
   });
   const { data: list } = useQuery({
     queryKey: ["notifications", "latest"],
     queryFn: () => getNotifications(1, 15),
-    enabled: !!user && open,
+    enabled: staff && open,
   });
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["notifications"] });
   const readOne = useMutation({ mutationFn: markNotificationRead, onSuccess: refresh });
   const readAll = useMutation({ mutationFn: markAllNotificationsRead, onSuccess: refresh });
 
-  if (!user) return null;
+  if (!staff) return null;
   const count = unread?.count ?? 0;
 
   const openItem = (n: NotificationRow) => {
@@ -108,7 +111,10 @@ export function NotificationBell() {
         <div className="max-h-96 overflow-y-auto">
           {list?.items.length ? (
             list.items.map((n) => {
-              const Icon = (n.params?.alertKind && ICONS[n.params.alertKind]) || Bell;
+              const Icon =
+                n.kind === "PORTAL_COMPLAINT"
+                  ? MessageSquareWarning
+                  : (n.params?.alertKind && ICONS[n.params.alertKind]) || Bell;
               return (
                 <DropdownMenuItem
                   key={n.id}

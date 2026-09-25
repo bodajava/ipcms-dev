@@ -39,6 +39,11 @@ interface Snapshot {
 type Caller = Pick<JwtPayload, 'sub' | 'role'>;
 
 const ALL: ReadonlySet<PermissionKey> = new Set(PERMISSION_KEYS);
+const NONE: ReadonlySet<PermissionKey> = new Set();
+/** The roles the matrix shows: everyone but the customer portal login. */
+const STAFF_ROLES = Object.values(RoleName).filter(
+  (r) => r !== RoleName.CUSTOMER,
+);
 
 /**
  * (role grants ∪ unexpired ALLOW) − unexpired DENY.
@@ -89,6 +94,8 @@ export class PermissionsService {
   /** The caller's effective permissions. Senior management holds them all. */
   async forUser(user: Caller): Promise<ReadonlySet<PermissionKey>> {
     if (user.role === SUPERUSER_ROLE) return ALL;
+    // A portal login holds no permissions, whatever the tables say.
+    if (user.role === RoleName.CUSTOMER) return NONE;
     const snapshot = await this.getSnapshot();
     return computeEffective(
       snapshot.byRole.get(user.role) ?? [],
@@ -99,6 +106,27 @@ export class PermissionsService {
 
   async has(user: Caller, key: PermissionKey): Promise<boolean> {
     return (await this.forUser(user)).has(key);
+  }
+
+  /**
+   * Active staff who hold a permission after their exceptions: the people
+   * a notification about that kind of work should reach. Portal logins hold
+   * nothing and are never listed.
+   */
+  async holders(
+    key: PermissionKey,
+  ): Promise<{ id: string; branchId: string | null }[]> {
+    const users = await this.prisma.user.findMany({
+      where: { isActive: true, role: { name: { not: RoleName.CUSTOMER } } },
+      select: { id: true, branchId: true, role: { select: { name: true } } },
+    });
+    const out: { id: string; branchId: string | null }[] = [];
+    for (const u of users) {
+      if (await this.has({ sub: u.id, role: u.role.name }, key)) {
+        out.push({ id: u.id, branchId: u.branchId });
+      }
+    }
+    return out;
   }
 
   /** Drops the cached snapshot so the next check reads the database. */
@@ -281,7 +309,7 @@ export class PermissionsService {
       select: { name: true, permissions: { select: { permissionKey: true } } },
     });
     const byName = new Map(rows.map((r) => [r.name, r]));
-    return Object.values(RoleName).map((role) => ({
+    return STAFF_ROLES.map((role) => ({
       role,
       locked: role === SUPERUSER_ROLE,
       permissions:
@@ -316,6 +344,11 @@ export class PermissionsService {
     if (role === SUPERUSER_ROLE) {
       throw new BadRequestException(
         'Senior management holds every permission and cannot be edited',
+      );
+    }
+    if (role === RoleName.CUSTOMER) {
+      throw new BadRequestException(
+        'Portal accounts hold no permissions and cannot be granted any',
       );
     }
     const wanted = this.assertGrantable(keys);
@@ -477,6 +510,11 @@ export class PermissionsService {
     if (user.role.name === SUPERUSER_ROLE) {
       throw new BadRequestException(
         'Senior management holds every permission; exceptions do not apply',
+      );
+    }
+    if (user.role.name === RoleName.CUSTOMER) {
+      throw new BadRequestException(
+        'Portal accounts hold no permissions; exceptions do not apply',
       );
     }
 

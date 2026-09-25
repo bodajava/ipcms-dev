@@ -14,7 +14,12 @@ import type {
 } from '../auth/authenticated-request';
 import { PermissionsService } from './permissions.service';
 import type { PermissionKey } from './permission-catalogue';
-import { PERMISSIONS_KEY } from './require-permission.decorator';
+import {
+  CUSTOMER_ACCESSIBLE_KEY,
+  CUSTOMER_ONLY_KEY,
+  PERMISSIONS_KEY,
+} from './require-permission.decorator';
+import { IS_PUBLIC_KEY } from '../auth/decorators/public.decorator';
 
 /**
  * Runs after JwtAuthGuard. Reads `@RequirePermission(...)` and checks the
@@ -39,6 +44,24 @@ export class PermissionsGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const targets = [context.getHandler(), context.getClass()];
+    const flag = (key: string) =>
+      this.reflector.getAllAndOverride<boolean | undefined>(key, targets) ===
+      true;
+
+    // Customer portal logins are default-deny: they reach public routes, the
+    // routes marked @CustomerAccessible (their session) and the portal —
+    // nothing else, whatever the route's other rules say. Staff never reach
+    // the portal, whose every query is scoped to one customer.
+    const caller = this.getRequest(context).user;
+    const isCustomer = caller?.role === RoleName.CUSTOMER;
+    if (flag(CUSTOMER_ONLY_KEY)) {
+      if (!isCustomer)
+        throw new ForbiddenException('The customer portal is for customers');
+      return true;
+    }
+    if (isCustomer && !flag(CUSTOMER_ACCESSIBLE_KEY) && !flag(IS_PUBLIC_KEY)) {
+      throw new ForbiddenException('Not available to portal accounts');
+    }
     const required = this.reflector.getAllAndOverride<
       PermissionKey[] | undefined
     >(PERMISSIONS_KEY, targets);

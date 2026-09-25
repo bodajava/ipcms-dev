@@ -55,6 +55,7 @@
       "password": "Password",
       "emailPlaceholder": "you@company.com",
       "passwordPlaceholder": "Your password",
+      "forgot": "Forgot your password?",
       "submit": "Sign in",
       "submitting": "Signing in…",
       "invalid": "Incorrect email or password.",
@@ -76,7 +77,8 @@
       "WAREHOUSE": "Warehouse",
       "FINANCE": "Finance",
       "QUALITY_OFFICER": "Quality Officer",
-      "MARKETING": "Marketing"
+      "MARKETING": "Marketing",
+      "CUSTOMER": "Customer (portal)"
     },
     "changePassword": {
       "trigger": "Change password",
@@ -92,6 +94,31 @@
       "validation": {
         "tooShort": "Use at least {count} characters.",
         "mismatch": "The two new passwords do not match."
+      }
+    },
+    "reset": {
+      "title": "Reset your password",
+      "requestHint": "Enter the email you sign in with and we will send you a six-digit code.",
+      "confirmHint": "If {email} has an account, a code is on its way. It expires in 10 minutes.",
+      "doneHint": "Your password has been changed and every other device has been signed out. Sign in with the new password.",
+      "email": "Email",
+      "send": "Send code",
+      "sending": "Sending…",
+      "code": "Six-digit code",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "save": "Set new password",
+      "saving": "Saving…",
+      "resend": "Send a new code",
+      "backToLogin": "Back to sign in",
+      "error": "Something went wrong. Please try again.",
+      "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
+      "invalidCode": "That code is wrong or has expired.",
+      "validation": {
+        "email": "Enter a valid email address.",
+        "code": "Enter the six digits from the email.",
+        "password": "The password needs at least {min} characters.",
+        "mismatch": "The two passwords do not match."
       }
     },
     "myHr": "My HR",
@@ -1004,6 +1031,10 @@
       }
     }
   },
+  "complaintChannel": {
+    "STAFF": "Staff",
+    "PORTAL": "Portal"
+  },
   "invoices": {
     "title": "Invoices",
     "subtitle": "Billing and collection.",
@@ -1674,7 +1705,9 @@
         "marketingSpend": "Marketing spend",
         "costPerLead": "Cost per lead",
         "costPerWin": "Cost per win",
-        "newCustomers": "New customers"
+        "newCustomers": "New customers",
+        "channel": "Raised via",
+        "fromPortal": "From the portal"
       },
       "items": {
         "revenue": {
@@ -2473,7 +2506,8 @@
       "WAREHOUSE": "Warehouse",
       "FINANCE": "Finance",
       "QUALITY_OFFICER": "Quality officer",
-      "MARKETING": "Marketing"
+      "MARKETING": "Marketing",
+      "CUSTOMER": "Customer (portal)"
     },
     "form": {
       "trigger": "Add record",
@@ -2955,7 +2989,8 @@
       "customers": {
         "read": "View",
         "write": "Add & edit",
-        "delete": "Deactivate"
+        "delete": "Deactivate",
+        "managePortal": "Manage customer portal access"
       },
       "sites": {
         "read": "View",
@@ -4057,6 +4092,7 @@
     "viewAll": "Open alert center",
     "emailDigest": "Email me a daily stock digest",
     "justNow": "just now",
+    "portalComplaint": "{customer} raised complaint {reference} in the portal: {subject}",
     "stock": {
       "LOW_STOCK": "{product} is running low: {quantity} {unit} left (reorder at {threshold})",
       "WAREHOUSE_LOW_STOCK": "{product} is low in {warehouse}: {quantity} {unit} (reorder at {threshold})",
@@ -4858,7 +4894,8 @@
       "contracts": "Contracts",
       "visits": "Visits",
       "complaints": "Complaints",
-      "invoices": "Invoices"
+      "invoices": "Invoices",
+      "portal": "Portal access"
     },
     "columns": {
       "name": "Name",
@@ -4875,6 +4912,30 @@
       "due": "Due",
       "total": "Total",
       "status": "Status"
+    },
+    "portal": {
+      "title": "Portal access",
+      "invite": "Give portal access",
+      "inviteTitle": "Give a contact portal access",
+      "inviteDescription": "They will see only this customer's visits, reports, invoices and complaints. Share the initial password with them securely.",
+      "contact": "Contact",
+      "otherPerson": "Someone else",
+      "fullName": "Full name",
+      "email": "Email (sign-in)",
+      "password": "Initial password",
+      "empty": "Nobody at this customer can sign in to the portal yet.",
+      "error": "Could not load portal access.",
+      "lastLogin": "last signed in {date}",
+      "neverSignedIn": "never signed in",
+      "active": "Active",
+      "suspended": "Suspended",
+      "suspend": "Suspend",
+      "restore": "Restore",
+      "validation": {
+        "email": "An email address is needed to sign in.",
+        "name": "Enter the person's name.",
+        "password": "The password needs at least 8 characters."
+      }
     }
   },
   "employeeDashboard": {
@@ -4939,6 +5000,147 @@
     },
     "upcoming": {
       "title": "Next 7 days"
+    }
+  },
+  "portal": {
+    "brand": "Customer portal",
+    "navLabel": "Portal sections",
+    "signOut": "Sign out",
+    "changePassword": "Change password",
+    "downloadPdf": "Download PDF",
+    "nav": {
+      "overview": "Overview",
+      "visits": "Visits",
+      "invoices": "Invoices",
+      "complaints": "Complaints",
+      "contracts": "Contracts & sites"
+    },
+    "home": {
+      "title": "Welcome",
+      "subtitle": "Your service at a glance.",
+      "error": "Could not load your overview.",
+      "nextVisit": "Next visit",
+      "noNextVisit": "No visit is scheduled yet.",
+      "upcoming30d": "Visits in the next 30 days",
+      "completed90d": "Visits done (90 days)",
+      "outstanding": "Balance due",
+      "overdue": "{amount} overdue",
+      "openComplaints": "Open complaints",
+      "reports": "Latest service reports",
+      "allVisits": "All visits",
+      "noReports": "No service reports yet.",
+      "viewReport": "View report",
+      "actions": "What we need from you ({count})",
+      "noActions": "Nothing needed from you right now."
+    },
+    "visits": {
+      "title": "Visits",
+      "subtitle": "Scheduled and past visits, with their service reports.",
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "site": "Site",
+      "allSites": "All sites",
+      "viewReport": "View report",
+      "inReview": "Report in review",
+      "emptyUpcoming": "No upcoming visits.",
+      "emptyPast": "No past visits.",
+      "columns": {
+        "when": "When",
+        "site": "Site",
+        "service": "Service",
+        "technician": "Technician",
+        "status": "Status",
+        "report": "Report"
+      }
+    },
+    "report": {
+      "title": "Service report {reference}",
+      "loading": "Service report",
+      "error": "Could not load this report.",
+      "date": "Serviced on",
+      "technician": "Technician",
+      "service": "Service",
+      "site": "Site",
+      "findings": "Findings",
+      "noFindings": "No pest activity was found.",
+      "materials": "Materials used",
+      "product": "Product",
+      "ingredient": "Active ingredient",
+      "batch": "Batch",
+      "quantity": "Quantity",
+      "workDone": "Work done",
+      "advice": "After-service advice",
+      "photos": "Photos"
+    },
+    "invoices": {
+      "title": "Invoices",
+      "subtitle": "Your invoices, payments and balance.",
+      "empty": "No invoices yet.",
+      "overdue": "Overdue",
+      "open": "Open",
+      "columns": {
+        "reference": "Invoice",
+        "issued": "Issued",
+        "due": "Due",
+        "total": "Total",
+        "balance": "Balance",
+        "status": "Status",
+        "action": "Action"
+      }
+    },
+    "invoice": {
+      "title": "Invoice {reference}",
+      "loading": "Invoice",
+      "error": "Could not load this invoice.",
+      "dates": "Issued {issued} · due {due}",
+      "description": "Description",
+      "quantity": "Qty",
+      "unitPrice": "Unit price",
+      "lineTotal": "Amount",
+      "subtotal": "Subtotal",
+      "tax": "Tax",
+      "total": "Total",
+      "paid": "Paid",
+      "balance": "Balance",
+      "payments": "Payments"
+    },
+    "complaints": {
+      "title": "Complaints",
+      "subtitle": "Tell us when something is not right, and follow what we did.",
+      "empty": "No complaints raised.",
+      "columns": {
+        "reference": "Reference",
+        "raised": "Raised",
+        "subject": "Subject",
+        "site": "Site",
+        "severity": "Severity",
+        "status": "Status"
+      }
+    },
+    "newComplaint": {
+      "trigger": "New complaint",
+      "title": "Raise a complaint",
+      "description": "Our quality team will follow it up and you can track it here.",
+      "subject": "Subject",
+      "details": "What happened",
+      "site": "Site",
+      "anySite": "Not about a specific site",
+      "severity": "How serious is it",
+      "validation": {
+        "subject": "Give the complaint a short subject.",
+        "description": "Describe what happened in at least a sentence."
+      }
+    },
+    "contracts": {
+      "title": "Contracts & sites",
+      "subtitle": "What we look after, and where.",
+      "contractsHeading": "Contracts",
+      "sitesHeading": "Sites",
+      "empty": "No contracts yet.",
+      "value": "Value",
+      "visits": "{completed} visits done · {scheduled} scheduled · {missed} missed",
+      "lastVisit": "Last visit {date}",
+      "nextVisit": "next {date}"
     }
   }
 }

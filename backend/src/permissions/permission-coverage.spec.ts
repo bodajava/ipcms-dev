@@ -6,6 +6,8 @@ import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 import { isPermissionKey } from './permission-catalogue';
 import {
   ANY_AUTHENTICATED_KEY,
+  CUSTOMER_ACCESSIBLE_KEY,
+  CUSTOMER_ONLY_KEY,
   PERMISSIONS_KEY,
 } from './require-permission.decorator';
 
@@ -85,7 +87,8 @@ describe('permission coverage', () => {
         (r) =>
           !r.meta(PERMISSIONS_KEY) &&
           !r.meta(IS_PUBLIC_KEY) &&
-          !r.meta(ANY_AUTHENTICATED_KEY),
+          !r.meta(ANY_AUTHENTICATED_KEY) &&
+          !r.meta(CUSTOMER_ONLY_KEY),
       )
       .map((r) => `${r.route} (${r.controller}.${r.handler})`);
     expect(missing).toEqual([]);
@@ -112,6 +115,23 @@ describe('permission coverage', () => {
     expect(admin.length).toBeGreaterThanOrEqual(6);
     for (const r of admin) {
       expect(r.meta(PERMISSIONS_KEY)).toEqual(['permissions.manage']);
+    }
+  });
+
+  // A portal login is default-deny (PermissionsGuard). This pins exactly
+  // which routes it can reach, so opening one more is a deliberate change.
+  it('lets customer portal logins reach only the portal and their session', () => {
+    const open = routes
+      .filter((r) => r.meta(CUSTOMER_ACCESSIBLE_KEY))
+      .map((r) => r.route)
+      .filter((route) => !route.includes(' /portal/'))
+      .sort();
+    expect(open).toEqual(['GET /auth/me', 'POST /auth/change-password']);
+    const portal = routes.filter((r) => r.route.includes(' /portal/'));
+    expect(portal.length).toBeGreaterThanOrEqual(10);
+    for (const r of portal) {
+      expect(r.meta(CUSTOMER_ONLY_KEY)).toBe(true);
+      expect(r.meta(PERMISSIONS_KEY)).toBeUndefined();
     }
   });
 });

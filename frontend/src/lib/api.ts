@@ -22,6 +22,8 @@ export interface AuthUser {
    * server resolved them when the session was issued or last refreshed.
    */
   permissions: string[];
+  /** Set for a customer portal login: the one customer it belongs to. */
+  customer?: { id: string; name: string } | null;
 }
 
 export interface SessionResponse {
@@ -97,6 +99,26 @@ export async function login(email: string, password: string): Promise<SessionRes
   const session: SessionResponse = await res.json();
   setAccessToken(session.accessToken);
   return session;
+}
+
+// Password reset by emailed one-time code. Both calls are public, and the
+// request answers the same whether or not the address has an account.
+export async function requestPasswordReset(email: string): Promise<void> {
+  const res = await apiFetch(
+    "/auth/password-reset/request",
+    { method: "POST", body: JSON.stringify({ email }) },
+    false,
+  );
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+}
+
+export async function confirmPasswordReset(input: { email: string; code: string; newPassword: string }): Promise<void> {
+  const res = await apiFetch(
+    "/auth/password-reset/confirm",
+    { method: "POST", body: JSON.stringify(input) },
+    false,
+  );
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
 }
 
 // Concurrent callers must share one refresh. The server rotates the refresh
@@ -465,6 +487,9 @@ export interface ComplaintRow {
   customer: { id: string; name: string };
   site: { id: string; name: string } | null;
   assignedTo: { id: string; fullName: string } | null;
+  /** STAFF, or PORTAL when the customer raised it through the portal. */
+  channel?: 'STAFF' | 'PORTAL';
+  raisedBy?: { id: string; fullName: string } | null;
 }
 
 export const getComplaints = (page = 1, pageSize = 25) =>
@@ -3203,11 +3228,15 @@ export interface NotificationParams {
   quantity?: string;
   threshold?: string;
   expiryDate?: string;
+  // PORTAL_COMPLAINT: a customer raised a complaint through the portal.
+  reference?: string;
+  customer?: string;
+  subject?: string;
 }
 
 export interface NotificationRow {
   id: string;
-  kind: 'STOCK_ALERT';
+  kind: 'STOCK_ALERT' | 'PORTAL_COMPLAINT';
   params: NotificationParams | null;
   href: string | null;
   readAt: string | null;
@@ -4392,3 +4421,180 @@ export interface StaffOverview {
 /** "me" for the signed-in employee's own dashboard. */
 export const getStaffOverview = (userId: string, days = 30) =>
   getJson<StaffOverview>(`/staff/${userId === 'me' ? 'me' : encodeURIComponent(userId)}/overview?days=${days}`);
+
+// --- customer portal (بوابة العملاء) -------------------------------------------
+
+type Bilingual = { nameAr: string; nameEn: string };
+
+export interface PortalSummary {
+  customer: { code: string; name: string } | null;
+  activeSites: number;
+  activeContracts: number;
+  nextVisit: { reference: string; scheduledAt: string; site: { name: string }; serviceType: Bilingual | null } | null;
+  upcomingVisits30d: number;
+  completedVisits90d: number;
+  openComplaints: number;
+  outstandingAmount: string;
+  overdueAmount: string;
+  recentServiceReports: { workOrderId: string; reference: string; completedAt: string | null; site: string }[];
+  actionItems: number;
+}
+
+export interface PortalSite {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  activeContracts: number;
+  lastVisitAt: string | null;
+  nextVisitAt: string | null;
+}
+
+export interface PortalContract {
+  id: string;
+  reference: string;
+  status: string;
+  frequency: string;
+  visitsPerPeriod: number;
+  startDate: string;
+  endDate: string;
+  value: string;
+  site: { name: string };
+  services: Bilingual[];
+  visits: { scheduled: number; completed: number; missed: number };
+}
+
+export interface PortalVisit {
+  id: string;
+  reference: string;
+  status: string;
+  kind: string;
+  scheduledAt: string;
+  site: { id: string; name: string };
+  serviceType: Bilingual | null;
+  technician: { fullName: string } | null;
+  serviceReport: { workOrderId: string; completedAt: string | null } | null;
+}
+
+export interface PortalServiceReport {
+  id: string;
+  reference: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  treatmentNotes: string | null;
+  postServiceAdvice: string | null;
+  photos: string[];
+  visit: {
+    reference: string;
+    scheduledAt: string;
+    kind: string;
+    site: { name: string; address: string; city: string };
+    serviceType: Bilingual | null;
+    technician: { fullName: string } | null;
+  };
+  observations: { severity: string; locationNote: string | null; pestType: Bilingual }[];
+  materials: {
+    quantity: string;
+    dosageNote: string | null;
+    batch: {
+      batchNo: string;
+      expiryDate: string | null;
+      product: Bilingual & { unit: string; activeIngredient: string | null; registrationNo: string | null };
+    };
+  }[];
+}
+
+export interface PortalInvoiceRow {
+  id: string;
+  reference: string;
+  status: string;
+  issueDate: string;
+  dueDate: string;
+  total: string;
+  amountPaid: string;
+  balance: string;
+  overdue: boolean;
+}
+
+export interface PortalInvoice {
+  id: string;
+  reference: string;
+  status: string;
+  issueDate: string;
+  dueDate: string;
+  subtotal: string;
+  taxRate: string;
+  taxTotal: string;
+  total: string;
+  amountPaid: string;
+  contract: { reference: string } | null;
+  lines: { description: string; quantity: string; unitPrice: string; lineTotal: string }[];
+  payments: { paidAt: string; method: string; amount: string; reference: string | null }[];
+}
+
+export interface PortalComplaint {
+  id: string;
+  reference: string;
+  subject: string;
+  status: string;
+  severity: string;
+  channel: string;
+  createdAt: string;
+  resolvedAt: string | null;
+  correctiveAction: string | null;
+  site: { name: string } | null;
+}
+
+export interface PortalActionItem {
+  id: string;
+  kind: string;
+  description: string;
+  frequency: string | null;
+  pestType: Bilingual | null;
+  planReference: string;
+  agreedAt: string | null;
+  site: string;
+}
+
+export const getPortalSummary = () => getJson<PortalSummary>('/portal/summary');
+export const getPortalSites = () => getJson<PortalSite[]>('/portal/sites');
+export const getPortalContracts = () => getJson<PortalContract[]>('/portal/contracts');
+export const getPortalVisits = (page: number, when: 'upcoming' | 'past', siteId?: string) =>
+  getJson<Paginated<PortalVisit>>(
+    `/portal/visits?page=${page}&pageSize=20&when=${when}${siteId ? `&siteId=${encodeURIComponent(siteId)}` : ''}`,
+  );
+export const getPortalServiceReport = (workOrderId: string) =>
+  getJson<PortalServiceReport>(`/portal/service-reports/${encodeURIComponent(workOrderId)}`);
+export const getPortalInvoices = (page: number) =>
+  getJson<Paginated<PortalInvoiceRow>>(`/portal/invoices?page=${page}&pageSize=20`);
+export const getPortalInvoice = (id: string) => getJson<PortalInvoice>(`/portal/invoices/${encodeURIComponent(id)}`);
+export const getPortalComplaints = (page: number) =>
+  getJson<Paginated<PortalComplaint>>(`/portal/complaints?page=${page}&pageSize=20`);
+export const createPortalComplaint = (input: { subject: string; description: string; siteId?: string; severity?: string }) =>
+  postJson<{ id: string; reference: string }>('/portal/complaints', input);
+export const getPortalActionItems = () => getJson<PortalActionItem[]>('/portal/action-items');
+export const downloadPortalServiceReportPdf = (workOrderId: string, locale: string) =>
+  downloadPdf(`/portal/service-reports/${encodeURIComponent(workOrderId)}/pdf?locale=${locale === 'ar' ? 'ar' : 'en'}`);
+export const downloadPortalInvoicePdf = (id: string, locale: string) =>
+  downloadPdf(`/portal/invoices/${encodeURIComponent(id)}/pdf?locale=${locale === 'ar' ? 'ar' : 'en'}`);
+
+// Staff side: who at a customer can sign in to the portal.
+export interface PortalUserRow {
+  id: string;
+  email: string;
+  fullName: string;
+  isActive: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  customerContactId: string | null;
+}
+export const getCustomerPortalUsers = (customerId: string) =>
+  getJson<PortalUserRow[]>(`/customers/${encodeURIComponent(customerId)}/portal-users`);
+export const inviteCustomerPortalUser = (
+  customerId: string,
+  input: { contactId?: string; email?: string; fullName?: string; password: string },
+) => postJson<PortalUserRow>(`/customers/${encodeURIComponent(customerId)}/portal-users`, input);
+export const setCustomerPortalUserActive = (customerId: string, userId: string, isActive: boolean) =>
+  patchJson<PortalUserRow>(`/customers/${encodeURIComponent(customerId)}/portal-users/${encodeURIComponent(userId)}`, {
+    isActive,
+  });

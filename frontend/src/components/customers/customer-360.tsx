@@ -30,6 +30,7 @@ import { ProfitabilityDialog } from "@/components/dashboard/profitability-dialog
 import { ReportChart } from "@/components/reports/center/report-chart";
 import { formatValue, numberLocale } from "@/components/reports/center/format";
 import { KpiTile } from "@/components/dashboard/kpi-tile";
+import { PortalAccessCard } from "@/components/customers/portal-access-card";
 
 export function Customer360Skeleton() {
   return (
@@ -383,6 +384,7 @@ function RecordTabs({ customerId, seesMoney }: { customerId: string; seesMoney: 
     { key: "visits", show: can(user, "visits.list") },
     { key: "complaints", show: can(user, "complaints.read") },
     { key: "invoices", show: seesMoney && can(user, "invoices.read") },
+    { key: "portal", show: can(user, "customers.read") },
   ].filter((x) => x.show);
   if (!tabs.length) return null;
   return (
@@ -396,7 +398,11 @@ function RecordTabs({ customerId, seesMoney }: { customerId: string; seesMoney: 
       </TabsList>
       {tabs.map((x) => (
         <TabsContent key={x.key} value={x.key}>
-          <RecordList kind={x.key as RecordKind} customerId={customerId} />
+          {x.key === "portal" ? (
+            <PortalAccessCard customerId={customerId} />
+          ) : (
+            <RecordList kind={x.key as RecordKind} customerId={customerId} />
+          )}
         </TabsContent>
       ))}
     </Tabs>

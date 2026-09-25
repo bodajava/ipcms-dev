@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import 'reflect-metadata';
+import bcrypt from 'bcryptjs';
 import { execFileSync } from 'node:child_process';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient, Prisma } from '../generated/prisma/client';
@@ -2449,6 +2450,43 @@ async function main() {
       });
     }
   }
+
+  console.log('Customer portal login…');
+  // A portal account for the customer whose work has been reviewed, so the
+  // portal has service reports to show. Users are not wiped with the
+  // operational tables, so this upserts and re-links it to the fresh rows.
+  const released = await prisma.workOrder.findFirst({
+    where: { status: { in: ['APPROVED', 'CLOSED'] } },
+    orderBy: { completedAt: 'desc' },
+    select: { visit: { select: { site: { select: { customerId: true } } } } },
+  });
+  const portalCustomerId = released?.visit.site.customerId ?? customers[1].id;
+  const portalContact = await prisma.customerContact.findFirst({
+    where: { customerId: portalCustomerId, isPrimary: true },
+    select: { id: true },
+  });
+  const customerRole = await prisma.role.upsert({
+    where: { name: 'CUSTOMER' },
+    update: {},
+    create: { name: 'CUSTOMER' },
+  });
+  await prisma.user.upsert({
+    where: { email: 'portal@ipcms.dev' },
+    update: {
+      roleId: customerRole.id,
+      customerId: portalCustomerId,
+      customerContactId: portalContact?.id ?? null,
+      isActive: true,
+    },
+    create: {
+      email: 'portal@ipcms.dev',
+      fullName: 'Customer portal (seed)',
+      passwordHash: await bcrypt.hash('ChangeMe123!', 10),
+      roleId: customerRole.id,
+      customerId: portalCustomerId,
+      customerContactId: portalContact?.id ?? null,
+    },
+  });
 
   console.log('\nDemo data seeded.');
 }

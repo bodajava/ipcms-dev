@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { useSetupStatus } from "@/components/setup/use-setup-status";
 import { useRouter } from "@/i18n/navigation";
+import { isPortalUser, landingPathFor } from "@/lib/navigation";
 
 /**
  * Gates the *content* region only — never the surrounding shell.
@@ -18,10 +19,22 @@ import { useRouter } from "@/i18n/navigation";
  * Unauthenticated visitors are still redirected; they just see the app frame
  * for the moment before it happens instead of a blank page.
  */
-export function RequireAuth({ children }: { children: React.ReactNode }) {
+export function RequireAuth({
+  children,
+  audience = "staff",
+}: {
+  children: React.ReactNode;
+  /**
+   * Who the page is for. A customer's portal login is sent to the portal
+   * from every staff page, and staff are sent home from the portal — the API
+   * refuses both anyway; this just avoids a screen full of 403s.
+   */
+  audience?: "staff" | "customer";
+}) {
   const { user, isLoading } = useAuth();
   const { data: setupStatus } = useSetupStatus();
   const router = useRouter();
+  const wrongAudience = !!user && isPortalUser(user) !== (audience === "customer");
 
   useEffect(() => {
     if (setupStatus && !setupStatus.configured) {
@@ -29,9 +42,10 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
       return;
     }
     if (!isLoading && !user) router.replace("/login");
-  }, [isLoading, user, setupStatus, router]);
+    else if (user && wrongAudience) router.replace(landingPathFor(user));
+  }, [isLoading, user, setupStatus, router, wrongAudience]);
 
-  if (isLoading || !user) return <ContentSkeleton />;
+  if (isLoading || !user || wrongAudience) return <ContentSkeleton />;
 
   return <>{children}</>;
 }

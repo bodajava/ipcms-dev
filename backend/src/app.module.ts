@@ -46,6 +46,7 @@ import { WorkOrdersModule } from './work-orders/work-orders.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { ComplaintsModule } from './complaints/complaints.module';
 import { InvoicesModule } from './invoices/invoices.module';
+import { PortalModule } from './portal/portal.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { BranchesModule } from './branches/branches.module';
 import { ProcurementModule } from './procurement/procurement.module';
@@ -116,6 +117,7 @@ import { FinanceModule } from './finance/finance.module';
     ProcurementModule,
     ComplaintsModule,
     InvoicesModule,
+    PortalModule,
     FinanceModule,
     DashboardModule,
   ],

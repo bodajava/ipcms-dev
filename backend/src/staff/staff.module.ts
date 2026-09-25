@@ -27,6 +27,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
+import { STAFF_ONLY } from '../auth/staff-only';
 import {
   AnyAuthenticated,
   RequirePermission,
@@ -80,7 +81,7 @@ export class StaffService {
    */
   async staff() {
     const users = await this.prisma.user.findMany({
-      where: { isActive: true },
+      where: { isActive: true, ...STAFF_ONLY },
       orderBy: { fullName: 'asc' },
       select: {
         id: true,
@@ -195,7 +196,7 @@ export class StaffService {
 
     const [staff, rows] = await Promise.all([
       this.prisma.user.findMany({
-        where: { isActive: true },
+        where: { isActive: true, ...STAFF_ONLY },
         orderBy: { fullName: 'asc' },
         select: { id: true, fullName: true, role: { select: { name: true } } },
       }),

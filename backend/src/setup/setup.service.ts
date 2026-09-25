@@ -22,6 +22,9 @@ const ALL_ROLES: RoleName[] = [
   RoleName.FINANCE,
   RoleName.QUALITY_OFFICER,
   RoleName.MARKETING,
+  // The customer portal login; created here so the first portal invite does
+  // not fail for want of a role row.
+  RoleName.CUSTOMER,
 ];
 
 /**

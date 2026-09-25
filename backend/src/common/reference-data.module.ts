@@ -1,6 +1,7 @@
 import { Controller, Get, Injectable, Module } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
+import { STAFF_ONLY } from '../auth/staff-only';
 import { AnyAuthenticated } from '../permissions/require-permission.decorator';
 import { RoleName } from '../../generated/prisma/enums';
 import { PdfModule } from '../pdf/pdf.module';
@@ -84,7 +85,7 @@ export class ReferenceDataService {
    */
   qualityOwners() {
     return this.prisma.user.findMany({
-      where: { isActive: true },
+      where: { isActive: true, ...STAFF_ONLY },
       select: { id: true, fullName: true, role: { select: { name: true } } },
       orderBy: { fullName: 'asc' },
     });

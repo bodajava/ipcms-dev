@@ -59,6 +59,8 @@ export const PERMISSION_MODULES = [
     read: [OM, SA, SU, FI, QO],
     write: [OM, SA],
     delete: [OM],
+    // Issue, suspend and restore a customer's portal logins (بوابة العملاء).
+    managePortal: [OM, SA],
   }),
   definePermissions('sites', {
     read: [OM, SA, SU, TE, QO],

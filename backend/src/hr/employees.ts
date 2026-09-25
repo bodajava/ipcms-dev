@@ -46,6 +46,7 @@ import {
   PayrollRunStatus,
 } from '../../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
+import { STAFF_ONLY } from '../auth/staff-only';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -332,7 +333,7 @@ export class EmployeesService {
   /** Accounts with no employee file yet, for onboarding. */
   unprofiled() {
     return this.prisma.user.findMany({
-      where: { employeeProfile: null },
+      where: { employeeProfile: null, ...STAFF_ONLY },
       orderBy: { fullName: 'asc' },
       select: {
         id: true,
@@ -712,8 +713,10 @@ export class EmployeesService {
   }
 
   private async assertUser(id: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id },
+    // A customer's portal login is an account, not an employee: it can
+    // never be given an employee file (and so never reach payroll).
+    const user = await this.prisma.user.findFirst({
+      where: { id, ...STAFF_ONLY },
       select: { id: true },
     });
     if (!user) throw new NotFoundException('User not found');

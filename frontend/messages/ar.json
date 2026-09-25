@@ -55,6 +55,7 @@
       "password": "كلمة المرور",
       "emailPlaceholder": "you@company.com",
       "passwordPlaceholder": "كلمة المرور الخاصة بك",
+      "forgot": "نسيت كلمة المرور؟",
       "submit": "تسجيل الدخول",
       "submitting": "جارٍ تسجيل الدخول…",
       "invalid": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
@@ -76,7 +77,8 @@
       "WAREHOUSE": "المخزن",
       "FINANCE": "المالية",
       "QUALITY_OFFICER": "مسؤول الجودة",
-      "MARKETING": "التسويق"
+      "MARKETING": "التسويق",
+      "CUSTOMER": "عميل (البوابة)"
     },
     "changePassword": {
       "trigger": "تغيير كلمة المرور",
@@ -92,6 +94,31 @@
       "validation": {
         "tooShort": "استخدم {count} أحرف على الأقل.",
         "mismatch": "كلمتا المرور الجديدتان غير متطابقتين."
+      }
+    },
+    "reset": {
+      "title": "إعادة تعيين كلمة المرور",
+      "requestHint": "أدخل البريد الإلكتروني الذي تسجل الدخول به وسنرسل إليك رمزًا من ستة أرقام.",
+      "confirmHint": "إذا كان للبريد {email} حساب فالرمز في طريقه إليك، وتنتهي صلاحيته خلال ١٠ دقائق.",
+      "doneHint": "تم تغيير كلمة المرور وتسجيل الخروج من كل الأجهزة الأخرى. سجّل الدخول بكلمة المرور الجديدة.",
+      "email": "البريد الإلكتروني",
+      "send": "إرسال الرمز",
+      "sending": "جارٍ الإرسال…",
+      "code": "الرمز المكوّن من ستة أرقام",
+      "newPassword": "كلمة المرور الجديدة",
+      "confirmPassword": "تأكيد كلمة المرور الجديدة",
+      "save": "تعيين كلمة المرور",
+      "saving": "جارٍ الحفظ…",
+      "resend": "إرسال رمز جديد",
+      "backToLogin": "العودة إلى تسجيل الدخول",
+      "error": "حدث خطأ، يرجى المحاولة مرة أخرى.",
+      "rateLimited": "محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.",
+      "invalidCode": "الرمز غير صحيح أو انتهت صلاحيته.",
+      "validation": {
+        "email": "أدخل بريدًا إلكترونيًا صحيحًا.",
+        "code": "أدخل الأرقام الستة الواردة في البريد.",
+        "password": "يجب ألا تقل كلمة المرور عن {min} أحرف.",
+        "mismatch": "كلمتا المرور غير متطابقتين."
       }
     },
     "myHr": "خدماتي الوظيفية",
@@ -1004,6 +1031,10 @@
       }
     }
   },
+  "complaintChannel": {
+    "STAFF": "الموظفون",
+    "PORTAL": "البوابة"
+  },
   "invoices": {
     "title": "الفواتير",
     "subtitle": "الفوترة والتحصيل.",
@@ -1674,7 +1705,9 @@
         "marketingSpend": "إنفاق التسويق",
         "costPerLead": "تكلفة العميل المحتمل",
         "costPerWin": "تكلفة الصفقة",
-        "newCustomers": "عملاء جدد"
+        "newCustomers": "عملاء جدد",
+        "channel": "مصدر الشكوى",
+        "fromPortal": "من بوابة العملاء"
       },
       "items": {
         "revenue": {
@@ -2473,7 +2506,8 @@
       "WAREHOUSE": "المخازن",
       "FINANCE": "المالية",
       "QUALITY_OFFICER": "مسؤول الجودة",
-      "MARKETING": "التسويق"
+      "MARKETING": "التسويق",
+      "CUSTOMER": "عميل (البوابة)"
     },
     "form": {
       "trigger": "إضافة سجل",
@@ -2955,7 +2989,8 @@
       "customers": {
         "read": "عرض",
         "write": "إضافة وتعديل",
-        "delete": "إيقاف"
+        "delete": "إيقاف",
+        "managePortal": "إدارة دخول العملاء إلى البوابة"
       },
       "sites": {
         "read": "عرض",
@@ -4057,6 +4092,7 @@
     "viewAll": "فتح مركز التنبيهات",
     "emailDigest": "أرسل لي ملخص المخزون يومياً بالبريد",
     "justNow": "الآن",
+    "portalComplaint": "قدّم {customer} الشكوى {reference} عبر البوابة: {subject}",
     "stock": {
       "LOW_STOCK": "{product} قارب على النفاد: متبقٍ {quantity} {unit} (حد الطلب {threshold})",
       "WAREHOUSE_LOW_STOCK": "{product} منخفض في {warehouse}: {quantity} {unit} (حد الطلب {threshold})",
@@ -4858,7 +4894,8 @@
       "contracts": "العقود",
       "visits": "الزيارات",
       "complaints": "الشكاوى",
-      "invoices": "الفواتير"
+      "invoices": "الفواتير",
+      "portal": "دخول البوابة"
     },
     "columns": {
       "name": "الاسم",
@@ -4875,6 +4912,30 @@
       "due": "الاستحقاق",
       "total": "الإجمالي",
       "status": "الحالة"
+    },
+    "portal": {
+      "title": "الدخول إلى البوابة",
+      "invite": "منح دخول البوابة",
+      "inviteTitle": "منح جهة اتصال دخول البوابة",
+      "inviteDescription": "سيرون زيارات هذا العميل وتقاريره وفواتيره وشكاواه فقط. شاركوا كلمة المرور الأولى معهم بأمان.",
+      "contact": "جهة الاتصال",
+      "otherPerson": "شخص آخر",
+      "fullName": "الاسم الكامل",
+      "email": "البريد الإلكتروني (للدخول)",
+      "password": "كلمة المرور الأولى",
+      "empty": "لا أحد لدى هذا العميل يمكنه دخول البوابة بعد.",
+      "error": "تعذر تحميل بيانات الدخول.",
+      "lastLogin": "آخر دخول {date}",
+      "neverSignedIn": "لم يسجل الدخول بعد",
+      "active": "نشط",
+      "suspended": "موقوف",
+      "suspend": "إيقاف",
+      "restore": "استعادة",
+      "validation": {
+        "email": "يلزم بريد إلكتروني لتسجيل الدخول.",
+        "name": "أدخلوا اسم الشخص.",
+        "password": "يجب ألا تقل كلمة المرور عن ٨ أحرف."
+      }
     }
   },
   "employeeDashboard": {
@@ -4939,6 +5000,147 @@
     },
     "upcoming": {
       "title": "الأيام السبعة القادمة"
+    }
+  },
+  "portal": {
+    "brand": "بوابة العملاء",
+    "navLabel": "أقسام البوابة",
+    "signOut": "تسجيل الخروج",
+    "changePassword": "تغيير كلمة المرور",
+    "downloadPdf": "تنزيل PDF",
+    "nav": {
+      "overview": "نظرة عامة",
+      "visits": "الزيارات",
+      "invoices": "الفواتير",
+      "complaints": "الشكاوى",
+      "contracts": "العقود والمواقع"
+    },
+    "home": {
+      "title": "مرحبًا بكم",
+      "subtitle": "خدمتكم في لمحة.",
+      "error": "تعذر تحميل النظرة العامة.",
+      "nextVisit": "الزيارة القادمة",
+      "noNextVisit": "لا توجد زيارة مجدولة بعد.",
+      "upcoming30d": "زيارات خلال ٣٠ يومًا",
+      "completed90d": "زيارات منجزة (٩٠ يومًا)",
+      "outstanding": "الرصيد المستحق",
+      "overdue": "{amount} متأخر السداد",
+      "openComplaints": "شكاوى مفتوحة",
+      "reports": "أحدث تقارير الخدمة",
+      "allVisits": "كل الزيارات",
+      "noReports": "لا توجد تقارير خدمة بعد.",
+      "viewReport": "عرض التقرير",
+      "actions": "المطلوب منكم ({count})",
+      "noActions": "لا شيء مطلوب منكم حاليًا."
+    },
+    "visits": {
+      "title": "الزيارات",
+      "subtitle": "الزيارات المجدولة والسابقة وتقارير الخدمة.",
+      "upcoming": "القادمة",
+      "past": "السابقة",
+      "site": "الموقع",
+      "allSites": "كل المواقع",
+      "viewReport": "عرض التقرير",
+      "inReview": "التقرير قيد المراجعة",
+      "emptyUpcoming": "لا توجد زيارات قادمة.",
+      "emptyPast": "لا توجد زيارات سابقة.",
+      "columns": {
+        "when": "الموعد",
+        "site": "الموقع",
+        "service": "الخدمة",
+        "technician": "الفني",
+        "status": "الحالة",
+        "report": "التقرير"
+      }
+    },
+    "report": {
+      "title": "تقرير الخدمة {reference}",
+      "loading": "تقرير الخدمة",
+      "error": "تعذر تحميل هذا التقرير.",
+      "date": "تاريخ التنفيذ",
+      "technician": "الفني",
+      "service": "الخدمة",
+      "site": "الموقع",
+      "findings": "المشاهدات",
+      "noFindings": "لم يُرصد نشاط للآفات.",
+      "materials": "المواد المستخدمة",
+      "product": "المادة",
+      "ingredient": "المادة الفعالة",
+      "batch": "التشغيلة",
+      "quantity": "الكمية",
+      "workDone": "ما تم تنفيذه",
+      "advice": "إرشادات ما بعد الخدمة",
+      "photos": "الصور"
+    },
+    "invoices": {
+      "title": "الفواتير",
+      "subtitle": "فواتيركم ومدفوعاتكم والرصيد.",
+      "empty": "لا توجد فواتير بعد.",
+      "overdue": "متأخرة",
+      "open": "فتح",
+      "columns": {
+        "reference": "الفاتورة",
+        "issued": "تاريخ الإصدار",
+        "due": "الاستحقاق",
+        "total": "الإجمالي",
+        "balance": "المتبقي",
+        "status": "الحالة",
+        "action": "إجراء"
+      }
+    },
+    "invoice": {
+      "title": "الفاتورة {reference}",
+      "loading": "الفاتورة",
+      "error": "تعذر تحميل هذه الفاتورة.",
+      "dates": "صدرت {issued} · تستحق {due}",
+      "description": "البيان",
+      "quantity": "الكمية",
+      "unitPrice": "سعر الوحدة",
+      "lineTotal": "المبلغ",
+      "subtotal": "الإجمالي قبل الضريبة",
+      "tax": "الضريبة",
+      "total": "الإجمالي",
+      "paid": "المدفوع",
+      "balance": "المتبقي",
+      "payments": "المدفوعات"
+    },
+    "complaints": {
+      "title": "الشكاوى",
+      "subtitle": "أخبرونا عند وجود مشكلة، وتابعوا ما قمنا به.",
+      "empty": "لا توجد شكاوى.",
+      "columns": {
+        "reference": "المرجع",
+        "raised": "التاريخ",
+        "subject": "الموضوع",
+        "site": "الموقع",
+        "severity": "الخطورة",
+        "status": "الحالة"
+      }
+    },
+    "newComplaint": {
+      "trigger": "شكوى جديدة",
+      "title": "تقديم شكوى",
+      "description": "سيتابعها فريق الجودة ويمكنكم متابعتها هنا.",
+      "subject": "الموضوع",
+      "details": "ماذا حدث",
+      "site": "الموقع",
+      "anySite": "لا تخص موقعًا محددًا",
+      "severity": "مدى الخطورة",
+      "validation": {
+        "subject": "أدخلوا موضوعًا مختصرًا للشكوى.",
+        "description": "صفوا ما حدث في جملة على الأقل."
+      }
+    },
+    "contracts": {
+      "title": "العقود والمواقع",
+      "subtitle": "ما نتولاه وأين.",
+      "contractsHeading": "العقود",
+      "sitesHeading": "المواقع",
+      "empty": "لا توجد عقود بعد.",
+      "value": "القيمة",
+      "visits": "{completed} زيارة منجزة · {scheduled} مجدولة · {missed} فائتة",
+      "lastVisit": "آخر زيارة {date}",
+      "nextVisit": "القادمة {date}"
     }
   }
 }

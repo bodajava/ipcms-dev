@@ -24,7 +24,28 @@ type UserWithRole = {
   isActive: boolean;
   role: { name: string };
   branch?: { id: string; code: string; nameAr: string; nameEn: string } | null;
+  customer?: { id: string; name: string; isActive: boolean } | null;
 };
+
+const SESSION_INCLUDE = {
+  role: true,
+  branch: true,
+  customer: { select: { id: true, name: true, isActive: true } },
+} as const;
+
+/**
+ * A portal login stands only while it is linked to an active customer; an
+ * unlinked or deactivated customer's contacts are signed out at their next
+ * refresh.
+ */
+function assertPortalLinkStands(user: UserWithRole) {
+  if (
+    user.role.name === RoleName.CUSTOMER &&
+    (!user.customer || !user.customer.isActive)
+  ) {
+    throw new UnauthorizedException('Account is inactive');
+  }
+}
 
 @Injectable()
 export class AuthService {
@@ -50,7 +71,7 @@ export class AuthService {
   async login(email: string, password: string) {
     const user = await this.prisma.user.findUnique({
       where: { email },
-      include: { role: true, branch: true },
+      include: SESSION_INCLUDE,
     });
     if (!user || !user.isActive) {
       throw new UnauthorizedException('Invalid email or password');
@@ -59,6 +80,12 @@ export class AuthService {
     if (!valid) {
       throw new UnauthorizedException('Invalid email or password');
     }
+    assertPortalLinkStands(user);
+    // Shown on the employee dashboard and the customer's portal-access list.
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    });
     return this.issueSession(user);
   }
 
@@ -68,7 +95,7 @@ export class AuthService {
     const tokenHash = this.hashToken(rawToken);
     const record = await this.prisma.refreshToken.findUnique({
       where: { tokenHash },
-      include: { user: { include: { role: true, branch: true } } },
+      include: { user: { include: SESSION_INCLUDE } },
     });
     if (!record) throw new UnauthorizedException('Invalid refresh token');
 
@@ -86,6 +113,7 @@ export class AuthService {
     if (!record.user.isActive) {
       throw new UnauthorizedException('Account is inactive');
     }
+    assertPortalLinkStands(record.user);
 
     const session = await this.issueSession(record.user);
     await this.prisma.refreshToken.update({
@@ -151,8 +179,15 @@ export class AuthService {
       branchId?: string;
     },
     actorRole: RoleName,
+    // Internal only: set by the customer file when it issues a portal login.
+    portal?: { customerId: string; customerContactId?: string },
   ) {
     assertMayAssignRole(actorRole, dto.role);
+    if (dto.role === RoleName.CUSTOMER && !portal) {
+      throw new BadRequestException(
+        'Portal access is given from the customer file, not as a staff account',
+      );
+    }
     const existing = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
@@ -172,7 +207,9 @@ export class AuthService {
         email: dto.email,
         fullName: dto.fullName,
         roleId: role.id,
-        branchId: dto.branchId,
+        branchId: portal ? null : dto.branchId,
+        customerId: portal?.customerId ?? null,
+        customerContactId: portal?.customerContactId ?? null,
         passwordHash: await bcrypt.hash(dto.password, 12),
       },
       include: { role: true, branch: true },
@@ -217,6 +254,17 @@ export class AuthService {
     });
     if (!user) throw new NotFoundException('User not found');
     if (dto.role !== undefined) assertMayAssignRole(actorRole, dto.role);
+    // A staff account never becomes a portal login or the other way round:
+    // one is tied to a customer, the other to the company.
+    if (
+      dto.role !== undefined &&
+      dto.role !== user.role.name &&
+      (dto.role === RoleName.CUSTOMER || user.role.name === RoleName.CUSTOMER)
+    ) {
+      throw new BadRequestException(
+        'A portal login and a staff account cannot be converted into each other',
+      );
+    }
     if (
       user.role.name === RoleName.SENIOR_MANAGEMENT &&
       actorRole !== RoleName.SENIOR_MANAGEMENT
@@ -313,6 +361,9 @@ export class AuthService {
         fullName: user.fullName,
         role: user.role.name,
         branch: user.branch ?? null,
+        customer: user.customer
+          ? { id: user.customer.id, name: user.customer.name }
+          : null,
         permissions: await this.permissionsFor(user),
       },
     };

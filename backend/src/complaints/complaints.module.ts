@@ -26,6 +26,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
+import { STAFF_ONLY } from '../auth/staff-only';
 import { ReferenceService } from '../common/reference.service';
 import { PaginationDto, paginated } from '../common/dto/pagination.dto';
 import { RequirePermission } from '../permissions/require-permission.decorator';
@@ -84,6 +85,8 @@ export class ComplaintsService {
           customer: { select: { id: true, name: true } },
           site: { select: { id: true, name: true } },
           assignedTo: { select: { id: true, fullName: true } },
+          // Who raised it from the customer portal (channel PORTAL).
+          raisedBy: { select: { id: true, fullName: true } },
         },
       }),
       this.prisma.complaint.count({ where }),
@@ -115,6 +118,17 @@ export class ComplaintsService {
 
   async assign(id: string, assignedToId: string) {
     await this.findOne(id);
+    // The owner is an active member of staff — never a customer's portal
+    // login, and never an id that would only fail at the foreign key.
+    const assignee = await this.prisma.user.findFirst({
+      where: { id: assignedToId, isActive: true, ...STAFF_ONLY },
+      select: { id: true },
+    });
+    if (!assignee) {
+      throw new BadRequestException(
+        'A complaint can only be assigned to an active member of staff',
+      );
+    }
     return this.prisma.complaint.update({
       where: { id },
       data: { assignedToId, status: ComplaintStatus.INVESTIGATING },

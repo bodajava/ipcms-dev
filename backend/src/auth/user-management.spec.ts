@@ -202,3 +202,33 @@ describe('AuthService — changing your own password', () => {
     ).resolves.toEqual({ success: true });
   });
 });
+
+// Portal logins are tied to a customer from birth; the staff accounts screen
+// can neither create one nor turn a staff account into one (or back).
+describe('customer portal accounts', () => {
+  it('refuses a CUSTOMER account created as a staff account', async () => {
+    const { service } = stub({ target: { id: OTHER, role: RoleName.SALES } });
+    await expect(
+      service.createUser(
+        {
+          email: 'c@x.y',
+          fullName: 'Customer',
+          role: RoleName.CUSTOMER,
+          password: 'long-enough',
+        },
+        SM,
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('refuses converting between staff and portal accounts', async () => {
+    const staff = stub({ target: { id: OTHER, role: RoleName.SALES } });
+    await expect(
+      staff.service.updateUser(ADMIN, OTHER, { role: RoleName.CUSTOMER }, SM),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    const portal = stub({ target: { id: OTHER, role: RoleName.CUSTOMER } });
+    await expect(
+      portal.service.updateUser(ADMIN, OTHER, { role: RoleName.FINANCE }, SM),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});

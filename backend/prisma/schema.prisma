@@ -36,6 +36,11 @@ enum RoleName {
   QUALITY_OFFICER
   // Marketing staff: campaigns, leads and field canvassing.
   MARKETING
+  // Not staff: a customer's own portal login (بوابة العملاء). Always tied to
+  // exactly one Customer; it can reach only /portal/* and its own session
+  // (PermissionsGuard denies it everything else), holds no permissions, and
+  // is never listed among staff.
+  CUSTOMER
 }
 
 model Role {
@@ -130,6 +135,17 @@ model User {
   auditLogs       AuditLog[]
   managedProjects Project[]      @relation("ProjectManager")
 
+  // Customer portal. Set only for role CUSTOMER: the one customer whose
+  // records this login may read, and the contact it was issued to. The
+  // portal reads the link from here on every request, never from the token,
+  // so unlinking or deactivating takes effect at once.
+  customer          Customer?        @relation("CustomerPortalUsers", fields: [customerId], references: [id])
+  customerId        String?
+  customerContact   CustomerContact? @relation("ContactPortalUser", fields: [customerContactId], references: [id], onDelete: SetNull)
+  customerContactId String?          @unique
+  lastLoginAt       DateTime?
+  complaintsRaised  Complaint[]      @relation("ComplaintRaisedBy")
+
   // Operational back-relations. Named relations are required because several
   // of these point at the same model from different fields.
   teamMemberships            TeamMember[]
@@ -220,6 +236,7 @@ model User {
   actionsVerified CorrectiveAction[] @relation("CapaVerifier")
 
   @@index([branchId])
+  @@index([customerId])
 }
 
 // Operating branches own people, teams, stock locations, assets and serviced
@@ -348,6 +365,7 @@ model Customer {
   // The lead(s) this customer was won from, and marketing touches since.
   leads               Lead[]
   marketingActivities MarketingActivity[]
+  portalUsers         User[]              @relation("CustomerPortalUsers")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -364,6 +382,7 @@ model CustomerContact {
   phone      String
   email      String?
   isPrimary  Boolean  @default(false)
+  portalUser User?    @relation("ContactPortalUser")
 
   @@index([customerId])
 }
@@ -1360,6 +1379,13 @@ model Asset {
 // Complaints and quality (manual §14 الشكاوى, §15 الجودة)
 // ---------------------------------------------------------------------------
 
+// Where a complaint came from: raised by staff, or by the customer through
+// the portal (§14), so portal complaints can be told apart and counted.
+enum ComplaintChannel {
+  STAFF
+  PORTAL
+}
+
 enum ComplaintStatus {
   OPEN
   INVESTIGATING
@@ -1392,10 +1418,15 @@ model Complaint {
   updatedAt    DateTime @updatedAt
   retreatments Visit[]  @relation("ComplaintRetreatment")
 
+  channel    ComplaintChannel @default(STAFF)
+  raisedBy   User?            @relation("ComplaintRaisedBy", fields: [raisedById], references: [id])
+  raisedById String?
+
   nonConformances NonConformance[]
 
   @@index([customerId])
   @@index([status])
+  @@index([raisedById])
 }
 
 // ---------------------------------------------------------------------------
@@ -2711,6 +2742,9 @@ model StockAlert {
 // A per-user inbox. Other modules can add kinds.
 enum NotificationKind {
   STOCK_ALERT
+  // A customer raised a complaint through the portal (§14): params carry
+  // the reference, customer name, subject and severity.
+  PORTAL_COMPLAINT
 }
 
 model Notification {

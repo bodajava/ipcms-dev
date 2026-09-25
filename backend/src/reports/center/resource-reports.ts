@@ -8,6 +8,7 @@ import {
   VisitStatus,
 } from '../../../generated/prisma/enums';
 import { PrismaService } from '../../prisma/prisma.service';
+import { STAFF_ONLY } from '../../auth/staff-only';
 import { COUNTED_SPEND } from '../../marketing/campaigns.service';
 import { accountingDate, addDays, isoDay } from '../../common/date-range';
 import { BucketSeries } from './report-window';
@@ -424,6 +425,7 @@ export class ResourceReports {
     const people = await this.prisma.user.findMany({
       where: {
         isActive: true,
+        ...STAFF_ONLY,
         ...(filters.branchId ? { branchId: filters.branchId } : {}),
         ...(filters.technicianId ? { id: filters.technicianId } : {}),
       },

@@ -36,6 +36,7 @@ const EXPECTED_DEFAULTS: Record<string, string[]> = {
     'contracts.read',
     'contracts.write',
     'customers.delete',
+    'customers.managePortal',
     'customers.read',
     'customers.write',
     'dashboard.revenue',
@@ -146,6 +147,7 @@ const EXPECTED_DEFAULTS: Record<string, string[]> = {
     'complaints.write',
     'contracts.read',
     'contracts.write',
+    'customers.managePortal',
     'customers.read',
     'customers.write',
     'dashboard.view',
@@ -411,6 +413,9 @@ const EXPECTED_DEFAULTS: Record<string, string[]> = {
     'reports.pdf',
     'search.use',
   ],
+  // The customer portal login holds nothing: the portal is reached through
+  // @CustomerOnly routes, never through permissions.
+  CUSTOMER: [],
 };
 
 describe('permission catalogue — defaults', () => {

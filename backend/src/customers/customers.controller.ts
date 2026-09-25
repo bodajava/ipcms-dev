@@ -21,6 +21,11 @@ import { RequirePermission } from '../permissions/require-permission.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 import { CustomerOverviewService } from './customer-overview.service';
+import {
+  InvitePortalUserDto,
+  PortalAccessService,
+  UpdatePortalUserDto,
+} from './portal-access.service';
 
 @ApiTags('customers')
 @ApiBearerAuth()
@@ -29,7 +34,38 @@ export class CustomersController {
   constructor(
     private readonly service: CustomersService,
     private readonly overviews: CustomerOverviewService,
+    private readonly portalAccess: PortalAccessService,
   ) {}
+
+  @RequirePermission('customers.read')
+  @Get(':id/portal-users')
+  @ApiOperation({ summary: 'Who at this customer can sign in to the portal' })
+  portalUsers(@Param('id') id: string) {
+    return this.portalAccess.list(id);
+  }
+
+  @RequirePermission('customers.managePortal')
+  @Post(':id/portal-users')
+  @ApiOperation({ summary: 'Give a customer contact a portal login' })
+  invitePortalUser(
+    @Param('id') id: string,
+    @Body() dto: InvitePortalUserDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.portalAccess.invite(id, dto, user);
+  }
+
+  @RequirePermission('customers.managePortal')
+  @Patch(':id/portal-users/:userId')
+  @ApiOperation({ summary: 'Suspend or restore a portal login' })
+  setPortalUserActive(
+    @Param('id') id: string,
+    @Param('userId') userId: string,
+    @Body() dto: UpdatePortalUserDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.portalAccess.setActive(id, userId, dto, user);
+  }
 
   @RequirePermission('customers.read')
   @Get()

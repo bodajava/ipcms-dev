@@ -9,11 +9,19 @@ import type { NotificationParams, NotificationRow } from "@/lib/api";
  */
 export function useNotificationText() {
   const t = useTranslations("notifications.stock");
+  const tNotifications = useTranslations("notifications");
   const tUnit = useTranslations("unit");
   const locale = useLocale();
   const qty = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
   return (n: Pick<NotificationRow, "kind" | "params">) => {
     const p: NotificationParams = n.params ?? {};
+    if (n.kind === "PORTAL_COMPLAINT") {
+      return tNotifications("portalComplaint", {
+        reference: p.reference ?? "",
+        customer: p.customer ?? "",
+        subject: p.subject ?? "",
+      });
+    }
     if (n.kind !== "STOCK_ALERT" || !p.alertKind) return "";
     const num = (v?: string) => (v && v !== "" && Number.isFinite(Number(v)) ? qty.format(Number(v)) : "—");
     let unit = p.unit ?? "";

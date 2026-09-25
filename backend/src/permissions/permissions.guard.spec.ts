@@ -5,8 +5,11 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { PermissionsGuard } from './permissions.guard';
 import {
   AnyAuthenticated,
+  CustomerAccessible,
+  CustomerOnly,
   RequirePermission,
 } from './require-permission.decorator';
+import { Public } from '../auth/decorators/public.decorator';
 import type { PermissionKey } from './permission-catalogue';
 
 /**
@@ -21,6 +24,10 @@ class Routes {
   @RequirePermission('invoices.read', 'invoices.write') both() {}
   @Roles(RoleName.FINANCE) legacy() {}
   @AnyAuthenticated() open() {}
+  @AnyAuthenticated() @CustomerAccessible() ownSession() {}
+  @CustomerOnly() portal() {}
+  @Public() login() {}
+  undecorated() {}
 }
 
 function contextFor(
@@ -95,5 +102,39 @@ describe('PermissionsGuard', () => {
     await expect(
       guard.canActivate(contextFor('pay', undefined).context),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  describe('customer portal logins', () => {
+    const customer = { sub: 'c', role: RoleName.CUSTOMER };
+
+    it.each(['open', 'undecorated', 'pay', 'legacy'] as const)(
+      'refuses a customer on a staff route (%s), whatever its rule',
+      async (route) => {
+        // Even a matrix that wrongly granted everything must not help.
+        const { guard } = guardGranting(['invoices.recordPayment']);
+        const { context } = contextFor(route, customer);
+        await expect(guard.canActivate(context)).rejects.toBeInstanceOf(
+          ForbiddenException,
+        );
+      },
+    );
+
+    it('lets a customer reach the portal, its session and public routes', async () => {
+      const { guard } = guardGranting([]);
+      for (const route of ['portal', 'ownSession', 'login'] as const) {
+        await expect(
+          guard.canActivate(contextFor(route, customer).context),
+        ).resolves.toBe(true);
+      }
+    });
+
+    it('keeps staff, even senior management, out of the portal', async () => {
+      const { guard } = guardGranting(['invoices.read']);
+      for (const role of [RoleName.SENIOR_MANAGEMENT, RoleName.FINANCE]) {
+        await expect(
+          guard.canActivate(contextFor('portal', { sub: 'x', role }).context),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+      }
+    });
   });
 });

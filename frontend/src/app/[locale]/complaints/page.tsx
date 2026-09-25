@@ -13,6 +13,7 @@ import {
   ResolveComplaintDialog,
 } from "@/components/forms/complaint-dialogs";
 import { RetreatmentDialog } from "@/components/forms/retreatment-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
@@ -31,6 +32,7 @@ export default function ComplaintsPage() {
   const mayRetreat = can(user, "planning.createRetreatment");
   const mayRaiseNcr = can(user, "quality.raiseNcr");
   const tQuality = useTranslations("quality");
+  const tChannel = useTranslations("complaintChannel");
   const [raising, setRaising] = useState<NcrPrefill | null>(null);
 
   const { data, isLoading, error } = useQuery({
@@ -44,7 +46,18 @@ export default function ComplaintsPage() {
     { header: t("columns.customer"), cell: (r) => r.customer.name, className: "font-medium" },
     {
       header: t("columns.subject"),
-      cell: (r) => r.subject,
+      cell: (r) =>
+        r.channel === "PORTAL" ? (
+          <span className="flex min-w-0 items-center gap-2">
+            <Badge variant="secondary" className="shrink-0" title={r.raisedBy?.fullName ?? undefined}>
+              {tChannel("PORTAL")}
+            </Badge>
+            <span className="truncate">{r.subject}</span>
+          </span>
+        ) : (
+          r.subject
+        ),
+      exportValue: (r) => (r.channel === "PORTAL" ? `${r.subject} (${tChannel("PORTAL")})` : r.subject),
       className: "max-w-xs truncate",
     },
     { header: t("columns.severity"), cell: (r) => <StatusBadge value={r.severity} namespace="severity" /> },

@@ -129,7 +129,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "permissions", href: "/permissions", icon: KeyRound, anyOf: ["permissions.manage"] },
 ];
 
-type WithPermissions = Pick<AuthUser, "permissions"> | null | undefined;
+type WithPermissions = (Pick<AuthUser, "permissions"> & Partial<Pick<AuthUser, "role">>) | null | undefined;
+
+/** A customer's portal login, which lives in /portal and nowhere else. */
+export function isPortalUser(user: WithPermissions): boolean {
+  return user?.role === "CUSTOMER";
+}
 
 export function mayOpen(user: WithPermissions, item: NavItem): boolean {
   return canAny(user, ...item.anyOf);
@@ -142,6 +147,7 @@ export function mayOpen(user: WithPermissions, item: NavItem): boolean {
  * page that answers "you do not have access" is a poor first screen.
  */
 export function landingPathFor(user: WithPermissions): string {
+  if (isPortalUser(user)) return "/portal";
   if (canAny(user, "dashboard.view")) return "/";
   if (canAny(user, "workOrders.execute")) return "/my-day";
   return (

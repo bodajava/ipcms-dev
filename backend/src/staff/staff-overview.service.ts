@@ -4,6 +4,7 @@ import {
   AttendanceStatus,
   ComplaintStatus,
   LeaveStatus,
+  RoleName,
   VisitKind,
   VisitStatus,
   WorkOrderStatus,
@@ -106,7 +107,9 @@ export class StaffOverviewService {
         },
       },
     });
-    if (!user) throw new NotFoundException('Employee not found');
+    // A portal login is not an employee.
+    if (!user || user.role.name === RoleName.CUSTOMER)
+      throw new NotFoundException('Employee not found');
 
     const now = new Date();
     const today = dayOf(now);

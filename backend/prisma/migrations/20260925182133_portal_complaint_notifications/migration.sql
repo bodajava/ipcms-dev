@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `Notification` MODIFY `kind` ENUM('STOCK_ALERT', 'PORTAL_COMPLAINT') NOT NULL;

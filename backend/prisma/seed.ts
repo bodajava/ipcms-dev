@@ -67,6 +67,14 @@ async function main() {
     });
   }
 
+  // The customer portal role. Its logins are issued from a customer's file
+  // (seed-demo.ts links one to a demo customer), never as a bare account.
+  await prisma.role.upsert({
+    where: { name: 'CUSTOMER' },
+    update: {},
+    create: { name: 'CUSTOMER' },
+  });
+
   // The default chart of accounts and main cash box, so invoices and
   // payments can post from the first request.
   await ensureChartOfAccounts(prisma);
