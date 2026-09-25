@@ -80,6 +80,25 @@ describe('PdfRendererService', () => {
     expect(pdf.toString('latin1')).toContain('/Subtype /Image');
   });
 
+  it.each(['ar', 'en'] as const)(
+    'draws a %s bar chart above the table and stays on one page',
+    async (locale) => {
+      const pdf = await renderer.render({
+        ...documentFor(locale),
+        chart: {
+          title: locale === 'ar' ? 'المحصّل' : 'Collected',
+          points: Array.from({ length: 12 }, (_, i) => ({
+            label: `2026-${String(i + 1).padStart(2, '0')}`,
+            value: i === 3 ? -50 : i * 100,
+            display: `${i * 100}.00 EGP`,
+          })),
+        },
+      });
+      expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+      expect(pdf.toString('latin1')).toContain('/Count 1');
+    },
+  );
+
   it('renders a document with no table at all', async () => {
     const pdf = await renderer.render({
       locale: 'en',

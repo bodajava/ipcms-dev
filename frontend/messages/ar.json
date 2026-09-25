@@ -1513,8 +1513,12 @@
         "customer": "العميل",
         "allCustomers": "كل العملاء",
         "customerSearch": "ابحث عن عميل",
+        "site": "الموقع",
+        "allSites": "كل المواقع",
         "technician": "الموظف",
         "allTechnicians": "الجميع",
+        "pest": "الآفة",
+        "allPests": "كل الآفات",
         "warehouse": "المخزن",
         "allWarehouses": "كل المخازن",
         "reset": "إعادة ضبط",
@@ -1707,7 +1711,11 @@
         "costPerWin": "تكلفة الصفقة",
         "newCustomers": "عملاء جدد",
         "channel": "مصدر الشكوى",
-        "fromPortal": "من بوابة العملاء"
+        "fromPortal": "من بوابة العملاء",
+        "supplier": "المورد",
+        "openBills": "فواتير مفتوحة",
+        "owed": "المستحق للموردين",
+        "suppliersOwed": "موردون مستحقون"
       },
       "items": {
         "revenue": {
@@ -1721,6 +1729,10 @@
         "aging": {
           "title": "أعمار الديون",
           "description": "مستحقات كل عميل في تاريخ محدد، حسب مدة التأخير."
+        },
+        "payables": {
+          "title": "أعمار الذمم الدائنة",
+          "description": "ما كان على الشركة لكل مورد في تاريخ معيّن، مصنّفًا حسب مدة التأخير."
         },
         "sales": {
           "title": "المبيعات",
@@ -3140,6 +3152,7 @@
         "revenueAnalysis": "تحليل الإيرادات",
         "collections": "تقرير التحصيل",
         "receivablesAging": "تقرير أعمار الديون",
+        "payablesAging": "تقرير أعمار الذمم الدائنة",
         "salesAnalysis": "تقرير المبيعات",
         "expenseAnalysis": "تحليل المصروفات",
         "payrollSummary": "تقرير ملخص الرواتب",
@@ -4838,6 +4851,8 @@
     "openFile": "تعديل الملف",
     "history": "السجل",
     "profitability": "الربحية",
+    "pestReport": "تقرير نشاط الآفات",
+    "agingReport": "أعمار الذمم",
     "kpis": {
       "activeSites": "مواقع نشطة",
       "activeContracts": "عقود سارية",
@@ -4965,7 +4980,11 @@
       "complaintsHint": "{resolved} حُلّت في الفترة",
       "incidents": "حوادث السلامة",
       "incidentsHint": "{reported} أبلغ عنها · {involved} طرف فيها",
-      "avgCheckIn": "متوسط وقت الحضور"
+      "avgCheckIn": "متوسط وقت الحضور",
+      "qaScore": "درجة تدقيق الجودة",
+      "qaHint": "{count, plural, zero {لا تدقيقات} one {تدقيق واحد} two {تدقيقان} few {# تدقيقات} many {# تدقيقًا} other {# تدقيق}} · {passed} ناجح · {failed} راسب",
+      "leads": "العملاء المحتملون المفتوحون",
+      "leadsHint": "{won} مكسوب · {lost} مفقود · نسبة الفوز {rate}"
     },
     "daily": {
       "title": "الزيارات خلال الفترة",

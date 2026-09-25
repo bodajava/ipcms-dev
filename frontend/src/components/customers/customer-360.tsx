@@ -145,6 +145,21 @@ export function Customer360() {
                 {t("profitability")}
               </Button>
             ) : null}
+            {/* The detailed reports, already filtered to this customer. */}
+            {can(user, "reports.pestActivity") ? (
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/reports/view?report=pest-activity&customerId=${encodeURIComponent(c.id)}`}>
+                  {t("pestReport")}
+                </Link>
+              </Button>
+            ) : null}
+            {can(user, "reports.receivablesAging") ? (
+              <Button asChild size="sm" variant="outline">
+                <Link href={`/reports/view?report=aging&customerId=${encodeURIComponent(c.id)}`}>
+                  {t("agingReport")}
+                </Link>
+              </Button>
+            ) : null}
           </div>
         </CardContent>
       </Card>

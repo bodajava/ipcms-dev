@@ -25,13 +25,13 @@ when the flow they describe is possible in the app, not by a screen of their own
 | 14 | الشكاوى وإعادة المعالجة | **complete** | Full complaint loop with mandatory root cause. **Re-treatment is not recorded as its own linked job with a cost.** |
 | 15 | الجودة والسلامة | **complete** | Supervisor review, service checklists (answered per work order, critical items gate sign-off), the incident register, PPE custody via the stock ledger, and training records. |
 | 16 | الفواتير والتحصيل | **complete** | Invoices, lines, tax, payments, outstanding and overdue. |
-| 17 | التقارير | **complete** | 15 of 15. Profitability is a contribution margin — overhead is not allocated, deliberately. |
-| 18 | لوحة الإدارة اليومية | **complete** | All 11 tiles. |
+| 17 | التقارير | **complete** | 15 of 15, plus the reports center (`/reports`): 17 filterable reports across finance (revenue, collections, receivables and payables aging, sales, expenses, payroll), operations (technician performance, pest trends, trap and bait stations), inventory, quality (complaints, QA audits), people (attendance) and growth (marketing), by date window, branch, customer, site, technician, pest and warehouse, with charts and server-built CSV/PDF export. Profitability is a contribution margin — overhead is not allocated, deliberately. |
+| 18 | لوحة الإدارة اليومية | **complete** | All 11 tiles, plus a Customer 360 page per customer and a dashboard per employee (`/staff/view`, `/my-performance`). |
 | 19 | الصلاحيات | **complete** | The manual's 8 roles plus Marketing. A permission catalogue (module × action) with a role matrix administrators edit on the Roles & permissions screen, per-user allow/deny exceptions with expiry, enforced server-side by `@RequirePermission` and mirrored in the UI (nav, buttons). Defaults reproduce the original role matrix route for route. |
 | 20 | السيناريو الكامل | **narrative** | The whole chain is walkable in the app. |
 | 21 | القيمة الإدارية | **narrative** | Consumption is tied to real work; site history is complete. |
 | 22 | الاستخدام اليومي | **narrative** | Dashboard → schedule → work orders → review → invoices. |
-| 23 | التوسع المستقبلي | **out of scope** | Explicitly future: customer portal, native field app, WhatsApp, online payment, accounting integration, maps, AI, multi-branch, SaaS. |
+| 23 | التوسع المستقبلي | **partly built** | The customer portal is built (`/portal`: the customer's own sites, contracts, visits, reviewed service reports, invoices and complaints, with logins issued from the customer file). Still future: native field app, WhatsApp, online payment, accounting integration, AI, SaaS. |
 | 24 | الخلاصة | **narrative** | — |
 
 ## §17 reports: 14 of 15

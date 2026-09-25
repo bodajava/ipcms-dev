@@ -288,6 +288,8 @@ export const PERMISSION_MODULES = [
     revenueAnalysis: [OM, FI],
     collections: [OM, FI],
     receivablesAging: [OM, SA, FI],
+    // What the company owes its suppliers, by how late (accounts payable).
+    payablesAging: [OM, FI],
     salesAnalysis: [OM, SA, FI],
     expenseAnalysis: [OM, FI],
     payrollSummary: [FI],

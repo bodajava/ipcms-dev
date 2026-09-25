@@ -2,6 +2,7 @@ import { Controller, Get, Injectable, Module, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { REVENUE_STATUSES } from '../common/revenue';
 import { RequirePermission } from '../permissions/require-permission.decorator';
 import {
   ComplaintStatus,
@@ -156,16 +157,19 @@ export class DashboardService {
   async revenue(days = 30) {
     const since = new Date(Date.now() - days * 86_400_000);
     const [invoiced, collected, completedVisits] = await Promise.all([
+      // Issued invoices only (drafts are not sales yet), and payments that
+      // still stand (a bounced cheque is reversed), so these figures agree
+      // with the reports center's revenue and collections reports.
       this.prisma.invoice.aggregate({
         where: {
           issueDate: { gte: since },
-          status: { not: InvoiceStatus.CANCELLED },
+          status: { in: REVENUE_STATUSES },
         },
         _sum: { total: true },
         _count: true,
       }),
       this.prisma.payment.aggregate({
-        where: { paidAt: { gte: since } },
+        where: { paidAt: { gte: since }, reversedAt: null },
         _sum: { amount: true },
         _count: true,
       }),

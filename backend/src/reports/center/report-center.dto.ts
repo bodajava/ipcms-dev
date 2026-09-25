@@ -73,7 +73,9 @@ export class ReportFiltersDto {
   @ApiPropertyOptional() @Matches(DAY) @IsOptional() asOf?: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() branchId?: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() customerId?: string;
+  @ApiPropertyOptional() @IsUUID() @IsOptional() siteId?: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() technicianId?: string;
+  @ApiPropertyOptional() @IsUUID() @IsOptional() pestTypeId?: string;
   @ApiPropertyOptional() @IsUUID() @IsOptional() warehouseId?: string;
   @ApiPropertyOptional({ enum: ['ar', 'en'] })
   @IsIn(['ar', 'en'])
@@ -102,6 +104,12 @@ export class ReportExportLabelsDto {
   @IsLabelMap(2)
   @IsOptional()
   enums?: Record<string, Record<string, string>>;
+  /** The chart's series names, for the PDF chart's title and breakdown. */
+  @ApiPropertyOptional()
+  @IsObject()
+  @IsLabelMap(1)
+  @IsOptional()
+  series?: Record<string, string>;
 }
 
 export class ReportExportDto {

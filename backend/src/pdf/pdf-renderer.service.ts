@@ -217,6 +217,70 @@ export class PdfRendererService {
       y += 6;
     }
 
+    // --- chart ---------------------------------------------------------
+    // Horizontal bars, one per point, growing from the inline start edge
+    // (the right in Arabic): label, bar, then the value as the reader
+    // should see it.
+    const points = (dto.chart?.points ?? []).filter((p) =>
+      Number.isFinite(p.value),
+    );
+    if (points.length) {
+      const rowH = 13;
+      const labelW = width * 0.2;
+      const displayW = width * 0.3;
+      const gap = 6;
+      const barMax = width - labelW - displayW - gap * 2;
+      const max = Math.max(...points.map((p) => Math.abs(p.value)), 0);
+      ensure((dto.chart?.title ? 16 : 0) + rowH * Math.min(points.length, 6));
+      if (dto.chart?.title) {
+        y += text.box(dto.chart.title, {
+          x: x0,
+          y,
+          width,
+          weight: 700,
+          size: 9,
+          color: HEADING,
+          maxLines: 1,
+        });
+        y += 4;
+      }
+      for (const p of points) {
+        ensure(rowH);
+        text.box(p.label, {
+          x: ix(0, labelW),
+          y: y + 2,
+          width: labelW,
+          size: 7.5,
+          color: MUTED,
+          maxLines: 1,
+        });
+        // A zero draws no bar; anything else at least a visible sliver.
+        const w =
+          max > 0 && p.value !== 0
+            ? Math.max(1.5, (Math.abs(p.value) / max) * barMax)
+            : 0;
+        doc.save();
+        doc
+          .rect(ix(labelW + gap, barMax), y + 3, barMax, rowH - 6)
+          .fill('#EEF3F1');
+        if (w)
+          doc
+            .rect(ix(labelW + gap, w), y + 3, w, rowH - 6)
+            .fill(p.value < 0 ? '#B45309' : '#2F7D6A');
+        doc.restore();
+        text.box(p.display ?? String(p.value), {
+          x: ix(labelW + gap * 2 + barMax, displayW),
+          y: y + 2,
+          width: displayW,
+          size: 7.5,
+          color: INK,
+          maxLines: 1,
+        });
+        y += rowH;
+      }
+      y += 12;
+    }
+
     // --- table ---------------------------------------------------------
     if (columns.length) {
       const weights = columns.map((c) => c.width ?? 1);

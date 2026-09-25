@@ -1513,8 +1513,12 @@
         "customer": "Customer",
         "allCustomers": "All customers",
         "customerSearch": "Search customers",
+        "site": "Site",
+        "allSites": "All sites",
         "technician": "Employee",
         "allTechnicians": "Everyone",
+        "pest": "Pest",
+        "allPests": "All pests",
         "warehouse": "Warehouse",
         "allWarehouses": "All warehouses",
         "reset": "Reset",
@@ -1707,7 +1711,11 @@
         "costPerWin": "Cost per win",
         "newCustomers": "New customers",
         "channel": "Raised via",
-        "fromPortal": "From the portal"
+        "fromPortal": "From the portal",
+        "supplier": "Supplier",
+        "openBills": "Open bills",
+        "owed": "Owed to suppliers",
+        "suppliersOwed": "Suppliers owed"
       },
       "items": {
         "revenue": {
@@ -1721,6 +1729,10 @@
         "aging": {
           "title": "Receivables aging",
           "description": "What each customer owed on a date, by how late it was."
+        },
+        "payables": {
+          "title": "Payables aging",
+          "description": "What the company owed each supplier on a date, by how late it was."
         },
         "sales": {
           "title": "Sales pipeline",
@@ -3140,6 +3152,7 @@
         "revenueAnalysis": "Revenue analysis",
         "collections": "Collections report",
         "receivablesAging": "Receivables aging report",
+        "payablesAging": "Payables aging report",
         "salesAnalysis": "Sales pipeline report",
         "expenseAnalysis": "Expense analysis",
         "payrollSummary": "Payroll summary report",
@@ -4838,6 +4851,8 @@
     "openFile": "Edit file",
     "history": "History",
     "profitability": "Profitability",
+    "pestReport": "Pest activity report",
+    "agingReport": "Receivables aging",
     "kpis": {
       "activeSites": "Active sites",
       "activeContracts": "Active contracts",
@@ -4965,7 +4980,11 @@
       "complaintsHint": "{resolved} resolved in the window",
       "incidents": "Safety incidents",
       "incidentsHint": "{reported} reported · {involved} involved",
-      "avgCheckIn": "Average check-in"
+      "avgCheckIn": "Average check-in",
+      "qaScore": "QA audit score",
+      "qaHint": "{count, plural, one {# audit} other {# audits}} · {passed} passed · {failed} failed",
+      "leads": "Open leads",
+      "leadsHint": "{won} won · {lost} lost · win rate {rate}"
     },
     "daily": {
       "title": "Visits over the window",

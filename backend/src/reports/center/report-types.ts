@@ -69,7 +69,14 @@ export type ReportBody = Pick<ReportResult, 'summary' | 'chart' | 'columns'> & {
 };
 
 export type ReportFilterKind =
-  'range' | 'asOf' | 'branch' | 'customer' | 'technician' | 'warehouse';
+  | 'range'
+  | 'asOf'
+  | 'branch'
+  | 'customer'
+  | 'site'
+  | 'technician'
+  | 'pest'
+  | 'warehouse';
 
 export interface ReportFilters {
   from?: string;
@@ -78,7 +85,9 @@ export interface ReportFilters {
   asOf?: string;
   branchId?: string;
   customerId?: string;
+  siteId?: string;
   technicianId?: string;
+  pestTypeId?: string;
   warehouseId?: string;
 }
 
@@ -104,6 +113,7 @@ export const REPORT_KEYS = [
   'revenue',
   'collections',
   'aging',
+  'payables',
   'sales',
   'expenses',
   'payroll',

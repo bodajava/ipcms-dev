@@ -4199,7 +4199,15 @@ export async function uploadQualityEvidence(file: File): Promise<UploadedPhoto> 
 // --- reports center (§17) -----------------------------------------------------
 
 export type ReportColumnType = 'text' | 'number' | 'money' | 'percent' | 'date' | 'enum' | 'quantity';
-export type ReportFilterKind = 'range' | 'asOf' | 'branch' | 'customer' | 'technician' | 'warehouse';
+export type ReportFilterKind =
+  | 'range'
+  | 'asOf'
+  | 'branch'
+  | 'customer'
+  | 'site'
+  | 'technician'
+  | 'pest'
+  | 'warehouse';
 
 export interface ReportCatalogue {
   /** Set for a branch-bound account: its reports are limited to this branch. */
@@ -4214,7 +4222,9 @@ export interface ReportFilters {
   asOf?: string;
   branchId?: string;
   customerId?: string;
+  siteId?: string;
   technicianId?: string;
+  pestTypeId?: string;
   warehouseId?: string;
 }
 
@@ -4247,6 +4257,8 @@ export interface ReportExportLabels {
   columns: Record<string, string>;
   summary?: Record<string, string>;
   enums?: Record<string, Record<string, string>>;
+  /** Chart series names, for the PDF's bar chart. */
+  series?: Record<string, string>;
 }
 
 function reportQuery(filters: ReportFilters, locale: string) {
@@ -4416,6 +4428,17 @@ export interface StaffOverview {
     kind: string;
     site: { name: string; city: string; customer: { name: string } };
   }[];
+  /** Inspection & QA audits of this person's work, completed in the window. */
+  qualityAudits?: {
+    count: number;
+    averageScore: number | null;
+    passed: number;
+    conditional: number;
+    failed: number;
+    criticalFailures: number;
+  };
+  /** Leads assigned to this person: open now, won or lost in the window. */
+  leads?: { open: number; won: number; lost: number; winRate: number | null };
 }
 
 /** "me" for the signed-in employee's own dashboard. */

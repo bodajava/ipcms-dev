@@ -30,7 +30,9 @@ const FILTER_KEYS: (keyof ReportFilters)[] = [
   "asOf",
   "branchId",
   "customerId",
+  "siteId",
   "technicianId",
+  "pestTypeId",
   "warehouseId",
 ];
 
@@ -333,6 +335,10 @@ function ExportButtons({ reportKey, filters, result }: { reportKey: string; filt
     };
     for (const c of result.columns) if (c.type === "enum") for (const r of result.rows) note(c.enum, r[c.key]);
     for (const s of result.summary) if (s.type === "enum") note(s.enum, s.value);
+    // The PDF draws the chart too: its enum axis and enum-keyed series.
+    const chart = result.chart;
+    if (chart?.axis === "enum") for (const p of chart.points) note(chart.axisEnum, p.bucket);
+    if (chart?.seriesEnum) for (const k of chart.series) note(chart.seriesEnum, k);
     for (const [ns, set] of codes) {
       enums[ns] = Object.fromEntries([...set].slice(0, 60).map((code) => [code, enumLabel(ns, code).slice(0, 120)]));
     }
@@ -347,6 +353,7 @@ function ExportButtons({ reportKey, filters, result }: { reportKey: string; filt
       columns: Object.fromEntries(result.columns.map((c) => [c.key, label(c.key).slice(0, 120)])),
       summary: Object.fromEntries(result.summary.map((s) => [s.key, label(s.key).slice(0, 120)])),
       enums: Object.fromEntries(Object.entries(enums).slice(0, 12)),
+      series: chart && !chart.seriesEnum ? Object.fromEntries(chart.series.slice(0, 60).map((k) => [k, label(k).slice(0, 120)])) : undefined,
     };
   }
 

@@ -144,6 +144,29 @@ export function EmployeeDashboard({ userId }: { userId: string }) {
           label={t("kpis.avgCheckIn")}
           value={data.attendance.avgCheckIn ? <bdi dir="ltr">{data.attendance.avgCheckIn}</bdi> : "—"}
         />
+        {data.qualityAudits?.count ? (
+          <KpiTile
+            label={t("kpis.qaScore")}
+            value={data.qualityAudits.averageScore === null ? "—" : pct(data.qualityAudits.averageScore)}
+            hint={t("kpis.qaHint", {
+              count: data.qualityAudits.count,
+              passed: data.qualityAudits.passed,
+              failed: data.qualityAudits.failed,
+            })}
+            tone={data.qualityAudits.failed || data.qualityAudits.criticalFailures ? "warning" : undefined}
+          />
+        ) : null}
+        {data.leads && (data.leads.open || data.leads.won || data.leads.lost) ? (
+          <KpiTile
+            label={t("kpis.leads")}
+            value={data.leads.open}
+            hint={t("kpis.leadsHint", {
+              won: data.leads.won,
+              lost: data.leads.lost,
+              rate: data.leads.winRate === null ? "—" : pct(data.leads.winRate),
+            })}
+          />
+        ) : null}
       </div>
 
       {doesField ? (

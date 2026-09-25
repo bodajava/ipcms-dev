@@ -70,9 +70,11 @@ below was checked against the code or by running something.
   before overhead, and are labelled that way. How a company spreads vehicles,
   premises and idle time across jobs is an accounting policy; inventing one
   would produce a confident number that means nothing.
-- **§23 التوسع المستقبلي** — the manual lists it as future scope: customer
-  portal, field app, WhatsApp, online payment, accounting integration, maps,
-  AI, multi-branch, SaaS. None is built and none is claimed.
+- **§23 التوسع المستقبلي** — the manual lists it as future scope. The
+  customer portal is now built (`/portal`, CUSTOMER logins issued from the
+  customer file and denied every staff route). The native field app,
+  WhatsApp, online payment, accounting integration, AI and SaaS are not
+  built and not claimed.
 
 ## First sign-in on a fresh database
 

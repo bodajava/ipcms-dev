@@ -71,6 +71,7 @@ const REPORT_KEYS: PermissionKey[] = [
   "reports.revenueAnalysis",
   "reports.collections",
   "reports.receivablesAging",
+  "reports.payablesAging",
   "reports.salesAnalysis",
   "reports.expenseAnalysis",
   "reports.payrollSummary",

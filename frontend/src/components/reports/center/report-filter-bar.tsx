@@ -7,7 +7,9 @@ import { useState } from "react";
 import {
   getBranches,
   getCustomers,
+  getPestTypes,
   getQualityOwners,
+  getSites,
   getTechnicians,
   getWarehouses,
   type ReportFilterKind,
@@ -97,6 +99,14 @@ export function ReportFilterBar({
     retry: false,
   });
   const warehouses = useQuery({ queryKey: ["warehouses"], queryFn: getWarehouses, enabled: has("warehouse"), retry: false });
+  // Sites follow the chosen customer, so the list stays short enough to pick from.
+  const sites = useQuery({
+    queryKey: ["sites", "report-picker", filters.customerId ?? ""],
+    queryFn: () => getSites(1, "", 100, filters.customerId),
+    enabled: has("site"),
+    retry: false,
+  });
+  const pests = useQuery({ queryKey: ["reference", "pest-types"], queryFn: getPestTypes, enabled: has("pest"), retry: false });
 
   const set = (patch: Partial<ReportFilters>) => onChange({ ...filters, ...patch });
   const from = filters.from ?? effective?.window?.from ?? "";
@@ -239,10 +249,24 @@ export function ReportFilterBar({
                 t("allCustomers"),
                 filters.customerId,
                 customers.data?.items.map((c) => ({ id: c.id, label: c.name })),
-                (v) => set({ customerId: v }),
+                // A site belongs to one customer: a new customer clears it.
+                (v) => set({ customerId: v, siteId: undefined }),
               )}
             </div>
           ) : null}
+          {has("site") && sites.data
+            ? picker(
+                "report-site",
+                t("site"),
+                t("allSites"),
+                filters.siteId,
+                sites.data.items.map((x) => ({
+                  id: x.id,
+                  label: filters.customerId ? x.name : `${x.name} · ${x.customer.name}`,
+                })),
+                (v) => set({ siteId: v }),
+              )
+            : null}
           {has("technician") && employees.data
             ? picker(
                 "report-employee",
@@ -251,6 +275,16 @@ export function ReportFilterBar({
                 filters.technicianId,
                 employees.data.map((e) => ({ id: e.id, label: e.fullName })),
                 (v) => set({ technicianId: v }),
+              )
+            : null}
+          {has("pest") && pests.data
+            ? picker(
+                "report-pest",
+                t("pest"),
+                t("allPests"),
+                filters.pestTypeId,
+                pests.data.map((x) => ({ id: x.id, label: locale === "ar" ? x.nameAr : x.nameEn })),
+                (v) => set({ pestTypeId: v }),
               )
             : null}
           {has("warehouse") && warehouses.data

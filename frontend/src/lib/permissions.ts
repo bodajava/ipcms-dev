@@ -157,6 +157,7 @@ export const PERMISSION_KEYS = [
   "reports.revenueAnalysis",
   "reports.collections",
   "reports.receivablesAging",
+  "reports.payablesAging",
   "reports.salesAnalysis",
   "reports.expenseAnalysis",
   "reports.payrollSummary",

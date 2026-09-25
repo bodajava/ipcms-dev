@@ -42,10 +42,12 @@ const PAGES = [
   '/en/inventory',
   '/en/invoices',
   '/en/reports',
+  '/en/reports/view?report=sales',
   '/en/my-day',
   '/ar',
   '/ar/customers',
   '/ar/work-orders',
+  '/ar/reports/view?report=aging',
   '/ar/my-day',
 ];
 

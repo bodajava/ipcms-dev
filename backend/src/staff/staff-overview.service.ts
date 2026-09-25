@@ -3,7 +3,10 @@ import { Prisma } from '../../generated/prisma/client';
 import {
   AttendanceStatus,
   ComplaintStatus,
+  LeadStatus,
   LeaveStatus,
+  QualityAuditOutcome,
+  QualityAuditStatus,
   RoleName,
   VisitKind,
   VisitStatus,
@@ -47,6 +50,34 @@ export function clampDays(value?: string | number) {
 
 function rate(n: number, d: number) {
   return d ? Math.round((n / d) * 1000) / 10 : null;
+}
+
+/**
+ * How this person's audited work scored: the average of the scored audits
+ * (an audit with no score, all items not applicable, is left out), and how
+ * many passed, passed with conditions or failed.
+ */
+export function qaSummary(
+  audits: {
+    scorePercent: { toString(): string } | null;
+    outcome: QualityAuditOutcome | null;
+    criticalFailures: number;
+  }[],
+) {
+  const scored = audits.filter((a) => a.scorePercent !== null);
+  const total = scored.reduce((n, a) => n + Number(a.scorePercent), 0);
+  const by = (o: QualityAuditOutcome) =>
+    audits.filter((a) => a.outcome === o).length;
+  return {
+    count: audits.length,
+    averageScore: scored.length
+      ? Math.round((total / scored.length) * 10) / 10
+      : null,
+    passed: by(QualityAuditOutcome.PASS),
+    conditional: by(QualityAuditOutcome.CONDITIONAL),
+    failed: by(QualityAuditOutcome.FAIL),
+    criticalFailures: audits.reduce((n, a) => n + a.criticalFailures, 0),
+  };
 }
 
 /** Whether a job started on time: no later than the slot plus the grace. */
@@ -134,6 +165,10 @@ export class StaffOverviewService {
       yearAttendance,
       leaveRequests,
       balances,
+      audits,
+      leadsOpen,
+      leadsWon,
+      leadsLost,
     ] = await Promise.all([
       this.prisma.visit.findMany({
         where: { technicianId: userId, scheduledAt: { gte: start, lte: end } },
@@ -253,6 +288,29 @@ export class StaffOverviewService {
             select: { code: true, nameAr: true, nameEn: true, isActive: true },
           },
         },
+      }),
+      // Inspection & QA: audits of this person's work completed in the window.
+      this.prisma.qualityAudit.findMany({
+        where: {
+          auditeeId: userId,
+          status: QualityAuditStatus.COMPLETED,
+          completedAt: { gte: start, lte: end },
+        },
+        select: { scorePercent: true, outcome: true, criticalFailures: true },
+      }),
+      // Marketing: the leads this person works (open now, won or lost in
+      // the window).
+      this.prisma.lead.count({
+        where: {
+          assignedToId: userId,
+          status: { notIn: [LeadStatus.WON, LeadStatus.LOST] },
+        },
+      }),
+      this.prisma.lead.count({
+        where: { assignedToId: userId, wonAt: { gte: start, lte: end } },
+      }),
+      this.prisma.lead.count({
+        where: { assignedToId: userId, lostAt: { gte: start, lte: end } },
       }),
     ]);
 
@@ -426,6 +484,13 @@ export class StaffOverviewService {
       },
       dailySeries: [...series.entries()].map(([date, v]) => ({ date, ...v })),
       upcoming,
+      qualityAudits: qaSummary(audits),
+      leads: {
+        open: leadsOpen,
+        won: leadsWon,
+        lost: leadsLost,
+        winRate: rate(leadsWon, leadsWon + leadsLost),
+      },
     };
   }
 }

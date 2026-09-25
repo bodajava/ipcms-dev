@@ -16,6 +16,9 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
+/** Bars a PDF chart holds; a longer series keeps its latest points. */
+export const MAX_CHART_POINTS = 36;
+
 /**
  * The generic "official document" every PDF in the system is drawn from: a
  * letterhead, a title, a grid of summary facts, an optional table, totals,
@@ -47,6 +50,23 @@ export class OfficialReportSectionDto {
   // Long enough for a contract's full terms: sections flow over pages and are
   // never truncated, unlike table cells.
   @IsString() @MaxLength(20_000) body: string;
+}
+
+export class OfficialReportChartPointDto {
+  @IsString() @MaxLength(80) label: string;
+  @Type(() => Number) @IsNumber() value: number;
+  /** The value as the reader should see it (formatted, with a breakdown). */
+  @IsString() @MaxLength(120) @IsOptional() display?: string;
+}
+
+/** A horizontal bar chart drawn above the table (one bar per point). */
+export class OfficialReportChartDto {
+  @IsString() @MaxLength(120) @IsOptional() title?: string;
+  @IsArray()
+  @ArrayMaxSize(MAX_CHART_POINTS)
+  @ValidateNested({ each: true })
+  @Type(() => OfficialReportChartPointDto)
+  points: OfficialReportChartPointDto[];
 }
 
 export const SIGNATURE_SUBJECTS = [
@@ -89,6 +109,11 @@ export class OfficialReportPdfDto {
   @ArrayMaxSize(2000)
   @IsObject({ each: true })
   rows: Record<string, unknown>[];
+
+  @ValidateNested()
+  @Type(() => OfficialReportChartDto)
+  @IsOptional()
+  chart?: OfficialReportChartDto;
 
   @IsArray()
   @ArrayMaxSize(8)

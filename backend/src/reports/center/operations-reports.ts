@@ -34,20 +34,23 @@ const SEVERITY_ORDER = Object.keys(SEVERITY_WEIGHT) as SeverityLevel[];
 
 /** Visits scoped by the filters a field report accepts. */
 export function visitScope(f: ReportFilters): Prisma.VisitWhereInput {
-  const site: Prisma.SiteWhereInput = {
-    ...(f.branchId ? { branchId: f.branchId } : {}),
-    ...(f.customerId ? { customerId: f.customerId } : {}),
-  };
+  const site = siteScope(f);
   return {
     ...(Object.keys(site).length ? { site } : {}),
     ...(f.technicianId ? { technicianId: f.technicianId } : {}),
   };
 }
 
-function siteScope(f: ReportFilters): Prisma.SiteWhereInput {
+/**
+ * The sites a report covers. A site filter narrows within the branch and
+ * customer rather than replacing them, so a branch-bound caller asking for
+ * another branch's site simply gets nothing.
+ */
+export function siteScope(f: ReportFilters): Prisma.SiteWhereInput {
   return {
     ...(f.branchId ? { branchId: f.branchId } : {}),
     ...(f.customerId ? { customerId: f.customerId } : {}),
+    ...(f.siteId ? { id: f.siteId } : {}),
   };
 }
 
@@ -273,7 +276,13 @@ export class OperationsReports {
             },
           },
         },
+        // A pest filter narrows what is counted, not the jobs: every
+        // completed job in scope stays in the denominator, so the index
+        // reads "this pest's pressure per visit".
         observations: {
+          where: filters.pestTypeId
+            ? { pestTypeId: filters.pestTypeId }
+            : undefined,
           select: {
             severity: true,
             pestTypeId: true,
@@ -578,7 +587,7 @@ export class OperationsReports {
         where: {
           createdAt: { gte: w.start, lte: w.end },
           ...(filters.customerId ? { customerId: filters.customerId } : {}),
-          ...(filters.branchId ? { site } : {}),
+          ...(filters.branchId || filters.siteId ? { site } : {}),
         },
         orderBy: { createdAt: 'desc' },
         select: {
@@ -599,7 +608,7 @@ export class OperationsReports {
         where: {
           resolvedAt: { gte: w.start, lte: w.end },
           ...(filters.customerId ? { customerId: filters.customerId } : {}),
-          ...(filters.branchId ? { site } : {}),
+          ...(filters.branchId || filters.siteId ? { site } : {}),
         },
         select: { resolvedAt: true },
       }),
@@ -716,8 +725,15 @@ export class OperationsReports {
           completedAt: { gte: w.start, lte: w.end },
           ...(filters.branchId ? { branchId: filters.branchId } : {}),
           ...(filters.technicianId ? { auditeeId: filters.technicianId } : {}),
-          ...(filters.customerId
-            ? { site: { customerId: filters.customerId } }
+          ...(filters.customerId || filters.siteId
+            ? {
+                site: {
+                  ...(filters.customerId
+                    ? { customerId: filters.customerId }
+                    : {}),
+                  ...(filters.siteId ? { id: filters.siteId } : {}),
+                },
+              }
             : {}),
         },
         select: {
@@ -734,7 +750,7 @@ export class OperationsReports {
       this.prisma.nonConformance.findMany({
         where: {
           createdAt: { gte: w.start, lte: w.end },
-          ...(filters.branchId || filters.customerId
+          ...(filters.branchId || filters.customerId || filters.siteId
             ? { site: siteScope(filters) }
             : {}),
         },

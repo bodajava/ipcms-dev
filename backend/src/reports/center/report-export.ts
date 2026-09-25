@@ -1,4 +1,4 @@
-import type { OfficialReportPdfDto } from '../../pdf/pdf.dto';
+import { MAX_CHART_POINTS, type OfficialReportPdfDto } from '../../pdf/pdf.dto';
 import type {
   ColumnType,
   ReportColumn,
@@ -148,8 +148,60 @@ export function toPdfDocument(
         ]),
       ),
     ),
+    chart: pdfChart(result, labels),
     recordCount: rows.length,
     truncatedFrom:
       result.totalRows > rows.length ? result.totalRows : undefined,
+  };
+}
+
+/**
+ * The report's chart as PDF bars: one bar per point — the total for a
+ * stacked chart, the first series otherwise — with every series' value
+ * spelled out beside it. A long time series keeps its latest points.
+ */
+export function pdfChart(
+  result: ReportResult,
+  labels: ReportExportLabelsDto,
+): OfficialReportPdfDto['chart'] {
+  const chart = result.chart;
+  if (!chart?.points.length || !chart.series.length) return undefined;
+  const seriesLabel = (key: string) =>
+    chart.seriesEnum
+      ? labelOf(labels, chart.seriesEnum, key)
+      : (labels.series?.[key] ?? key);
+  const type: ColumnType =
+    chart.valueType === 'money'
+      ? 'money'
+      : chart.valueType === 'percent'
+        ? 'percent'
+        : 'number';
+  const fmt = (n: number) => {
+    const v = formatValue(n, type, labels, undefined, 'pdf');
+    return type === 'money' ? `${v} ${result.currency}` : v;
+  };
+  const points = chart.points.slice(-MAX_CHART_POINTS).map((p) => {
+    const values = chart.series.map((k) => Number(p.values[k] ?? 0));
+    const value =
+      chart.kind === 'stacked' ? values.reduce((a, b) => a + b, 0) : values[0];
+    const label =
+      chart.axis === 'enum'
+        ? labelOf(labels, chart.axisEnum, p.bucket)
+        : p.bucket;
+    const display =
+      chart.series.length > 1
+        ? chart.series
+            .map((k, i) => `${seriesLabel(k)} ${fmt(values[i])}`)
+            .join(' · ')
+        : fmt(value);
+    return {
+      label: label.slice(0, 80),
+      value: Number.isFinite(value) ? value : 0,
+      display: display.slice(0, 120),
+    };
+  });
+  return {
+    title: chart.series.map(seriesLabel).join(' / ').slice(0, 120),
+    points,
   };
 }

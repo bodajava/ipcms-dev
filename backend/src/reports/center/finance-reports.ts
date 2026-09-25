@@ -6,8 +6,10 @@ import {
   InvoiceStatus,
   PaymentMethod,
   QuoteStatus,
+  SupplierBillStatus,
 } from '../../../generated/prisma/enums';
 import { PrismaService } from '../../prisma/prisma.service';
+import { REVENUE_STATUSES } from '../../common/revenue';
 import { AGING_BUCKETS, buildAging } from '../../finance/receivables';
 import { accountingDate, daysBetween } from '../../common/date-range';
 import { BucketSeries } from './report-window';
@@ -21,17 +23,15 @@ import {
 
 const ZERO = new Prisma.Decimal(0);
 
-/**
- * What counts as revenue: an invoice that was actually issued. A draft is
- * not a sale yet and a cancelled one never was — the older dashboard and
- * revenue-and-expenses panels counted both, which is why their totals were
- * higher than the ledger's.
- */
-export const REVENUE_STATUSES: InvoiceStatus[] = [
-  InvoiceStatus.ISSUED,
-  InvoiceStatus.PARTIALLY_PAID,
-  InvoiceStatus.PAID,
-  InvoiceStatus.OVERDUE,
+// What counts as revenue (issued invoices only) lives in common/revenue.ts,
+// shared with the dashboard and the revenue-and-expenses panel.
+export { REVENUE_STATUSES };
+
+/** Supplier bills that are (or were) owed: posted, part-paid or paid. */
+const LIABLE_BILLS: SupplierBillStatus[] = [
+  SupplierBillStatus.POSTED,
+  SupplierBillStatus.PARTIALLY_PAID,
+  SupplierBillStatus.PAID,
 ];
 
 /** Expenses that were actually committed: approved, or approved and paid. */
@@ -379,6 +379,101 @@ export class FinanceReports {
       rows: aging.rows.map((r) => ({
         customer: r.name,
         openInvoices: openCount.get(r.id) ?? 0,
+        notDue: r.notDue,
+        d1_30: r.d1_30,
+        d31_60: r.d31_60,
+        d61_90: r.d61_90,
+        d90plus: r.d90plus,
+        total: r.total,
+        oldestDays: Math.max(0, oldest.get(r.id) ?? 0),
+      })),
+    };
+  }
+
+  /**
+   * أعمار الذمم الدائنة — what the company owes its suppliers as of a date,
+   * by how late. Posted bills only (a draft is not yet a liability), less the
+   * payments made by that date; a bill voided after the date still counts on
+   * it. Buckets run on each bill's due date, like receivables.
+   */
+  async payables(ctx: ReportContext): Promise<ReportBody> {
+    const { asOf, filters } = ctx;
+    const bills = await this.prisma.supplierBill.findMany({
+      where: {
+        billDate: { lte: asOf.end },
+        postedAt: { not: null },
+        ...(filters.branchId ? { branchId: filters.branchId } : {}),
+        OR: [
+          { status: { in: LIABLE_BILLS } },
+          { status: SupplierBillStatus.VOID, voidedAt: { gt: asOf.end } },
+        ],
+      },
+      select: {
+        total: true,
+        dueDate: true,
+        supplierId: true,
+        supplier: { select: { name: true } },
+        allocations: {
+          where: {
+            payment: {
+              paidAt: { lte: asOf.end },
+              OR: [{ voidedAt: null }, { voidedAt: { gt: asOf.end } }],
+            },
+          },
+          select: { amount: true },
+        },
+      },
+    });
+    const names = new Map(bills.map((b) => [b.supplierId, b.supplier.name]));
+    const oldest = new Map<string, number>();
+    const openCount = new Map<string, number>();
+    const items = bills.map((b) => {
+      const open = b.total.sub(sum(b.allocations.map((a) => a.amount)));
+      if (open.gt(0)) {
+        const late = daysBetween(accountingDate(b.dueDate), asOf.accounting);
+        oldest.set(b.supplierId, Math.max(oldest.get(b.supplierId) ?? 0, late));
+        openCount.set(b.supplierId, (openCount.get(b.supplierId) ?? 0) + 1);
+      }
+      return { partyId: b.supplierId, dueDate: b.dueDate, open };
+    });
+    const aging = buildAging(items, names, asOf.accounting);
+    const overdue = new Prisma.Decimal(aging.totals.total).sub(
+      aging.totals.notDue,
+    );
+
+    return {
+      summary: [
+        { key: 'owed', type: 'money', value: aging.totals.total },
+        { key: 'overdue', type: 'money', value: overdue.toString() },
+        {
+          key: 'overdueShare',
+          type: 'percent',
+          value: pct(Number(overdue), Number(aging.totals.total)),
+        },
+        { key: 'suppliersOwed', type: 'number', value: aging.rows.length },
+        { key: 'd90plus', type: 'money', value: aging.totals.d90plus },
+      ],
+      chart: {
+        kind: 'bar',
+        axis: 'enum',
+        axisEnum: 'reports.center.labels',
+        valueType: 'money',
+        series: ['amount'],
+        points: AGING_BUCKETS.map((b) => ({
+          bucket: b,
+          values: { amount: Number(aging.totals[b]) },
+        })),
+      },
+      columns: [
+        { key: 'supplier', type: 'text' },
+        { key: 'openBills', type: 'number' },
+        ...AGING_BUCKETS.map((b) => ({ key: b, type: 'money' as const })),
+        { key: 'total', type: 'money' },
+        { key: 'oldestDays', type: 'number' },
+      ],
+      rows: aging.rows.map((r) => ({
+        supplier: r.name,
+        openBills: openCount.get(r.id) ?? 0,
         notDue: r.notDue,
         d1_30: r.d1_30,
         d31_60: r.d31_60,

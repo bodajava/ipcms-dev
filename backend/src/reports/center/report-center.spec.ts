@@ -7,8 +7,8 @@ import {
   localDayStart,
   resolveWindow,
 } from './report-window';
-import { csvCell, toCsv, toPdfDocument } from './report-export';
-import { activityIndex, trendOf } from './operations-reports';
+import { csvCell, pdfChart, toCsv, toPdfDocument } from './report-export';
+import { activityIndex, trendOf, visitScope } from './operations-reports';
 import { effectiveUnitCost } from './resource-reports';
 import { FinanceReports } from './finance-reports';
 import { ReportCenterService } from './report-center.service';
@@ -116,6 +116,49 @@ describe('report export', () => {
     expect(lines[2]).toBe('"شركة, النيل",CARD,');
   });
 
+  it('turns the chart into PDF bars: totals for stacked, a breakdown beside', () => {
+    const stacked = pdfChart(
+      {
+        ...result,
+        chart: {
+          kind: 'stacked',
+          axis: 'time',
+          seriesEnum: 'paymentMethod',
+          valueType: 'money',
+          series: ['CASH', 'CARD'],
+          points: [{ bucket: '2026-09-01', values: { CASH: 100, CARD: 50 } }],
+        },
+      },
+      labels,
+    );
+    expect(stacked?.points[0]).toEqual({
+      label: '2026-09-01',
+      value: 150,
+      display: 'نقدي 100.00 EGP · CARD 50.00 EGP',
+    });
+
+    const long = pdfChart(
+      {
+        ...result,
+        chart: {
+          kind: 'bar',
+          axis: 'time',
+          series: ['raised', 'resolved'],
+          points: Array.from({ length: 50 }, (_, i) => ({
+            bucket: `d${i}`,
+            values: { raised: i, resolved: 1 },
+          })),
+        },
+      },
+      { ...labels, series: { raised: 'Raised' } },
+    );
+    // The latest points are kept; the bar is the first series.
+    expect(long?.points).toHaveLength(36);
+    expect(long?.points.at(-1)).toMatchObject({ label: 'd49', value: 49 });
+    expect(long?.title).toBe('Raised / resolved');
+    expect(pdfChart(result, labels)).toBeUndefined();
+  });
+
   it('builds the PDF from the server rows, with money in the currency', () => {
     const doc = toPdfDocument(result, labels, 'en');
     expect(doc.rows).toHaveLength(2);
@@ -177,6 +220,64 @@ describe('report arithmetic', () => {
       [{ where: { issueDate: unknown } }],
     ];
     expect(args.where.issueDate).toEqual({ lte: ctx.asOf.end });
+  });
+
+  it('ages what the company owed suppliers on the date, posted bills only', async () => {
+    const findMany = jest.fn().mockResolvedValue([
+      {
+        total: new Prisma.Decimal(500),
+        dueDate: new Date('2026-08-10T00:00:00Z'),
+        supplierId: 's1',
+        supplier: { name: 'ChemCo' },
+        allocations: [{ amount: new Prisma.Decimal(200) }],
+      },
+      {
+        total: new Prisma.Decimal(300),
+        dueDate: new Date('2026-09-10T00:00:00Z'),
+        supplierId: 's1',
+        supplier: { name: 'ChemCo' },
+        allocations: [],
+      },
+    ]);
+    const reports = new FinanceReports({ supplierBill: { findMany } } as never);
+    const ctx = {
+      asOf: {
+        day: '2026-08-15',
+        accounting: new Date('2026-08-15T00:00:00Z'),
+        end: new Date('2026-08-15T20:59:59.999Z'),
+      },
+      filters: { branchId: 'b1' },
+    } as unknown as ReportContext;
+    const body = await reports.payables(ctx);
+    expect(body.rows).toEqual([
+      expect.objectContaining({
+        supplier: 'ChemCo',
+        openBills: 2,
+        notDue: '300',
+        d1_30: '300',
+        total: '600',
+        oldestDays: 5,
+      }),
+    ]);
+    const [[args]] = findMany.mock.calls as [
+      [
+        {
+          where: Record<string, unknown>;
+          select: {
+            allocations: { where: { payment: { paidAt: unknown } } };
+          };
+        },
+      ],
+    ];
+    expect(args.where).toMatchObject({
+      billDate: { lte: ctx.asOf.end },
+      postedAt: { not: null },
+      branchId: 'b1',
+    });
+    // Payments made after the date do not reduce what was owed on it.
+    expect(args.select.allocations.where.payment.paidAt).toEqual({
+      lte: ctx.asOf.end,
+    });
   });
 });
 
@@ -248,6 +349,37 @@ describe('ReportCenterService', () => {
     const ctx = ctxOf(revenue);
     expect(ctx.filters.customerId).toBeUndefined();
     expect(ctx.window.from).toBe('2026-09-01');
+  });
+
+  it('passes a site and pest only to the reports that understand them', async () => {
+    const { service, revenue, user } = setup(RoleName.SENIOR_MANAGEMENT, null, [
+      'reports.pestActivity',
+      'reports.revenueAnalysis',
+    ]);
+    await service.run(
+      'pest-activity',
+      { siteId: 's1', pestTypeId: 'p1' },
+      user,
+    );
+    expect(ctxOf(revenue).filters).toMatchObject({
+      siteId: 's1',
+      pestTypeId: 'p1',
+    });
+    revenue.mockClear();
+    await service.run('revenue', { siteId: 's1', pestTypeId: 'p1' }, user);
+    expect(ctxOf(revenue).filters.siteId).toBeUndefined();
+    expect(ctxOf(revenue).filters.pestTypeId).toBeUndefined();
+  });
+
+  it('narrows a site within the branch rather than replacing it', () => {
+    // A branch-bound caller naming another branch's site gets nothing.
+    expect(
+      visitScope({ branchId: 'b1', siteId: 's-other', technicianId: 't1' }),
+    ).toEqual({
+      site: { branchId: 'b1', id: 's-other' },
+      technicianId: 't1',
+    });
+    expect(visitScope({})).toEqual({});
   });
 
   it('lists only the reports the caller may run', async () => {

@@ -3,6 +3,7 @@ import {
   clampDays,
   clock,
   credentialState,
+  qaSummary,
   startedOnTime,
   StaffOverviewService,
 } from './staff-overview.service';
@@ -40,6 +41,25 @@ describe('StaffOverviewService', () => {
     );
   });
 
+  it('averages only scored audits and counts outcomes', () => {
+    const score = (v: string) => ({ toString: () => v });
+    expect(
+      qaSummary([
+        { scorePercent: score('90'), outcome: 'PASS', criticalFailures: 0 },
+        { scorePercent: score('71'), outcome: 'FAIL', criticalFailures: 1 },
+        { scorePercent: null, outcome: 'CONDITIONAL', criticalFailures: 0 },
+      ]),
+    ).toEqual({
+      count: 3,
+      averageScore: 80.5,
+      passed: 1,
+      conditional: 1,
+      failed: 1,
+      criticalFailures: 1,
+    });
+    expect(qaSummary([]).averageScore).toBeNull();
+  });
+
   it('formats an average check-in as a clock time', () => {
     expect(clock(7 * 60 + 5)).toBe('07:05');
   });
@@ -68,6 +88,8 @@ describe('StaffOverviewService', () => {
       complaint: { count: zero },
       safetyIncident: { count: zero },
       workOrderMaterial: { findMany: empty },
+      qualityAudit: { findMany: empty },
+      lead: { count: zero },
       attendance: { findMany: empty, groupBy: empty },
       leaveRequest: { findMany: empty },
       leaveBalance: { findMany: empty },

@@ -79,6 +79,13 @@ export class ReportCenterService {
         filters: ['asOf', 'branch', 'customer'],
         run: (c) => finance.aging(c),
       },
+      payables: {
+        key: 'payables',
+        category: 'finance',
+        permission: 'reports.payablesAging',
+        filters: ['asOf', 'branch'],
+        run: (c) => finance.payables(c),
+      },
       sales: {
         key: 'sales',
         category: 'finance',
@@ -104,28 +111,28 @@ export class ReportCenterService {
         key: 'technician-visits',
         category: 'operations',
         permission: 'reports.technicianVisits',
-        filters: [...R, 'customer', 'technician'],
+        filters: [...R, 'customer', 'site', 'technician'],
         run: (c) => operations.technicianVisits(c),
       },
       'pest-activity': {
         key: 'pest-activity',
         category: 'operations',
         permission: 'reports.pestActivity',
-        filters: [...R, 'customer', 'technician'],
+        filters: [...R, 'customer', 'site', 'technician', 'pest'],
         run: (c) => operations.pestActivity(c),
       },
       'device-activity': {
         key: 'device-activity',
         category: 'operations',
         permission: 'reports.deviceActivity',
-        filters: [...R, 'customer', 'technician'],
+        filters: [...R, 'customer', 'site', 'technician'],
         run: (c) => operations.deviceActivity(c),
       },
       'material-consumption': {
         key: 'material-consumption',
         category: 'inventory',
         permission: 'reports.materialConsumption',
-        filters: [...R, 'customer', 'technician', 'warehouse'],
+        filters: [...R, 'customer', 'site', 'technician', 'warehouse'],
         run: (c) => resources.materialConsumption(c),
       },
       'stock-valuation': {
@@ -146,14 +153,14 @@ export class ReportCenterService {
         key: 'complaints',
         category: 'quality',
         permission: 'reports.complaints',
-        filters: [...R, 'customer'],
+        filters: [...R, 'customer', 'site'],
         run: (c) => operations.complaints(c),
       },
       'quality-audits': {
         key: 'quality-audits',
         category: 'quality',
         permission: 'reports.qualityAudits',
-        filters: [...R, 'customer', 'technician'],
+        filters: [...R, 'customer', 'site', 'technician'],
         run: (c) => operations.qualityAudits(c),
       },
       attendance: {
@@ -224,7 +231,9 @@ export class ReportCenterService {
       asOf: allowed.has('asOf') ? raw.asOf : undefined,
       branchId: allowed.has('branch') ? raw.branchId : undefined,
       customerId: allowed.has('customer') ? raw.customerId : undefined,
+      siteId: allowed.has('site') ? raw.siteId : undefined,
       technicianId: allowed.has('technician') ? raw.technicianId : undefined,
+      pestTypeId: allowed.has('pest') ? raw.pestTypeId : undefined,
       warehouseId: allowed.has('warehouse') ? raw.warehouseId : undefined,
     };
     if (allowed.has('branch')) {
