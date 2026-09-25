@@ -346,7 +346,7 @@ model Customer {
   name      String
   type      CustomerType
   taxNumber String?
-  notes     String?
+  notes     String?      @db.Text
   isActive  Boolean      @default(true)
 
   contacts    CustomerContact[]
@@ -400,9 +400,9 @@ model Site {
   // §4 "نوع المنشأة وطبيعة النشاط" — an attribute of the premises, not of the
   // customer, since one customer can hold sites of different kinds.
   facilityType  FacilityType?
-  activityNotes String?
-  accessNotes   String?
-  riskNotes     String?
+  activityNotes String?       @db.Text
+  accessNotes   String?       @db.Text
+  riskNotes     String?       @db.Text
   isActive      Boolean       @default(true)
   // Map centre and navigation target. Float, not Decimal: the "never Float"
   // rule is about money; a coordinate is a measurement, and a Decimal would
@@ -514,15 +514,15 @@ model Inspection {
   // apart rather than merged into one box: an inspector given a single open
   // question answers whichever group came to mind, and the other two go
   // unrecorded — which is the failure a checklist exists to prevent.
-  foodAndWaterSources String?
-  entryPoints         String?
-  hygieneAndStorage   String?
+  foodAndWaterSources String? @db.Text
+  entryPoints         String? @db.Text
+  hygieneAndStorage   String? @db.Text
   // Retained for anything the three above do not cover, and for rows written
   // before they existed.
-  contributingFactors String?
-  recommendations     String?
-  previousTreatment   String?
-  notes               String?
+  contributingFactors String? @db.Text
+  recommendations     String? @db.Text
+  previousTreatment   String? @db.Text
+  notes               String? @db.Text
 
   // Per-finding photos live on the finding; these are the general site shots
   // §4 asks for alongside them.
@@ -581,7 +581,7 @@ model ServiceType {
   nameEn      String
   nameAr      String
   kind        ServiceKind
-  description String?
+  description String?     @db.Text
   isActive    Boolean     @default(true)
 
   quoteLines    QuoteLine[]
@@ -852,7 +852,7 @@ model Visit {
   // derived (scheduledAt + duration), never stored, so a reschedule cannot
   // leave the two out of step.
   durationMinutes Int           @default(60)
-  notes           String?
+  notes           String?       @db.Text
 
   // §14: a re-treatment is not a visit that merely happens to be second. It
   // points at the job being redone and at the complaint that triggered it, so
@@ -866,7 +866,7 @@ model Visit {
   causedByComplaint   Complaint? @relation("ComplaintRetreatment", fields: [causedByComplaintId], references: [id])
   causedByComplaintId String?
 
-  retreatmentReason String?
+  retreatmentReason String? @db.Text
 
   workOrder WorkOrder?
   project   Project?   @relation(fields: [projectId], references: [id])
@@ -903,8 +903,8 @@ model WorkOrder {
   startedAt   DateTime?
   completedAt DateTime?
 
-  treatmentNotes    String?
-  postServiceAdvice String?
+  treatmentNotes    String? @db.Text
+  postServiceAdvice String? @db.Text
   // DEPRECATED. As VARCHAR(191) it could never hold a real canvas PNG, and a
   // signature made completion fail. New captures are Signature rows; this is
   // read only as a legacy "signed" fallback for old work orders.
@@ -914,7 +914,7 @@ model WorkOrder {
   reviewedBy   User?     @relation("WorkOrderReviewer", fields: [reviewedById], references: [id])
   reviewedById String?
   reviewedAt   DateTime?
-  reviewNotes  String?
+  reviewNotes  String?   @db.Text
 
   materials        WorkOrderMaterial[]
   checklistAnswers WorkOrderChecklistAnswer[]
@@ -1163,7 +1163,7 @@ model StockMovement {
   // Signed: negative for issues/damage/expiry, positive for receipts.
   quantity    Decimal           @db.Decimal(10, 3)
   reference   String?
-  notes       String?
+  notes       String?           @db.Text
 
   performedBy   User?   @relation("StockMovementBy", fields: [performedById], references: [id])
   performedById String?
@@ -1208,7 +1208,7 @@ model Supplier {
   phone            String?
   email            String?
   address          String?
-  notes            String?
+  notes            String? @db.Text
   isActive         Boolean @default(true)
   // Default days between a bill's date and its due date.
   paymentTermsDays Int?
@@ -1236,7 +1236,7 @@ model PurchaseOrder {
   status      PurchaseOrderStatus @default(DRAFT)
   orderedAt   DateTime            @default(now())
   expectedAt  DateTime?
-  notes       String?
+  notes       String?             @db.Text
   subtotal    Decimal             @default(0) @db.Decimal(12, 2)
   taxRate     Decimal             @default(0) @db.Decimal(5, 2)
   taxTotal    Decimal             @default(0) @db.Decimal(12, 2)
@@ -1300,7 +1300,7 @@ model PurchaseReceipt {
   purchaseOrder   PurchaseOrder         @relation(fields: [purchaseOrderId], references: [id])
   purchaseOrderId String
   receivedAt      DateTime              @default(now())
-  notes           String?
+  notes           String?               @db.Text
   receivedBy      User?                 @relation("PurchaseReceivedBy", fields: [receivedById], references: [id])
   receivedById    String?
   lines           PurchaseReceiptLine[]
@@ -1361,7 +1361,7 @@ model Asset {
   assignedToId  String?
   lastServiceAt DateTime?
   nextServiceAt DateTime?
-  notes         String?
+  notes         String?     @db.Text
   branch        Branch?     @relation(fields: [branchId], references: [id])
   branchId      String?
 
@@ -1508,7 +1508,7 @@ model Payment {
   method    PaymentMethod
   paidAt    DateTime      @default(now())
   reference String?
-  notes     String?
+  notes     String?       @db.Text
 
   recordedBy   User?    @relation("PaymentRecordedBy", fields: [recordedById], references: [id])
   recordedById String?
@@ -1556,7 +1556,7 @@ model Project {
   startDate   DateTime
   endDate     DateTime?
   budget      Decimal?      @db.Decimal(12, 2)
-  description String?
+  description String?       @db.Text
 
   contracts Contract[]
   visits    Visit[]
@@ -1734,7 +1734,7 @@ model StaffCredential {
 
   reference   String?
   documentUrl String?
-  notes       String?
+  notes       String? @db.Text
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1774,7 +1774,7 @@ model TreatmentPlan {
   inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
   inspectionId String     @unique
 
-  summary  String?
+  summary  String?   @db.Text
   // Set when the customer accepts the plan, so an agreed plan can be told
   // apart from a proposed one.
   agreedAt DateTime?
@@ -1794,7 +1794,7 @@ model TreatmentPlanItem {
   kind  InterventionKind
   owner InterventionOwner @default(COMPANY)
 
-  description String
+  description String  @db.Text
   // Free text rather than an enum: "before every delivery" and "weekly" are
   // both real answers and neither is a schedule the system runs.
   frequency   String?
@@ -1836,7 +1836,7 @@ model Attendance {
 
   checkInAt  DateTime?
   checkOutAt DateTime?
-  notes      String?
+  notes      String?   @db.Text
 
   recordedBy   User   @relation("AttendanceRecorder", fields: [recordedById], references: [id])
   recordedById String
@@ -1872,7 +1872,7 @@ model VisitObservation {
   severity     SeverityLevel
   // Where on the site, in the technician's words.
   locationNote String?
-  notes        String?
+  notes        String?       @db.Text
 
   createdAt DateTime @default(now())
 

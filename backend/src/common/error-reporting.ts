@@ -1,6 +1,8 @@
 import {
   ArgumentsHost,
+  BadRequestException,
   Catch,
+  ConflictException,
   HttpException,
   HttpStatus,
   Logger,
@@ -34,11 +36,55 @@ export function reportError(
   reporter?.(error, context);
 }
 
+interface PrismaKnownError {
+  code: string;
+  meta?: {
+    column_name?: string;
+    driverAdapterError?: { cause?: { column?: string } };
+  };
+}
+
+function isPrismaKnownError(error: unknown): error is PrismaKnownError {
+  return (
+    error instanceof Error &&
+    error.name === 'PrismaClientKnownRequestError' &&
+    typeof (error as { code?: unknown }).code === 'string'
+  );
+}
+
+/**
+ * The Prisma errors a caller causes, as the 4xx they are. Without this a note
+ * longer than its column, or a second record with a value that must be
+ * unique, came back as a 500 and was reported as a fault. Services that
+ * expect one of these still catch it themselves and say something more
+ * specific; this only changes what reaches the filter unhandled.
+ */
+export function prismaErrorToHttp(error: unknown): HttpException | null {
+  if (!isPrismaKnownError(error)) return null;
+  switch (error.code) {
+    case 'P2000': {
+      const column =
+        error.meta?.driverAdapterError?.cause?.column ??
+        error.meta?.column_name;
+      return new BadRequestException(
+        column
+          ? `The text entered for "${column}" is too long`
+          : 'A value entered is too long',
+      );
+    }
+    case 'P2002':
+      return new ConflictException('A record with this value already exists');
+    default:
+      return null;
+  }
+}
+
 @Catch()
 export class ErrorReportingFilter extends BaseExceptionFilter {
   private readonly logger = new Logger('UnhandledError');
 
-  catch(exception: unknown, host: ArgumentsHost) {
+  catch(caught: unknown, host: ArgumentsHost) {
+    const exception = prismaErrorToHttp(caught) ?? caught;
     const status =
       exception instanceof HttpException
         ? exception.getStatus()
