@@ -1,5 +1,6 @@
 import type { OfficialReportPdfDto } from '../pdf/pdf.dto';
 import type { PortalService } from './portal.service';
+import { quantityWithUnit } from '../common/unit-labels';
 
 type ServiceReport = Awaited<ReturnType<PortalService['serviceReport']>>;
 
@@ -87,7 +88,7 @@ export function serviceReportDocument(
       product: name(m.batch.product),
       ingredient: m.batch.product.activeIngredient ?? '—',
       batch: m.batch.batchNo,
-      quantity: `${m.quantity} ${m.batch.product.unit}`,
+      quantity: quantityWithUnit(m.quantity, m.batch.product.unit, locale),
       dosage: m.dosageNote ?? '—',
     })),
     sections: [

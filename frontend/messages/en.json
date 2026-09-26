@@ -232,7 +232,7 @@
     },
     "technicians": {
       "title": "Technician completion",
-      "window": "Last 30 days",
+      "window": "Last 30 days · done of everything assigned",
       "loading": "Loading…",
       "empty": "No visits assigned in this window.",
       "outOf": "{completed} of {total}"
@@ -1631,7 +1631,7 @@
         "cancelled": "Cancelled",
         "open": "Open",
         "other": "Other",
-        "completionRate": "Completion",
+        "completionRate": "Completion (of scheduled)",
         "onTimeRate": "Same-day",
         "avgJobHours": "Avg. job (h)",
         "rejectedReviews": "Rejected reviews",
@@ -4100,7 +4100,8 @@
     "days": "{days} days",
     "cancel": "Cancel",
     "payslips": "My payslips",
-    "noPayslips": "No payslips yet."
+    "noPayslips": "No payslips yet.",
+    "withdrawn": "You withdrew this request."
   },
   "signatures": {
     "title": "Signatures",
@@ -4437,7 +4438,8 @@
       "pastWarning": "The new time is in the past.",
       "onLeaveWarning": "{name} is on leave that day.",
       "confirm": "Move it anyway?",
-      "notMovable": "Work has started, so this can no longer be moved from the calendar."
+      "notMovable": "Work has started, so this can no longer be moved from the calendar.",
+      "noPermission": "Your role can't reschedule visits; ask a supervisor to move it."
     },
     "details": {
       "when": "When",
@@ -5031,9 +5033,10 @@
       "incidentsHint": "{reported} reported · {involved} involved",
       "avgCheckIn": "Average check-in",
       "qaScore": "QA audit score",
-      "qaHint": "{count, plural, one {# audit} other {# audits}} · {passed} passed · {failed} failed",
+      "qaHint": "{count, plural, one {# audit} other {# audits}} · {passed} passed · {conditional} conditional · {failed} failed",
       "leads": "Open leads",
-      "leadsHint": "{won} won · {lost} lost · win rate {rate}"
+      "leadsHint": "{won} won · {lost} lost · win rate {rate}",
+      "completionHint": "Done out of the visits that fell due"
     },
     "daily": {
       "title": "Visits over the window",

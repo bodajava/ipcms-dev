@@ -38,6 +38,9 @@ export default function EmployeesPage() {
   const [status, setStatus] = useState(ALL);
   const [open, setOpen] = useState<string | null>(null);
   const seePay = can(user, "payroll.manage");
+  // Without hr.view the list answers 403 and the table says so; the search
+  // and filters above it would only suggest a half-broken page.
+  const hideFilters = !!user && !can(user, "hr.view");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["hr", "employees", page, q, departmentId, status],
@@ -88,7 +91,7 @@ export default function EmployeesPage() {
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
       <HrTabs />
-      <div className="flex flex-wrap items-end gap-2">
+      <div className={hideFilters ? "hidden" : "flex flex-wrap items-end gap-2"}>
         <Input
           className="w-full min-w-0 sm:w-64"
           placeholder={t("searchPlaceholder")}

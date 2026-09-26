@@ -228,11 +228,11 @@
       "window": "آخر 90 يومًا، من أوامر العمل المكتملة",
       "loading": "جارٍ التحميل…",
       "empty": "لم يُسجَّل استهلاك على أي أمر عمل بعد.",
-      "jobs": "{count, plural, zero {لا أوامر} one {أمر واحد} two {أمران} few {# أوامر} many {# أمرًا} other {# أمر}}"
+      "jobs": "{count, plural, zero {لا أوامر} one {أمر واحد} two {أمران} few {{count, number, arab} أوامر} many {{count, number, arab} أمرًا} other {{count, number, arab} أمر}}"
     },
     "technicians": {
       "title": "إنجاز الفنيين",
-      "window": "آخر 30 يومًا",
+      "window": "آخر ٣٠ يومًا · المنجز من كل ما أُسند",
       "loading": "جارٍ التحميل…",
       "empty": "لا زيارات مُسندة في هذه الفترة.",
       "outOf": "{completed} من {total}"
@@ -411,7 +411,7 @@
       "cost": "تكلفة الخدمة (ج.م)",
       "contribution": "هامش المساهمة (ج.م)",
       "beforeOverhead": "قبل المصاريف غير المباشرة. السيارات والمقر والوقت غير المستغل غير موزّعة على الأوامر.",
-      "jobsCosted": "{count, plural, =0 {لا أوامر محسوبة} one {أمر واحد محسوب} two {أمران محسوبان} few {# أوامر محسوبة} many {# أمرًا محسوبًا} other {# أمر محسوب}}",
+      "jobsCosted": "{count, plural, =0 {لا أوامر محسوبة} one {أمر واحد محسوب} two {أمران محسوبان} few {{count, number, arab} أوامر محسوبة} many {{count, number, arab} أمرًا محسوبًا} other {{count, number, arab} أمر محسوب}}",
       "incomplete": "حد أدنى وليس إجماليًا — هذه الأوامر بها مدخلات بلا تكلفة مسجّلة: {refs}",
       "close": "إغلاق"
     },
@@ -651,7 +651,7 @@
       "team": "الفريق الافتراضي",
       "assignLater": "يُحدد لاحقًا",
       "generate": "إنشاء الزيارات الناقصة",
-      "created": "{count, plural, =0 {جدول الزيارات مكتمل بالفعل} one {تم إنشاء زيارة واحدة} two {تم إنشاء زيارتين} few {تم إنشاء # زيارات} other {تم إنشاء # زيارة}}",
+      "created": "{count, plural, =0 {جدول الزيارات مكتمل بالفعل} one {تم إنشاء زيارة واحدة} two {تم إنشاء زيارتين} few {تم إنشاء {count, number, arab} زيارات} other {تم إنشاء {count, number, arab} زيارة}}",
       "renewTitle": "التجديد",
       "renewAction": "إعداد التجديد",
       "startDate": "تاريخ البداية الجديد",
@@ -663,7 +663,7 @@
       "updateStatus": "تحديث الحالة"
     },
     "documentAction": "المستند",
-    "signedCount": "{count, plural, =0 {غير موقّع} one {توقيع واحد} two {توقيعان} few {# توقيعات} many {# توقيعًا} other {# توقيع}}",
+    "signedCount": "{count, plural, =0 {غير موقّع} one {توقيع واحد} two {توقيعان} few {{count, number, arab} توقيعات} many {{count, number, arab} توقيعًا} other {{count, number, arab} توقيع}}",
     "document": {
       "title": "العقد {reference}",
       "description": "العقد كما يوقّعه العميل.",
@@ -733,7 +733,7 @@
         "URGENT": "عاجلة"
       },
       "duration": "المدة",
-      "minutes": "{count, plural, =30 {30 دقيقة} =60 {ساعة} =90 {ساعة ونصف} =120 {ساعتان} =180 {3 ساعات} =240 {4 ساعات} =480 {8 ساعات} other {# دقيقة}}"
+      "minutes": "{count, plural, =30 {30 دقيقة} =60 {ساعة} =90 {ساعة ونصف} =120 {ساعتان} =180 {3 ساعات} =240 {4 ساعات} =480 {8 ساعات} other {{count, number, arab} دقيقة}}"
     },
     "manage": {
       "title": "الإسناد وإعادة الجدولة",
@@ -775,7 +775,7 @@
       "noMaterials": "لم تُسجل خامات مستخدمة.",
       "observations": "الآفات المرصودة",
       "noObservations": "لم تُرصد آفات.",
-      "photos": "{count, plural, one {صورة إثبات واحدة} two {صورتا إثبات} few {# صور إثبات} other {# صورة إثبات}}",
+      "photos": "{count, plural, one {صورة إثبات واحدة} two {صورتا إثبات} few {{count, number, arab} صور إثبات} other {{count, number, arab} صورة إثبات}}",
       "signed": "تم الحصول على توقيع العميل",
       "notSigned": "لم يُسجل توقيع العميل",
       "evidencePhoto": "صورة إثبات الخدمة",
@@ -785,8 +785,8 @@
       "reject": "رفض",
       "approve": "اعتماد الخدمة",
       "devices": "فحص الأجهزة",
-      "devicesChecked": "{count, plural, one {تم فحص جهاز واحد} two {تم فحص جهازين} few {تم فحص # أجهزة} many {تم فحص # جهازًا} other {تم فحص # جهاز}}، منها {active} بها نشاط",
-      "criticalFailed": "{count, plural, one {فشل بند حرج في قائمة الفحص} other {فشل # بنود حرجة في قائمة الفحص}} — لا يمكن اعتماد العمل. ارفضه أو أعد تسجيل قائمة الفحص.",
+      "devicesChecked": "{count, plural, one {تم فحص جهاز واحد} two {تم فحص جهازين} few {تم فحص {count, number, arab} أجهزة} many {تم فحص {count, number, arab} جهازًا} other {تم فحص {count, number, arab} جهاز}}، منها {active} بها نشاط",
+      "criticalFailed": "{count, plural, one {فشل بند حرج في قائمة الفحص} other {فشل {count, number, arab} بنود حرجة في قائمة الفحص}} — لا يمكن اعتماد العمل. ارفضه أو أعد تسجيل قائمة الفحص.",
       "raiseNcr": "تسجيل حالة عدم مطابقة للبنود الفاشلة أيضًا"
     },
     "checklistAction": "قائمة الفحص",
@@ -1163,7 +1163,7 @@
         "kind": "النوع",
         "status": "الحالة"
       },
-      "devicesCount": "{count, plural, one {جهاز مراقبة واحد} two {جهازا مراقبة} few {# أجهزة مراقبة} many {# جهاز مراقبة} other {# جهاز مراقبة}} في هذا الموقع",
+      "devicesCount": "{count, plural, one {جهاز مراقبة واحد} two {جهازا مراقبة} few {{count, number, arab} أجهزة مراقبة} many {{count, number, arab} جهاز مراقبة} other {{count, number, arab} جهاز مراقبة}} في هذا الموقع",
       "checkDevices": "فحص الأجهزة ({checked}/{total})"
     },
     "signature": {
@@ -1268,7 +1268,7 @@
     "title": "التقارير",
     "subtitle": "الأداء التشغيلي والمالي.",
     "window": "الفترة:",
-    "lastDays": "آخر {days} يوم",
+    "lastDays": "{days, plural, one {آخر يوم} two {آخر يومين} few {آخر {days, number, arab} أيام} other {آخر {days, number, arab} يومًا}}",
     "forbidden": "دورك الوظيفي لا يملك صلاحية عرض هذا التقرير.",
     "error": "تعذّر تحميل التقرير.",
     "empty": "لا توجد بيانات.",
@@ -1381,7 +1381,7 @@
       "reviewedBy": "راجعها {name} في {at}",
       "devices": "أجهزة المراقبة",
       "devicesChecked": "تم فحص {checked} من {total} جهاز",
-      "devicesActive": "{count, plural, =0 {بدون نشاط} one {جهاز واحد به نشاط} two {جهازان بهما نشاط} few {# أجهزة بها نشاط} many {# جهازًا به نشاط} other {# جهاز به نشاط}}"
+      "devicesActive": "{count, plural, =0 {بدون نشاط} one {جهاز واحد به نشاط} two {جهازان بهما نشاط} few {{count, number, arab} أجهزة بها نشاط} many {{count, number, arab} جهازًا به نشاط} other {{count, number, arab} جهاز به نشاط}}"
     },
     "customerHistory": {
       "title": "تاريخ العميل",
@@ -1395,7 +1395,7 @@
       "contractsLabel": "العقود",
       "complaintsLabel": "الشكاوى",
       "visitsAndInspections": "{visits} زيارة · {inspections} معاينة",
-      "visitCount": "{count, plural, zero {لا زيارات} one {زيارة واحدة} two {زيارتان} few {# زيارات} many {# زيارة} other {# زيارة}}"
+      "visitCount": "{count, plural, zero {لا زيارات} one {زيارة واحدة} two {زيارتان} few {{count, number, arab} زيارات} many {{count, number, arab} زيارة} other {{count, number, arab} زيارة}}"
     },
     "contractVisits": {
       "title": "زيارات العقد",
@@ -1413,8 +1413,8 @@
       "revenue": "الإيرادات (ج.م)",
       "expenses": "المصروفات (ج.م)",
       "surplus": "الفائض التشغيلي (ج.م)",
-      "fromInvoices": "{count, plural, zero {لا فواتير} one {فاتورة واحدة} two {فاتورتان} few {# فواتير} many {# فاتورة} other {# فاتورة}}",
-      "fromEntries": "{count, plural, zero {لا قيود} one {قيد واحد} two {قيدان} few {# قيود} many {# قيدًا} other {# قيد}}",
+      "fromInvoices": "{count, plural, zero {لا فواتير} one {فاتورة واحدة} two {فاتورتان} few {{count, number, arab} فواتير} many {{count, number, arab} فاتورة} other {{count, number, arab} فاتورة}}",
+      "fromEntries": "{count, plural, zero {لا قيود} one {قيد واحد} two {قيدان} few {{count, number, arab} قيود} many {{count, number, arab} قيدًا} other {{count, number, arab} قيد}}",
       "beforeOverhead": "قبل المصاريف غير المباشرة",
       "byCategory": "حسب البند"
     },
@@ -1492,7 +1492,7 @@
       "overviewDescription": "اللوحات السريعة: النشاط والإيرادات والفنيون والشكاوى والمخزون في صفحة واحدة.",
       "noReports": "لا توجد تقارير متاحة لحسابك.",
       "notFound": "هذا التقرير غير موجود.",
-      "rows": "{count, plural, =0 {لا صفوف} one {صف واحد} two {صفان} few {# صفوف} many {# صفًا} other {# صف}}",
+      "rows": "{count, plural, =0 {لا صفوف} one {صف واحد} two {صفان} few {{count, number, arab} صفوف} many {{count, number, arab} صفًا} other {{count, number, arab} صف}}",
       "truncated": "يُعرض أول {shown} من {total} صف. ضيّق عوامل التصفية لرؤية الباقي.",
       "generated": "أُنشئ في {time}",
       "asOfLabel": "في {date}",
@@ -1555,8 +1555,8 @@
         "FLAT": "مستقر"
       },
       "warnings": {
-        "missingCost": "{count, plural, one {سجل واحد} other {# سجلات}} بلا تكلفة وحدة وقيمتها صفر.",
-        "inconsistentDates": "{count, plural, one {شكوى واحدة} other {# شكاوى}} تاريخ حلها قبل ورودها واستُبعدت من المتوسط."
+        "missingCost": "{count, plural, one {سجل واحد} other {{count, number, arab} سجلات}} بلا تكلفة وحدة وقيمتها صفر.",
+        "inconsistentDates": "{count, plural, one {شكوى واحدة} other {{count, number, arab} شكاوى}} تاريخ حلها قبل ورودها واستُبعدت من المتوسط."
       },
       "labels": {
         "code": "الكود",
@@ -1631,7 +1631,7 @@
         "cancelled": "ملغاة",
         "open": "مفتوحة",
         "other": "أخرى",
-        "completionRate": "نسبة الإنجاز",
+        "completionRate": "نسبة الإنجاز (من المجدول)",
         "onTimeRate": "في موعدها",
         "avgJobHours": "متوسط المهمة (ساعة)",
         "rejectedReviews": "مراجعات مرفوضة",
@@ -1910,7 +1910,7 @@
       "issueDate": "تاريخ الإصدار",
       "validUntil": "صالح حتى",
       "noExpiry": "بدون تاريخ انتهاء",
-      "expiresIn": "{count, plural, =0 {ينتهي اليوم} one {ينتهي خلال يوم واحد} two {ينتهي خلال يومين} few {ينتهي خلال # أيام} many {ينتهي خلال # يوماً} other {ينتهي خلال # يوم}}",
+      "expiresIn": "{count, plural, =0 {ينتهي اليوم} one {ينتهي خلال يوم واحد} two {ينتهي خلال يومين} few {ينتهي خلال {count, number, arab} أيام} many {ينتهي خلال {count, number, arab} يوماً} other {ينتهي خلال {count, number, arab} يوم}}",
       "expired": "منتهي",
       "preparedBy": "أعده",
       "subject": "الموضوع",
@@ -1970,7 +1970,7 @@
       "closed": "لم يتحول هذا العرض إلى عقد.",
       "visitsReport": "تقرير الزيارات",
       "openContracts": "فتح العقود",
-      "visits": "{count, plural, =0 {لا زيارات} one {زيارة واحدة} two {زيارتان} few {# زيارات} many {# زيارة} other {# زيارة}}"
+      "visits": "{count, plural, =0 {لا زيارات} one {زيارة واحدة} two {زيارتان} few {{count, number, arab} زيارات} many {{count, number, arab} زيارة} other {{count, number, arab} زيارة}}"
     },
     "actions": {
       "send": "إرسال",
@@ -2100,7 +2100,7 @@
     "error": "تعذّر تحميل الفرق.",
     "empty": "لا توجد فرق بعد.",
     "noMembers": "لا يوجد أعضاء في هذا الفريق بعد.",
-    "visitCount": "{count, plural, =0 {لا زيارات} one {زيارة واحدة} two {زيارتان} few {# زيارات} many {# زيارة} other {# زيارة}}",
+    "visitCount": "{count, plural, =0 {لا زيارات} one {زيارة واحدة} two {زيارتان} few {{count, number, arab} زيارات} many {{count, number, arab} زيارة} other {{count, number, arab} زيارة}}",
     "addMember": "إضافة عضو",
     "removeMember": "إزالة من الفريق",
     "roles": {
@@ -2332,7 +2332,7 @@
         "submit": "إرسال التدقيق",
         "resultTitle": "تم تسجيل التدقيق",
         "outcome": "النتيجة",
-        "raised": "{count, plural, =0 {لم تُسجل حالات عدم مطابقة.} one {سُجلت حالة عدم مطابقة واحدة:} other {سُجلت # حالات عدم مطابقة:}}",
+        "raised": "{count, plural, =0 {لم تُسجل حالات عدم مطابقة.} one {سُجلت حالة عدم مطابقة واحدة:} other {سُجلت {count, number, arab} حالات عدم مطابقة:}}",
         "done": "تم",
         "validation": {
           "unanswered": "أجب عن كل البنود قبل الإرسال."
@@ -2368,7 +2368,7 @@
         "empty": "تم تدقيق كل الأعمال الحديثة.",
         "template": "قائمة الفحص",
         "scheduledAt": "موعد التدقيق",
-        "planSelected": "{count, plural, one {تخطيط تدقيق واحد} other {تخطيط # تدقيقات}}",
+        "planSelected": "{count, plural, one {تخطيط تدقيق واحد} other {تخطيط {count, number, arab} تدقيقات}}",
         "completed": "أُنجز {date}",
         "reasons": {
           "RETREATMENT": "إعادة معالجة",
@@ -2688,7 +2688,7 @@
       "addTitle": "إضافة مورد",
       "editTitle": "تعديل المورد",
       "empty": "لم تتم إضافة موردين بعد.",
-      "orders": "{count, plural, =0 {لا توجد أوامر} one {أمر واحد} two {أمران} few {# أوامر} many {# أمرًا} other {# أمر}}",
+      "orders": "{count, plural, =0 {لا توجد أوامر} one {أمر واحد} two {أمران} few {{count, number, arab} أوامر} many {{count, number, arab} أمرًا} other {{count, number, arab} أمر}}",
       "code": "كود المورد",
       "name": "اسم المورد",
       "taxNumber": "الرقم الضريبي",
@@ -2790,7 +2790,7 @@
         "status": "الحالة",
         "action": "إجراء"
       },
-      "items": "{count, plural, one {صنف واحد} two {صنفان} few {# أصناف} many {# صنفًا} other {# صنف}}",
+      "items": "{count, plural, one {صنف واحد} two {صنفان} few {{count, number, arab} أصناف} many {{count, number, arab} صنفًا} other {{count, number, arab} صنف}}",
       "orderedAs": "طُلب بأمر {reference}",
       "actions": {
         "submit": "تقديم",
@@ -2981,7 +2981,7 @@
     "modified": "معدّل عن الافتراضي",
     "selectModule": "كل صلاحيات {module} لـ {role}",
     "granted": "ممنوحة {count} من {total}",
-    "unsaved": "{count, plural, zero {لا تغييرات} one {تغيير واحد غير محفوظ} two {تغييران غير محفوظين} few {# تغييرات غير محفوظة} many {# تغييرًا غير محفوظ} other {# تغيير غير محفوظ}}",
+    "unsaved": "{count, plural, zero {لا تغييرات} one {تغيير واحد غير محفوظ} two {تغييران غير محفوظين} few {{count, number, arab} تغييرات غير محفوظة} many {{count, number, arab} تغييرًا غير محفوظ} other {{count, number, arab} تغيير غير محفوظ}}",
     "save": "حفظ التغييرات",
     "saving": "جارٍ الحفظ…",
     "discard": "تجاهل",
@@ -3252,7 +3252,7 @@
       "expiresAt": "حتى",
       "noExpiry": "بلا تاريخ انتهاء",
       "effective": "الصلاحيات الفعلية: {count}",
-      "active": "{count, plural, =0 {لا استثناءات} one {استثناء واحد} two {استثناءان} few {# استثناءات} many {# استثناءً} other {# استثناء}}",
+      "active": "{count, plural, =0 {لا استثناءات} one {استثناء واحد} two {استثناءان} few {{count, number, arab} استثناءات} many {{count, number, arab} استثناءً} other {{count, number, arab} استثناء}}",
       "none": "لا توجد صلاحيات مطابقة.",
       "save": "حفظ الاستثناءات",
       "saved": "تم حفظ الاستثناءات.",
@@ -3304,7 +3304,7 @@
       "payables": "مستحقات الموردين",
       "payablesDue": "{amount} تستحق خلال 7 أيام",
       "claims": "مصروفات بانتظار الاعتماد",
-      "claimsHint": "{count, plural, =0 {لا شيء} one {مطالبة واحدة} two {مطالبتان} few {# مطالبات} many {# مطالبة} other {# مطالبة}}",
+      "claimsHint": "{count, plural, =0 {لا شيء} one {مطالبة واحدة} two {مطالبتان} few {{count, number, arab} مطالبات} many {{count, number, arab} مطالبة} other {{count, number, arab} مطالبة}}",
       "netProfit": "صافي الربح",
       "netProfitHint": "منذ بداية الشهر",
       "treasuryTitle": "أرصدة الخزائن والبنوك",
@@ -3903,7 +3903,7 @@
       }
     },
     "inbox": {
-      "title": "{count, plural, one {طلب إجازة واحد بانتظار قرارك} two {طلبا إجازة بانتظار قرارك} few {# طلبات إجازة بانتظار قرارك} many {# طلب إجازة بانتظار قرارك} other {# طلب إجازة بانتظار قرارك}}",
+      "title": "{count, plural, one {طلب إجازة واحد بانتظار قرارك} two {طلبا إجازة بانتظار قرارك} few {{count, number, arab} طلبات إجازة بانتظار قرارك} many {{count, number, arab} طلب إجازة بانتظار قرارك} other {{count, number, arab} طلب إجازة بانتظار قرارك}}",
       "days": "{days} يوم",
       "approve": "اعتماد",
       "reject": "رفض"
@@ -3921,8 +3921,8 @@
     "balances": {
       "title": "الأرصدة",
       "year": "السنة",
-      "generate": "إنشاء أرصدة {year}",
-      "generated": "{count, plural, =0 {كل الأرصدة موجودة بالفعل.} one {تم إنشاء رصيد واحد.} other {تم إنشاء # رصيد.}}",
+      "generate": "إنشاء أرصدة {year, number, year}",
+      "generated": "{count, plural, =0 {كل الأرصدة موجودة بالفعل.} one {تم إنشاء رصيد واحد.} other {تم إنشاء {count, number, arab} رصيد.}}",
       "empty": "لا توجد أرصدة لهذه السنة بعد. أنشئها، أو تُنشأ مع أول طلب.",
       "adjust": "تعديل",
       "columns": {
@@ -3964,7 +3964,7 @@
       }
     },
     "holidays": {
-      "title": "العطلات الرسمية {year}",
+      "title": "العطلات الرسمية {year, number, year}",
       "empty": "لم تُسجل عطلات رسمية لهذا العام.",
       "remove": "حذف العطلة",
       "form": {
@@ -4100,7 +4100,8 @@
     "days": "{days} يوم",
     "cancel": "إلغاء",
     "payslips": "قسائم راتبي",
-    "noPayslips": "لا توجد قسائم راتب بعد."
+    "noPayslips": "لا توجد قسائم راتب بعد.",
+    "withdrawn": "سحبت الطلب بنفسك."
   },
   "signatures": {
     "title": "التوقيعات",
@@ -4148,7 +4149,7 @@
   "notifications": {
     "bell": "الإشعارات",
     "title": "الإشعارات",
-    "unread": "{count, plural, =0 {لا جديد} one {# غير مقروء} two {# غير مقروءين} few {# غير مقروءة} many {# غير مقروء} other {# غير مقروء}}",
+    "unread": "{count, plural, =0 {لا جديد} one {{count, number, arab} غير مقروء} two {{count, number, arab} غير مقروءين} few {{count, number, arab} غير مقروءة} many {{count, number, arab} غير مقروء} other {{count, number, arab} غير مقروء}}",
     "empty": "لا توجد إشعارات جديدة.",
     "markAllRead": "تعليم الكل كمقروء",
     "viewAll": "فتح مركز التنبيهات",
@@ -4299,7 +4300,7 @@
       "start": "الرقم الأول",
       "count": "العدد",
       "pad": "عدد الخانات",
-      "preview": "{count, plural, one {جهاز واحد:} two {جهازان:} few {# أجهزة:} many {# جهازًا:} other {# جهاز:}}",
+      "preview": "{count, plural, one {جهاز واحد:} two {جهازان:} few {{count, number, arab} أجهزة:} many {{count, number, arab} جهازًا:} other {{count, number, arab} جهاز:}}",
       "validation": "تحقق من البادئة (حتى 16 حرفًا) وعدد بين 1 و200."
     },
     "map": {
@@ -4437,7 +4438,8 @@
       "pastWarning": "الموعد الجديد في الماضي.",
       "onLeaveWarning": "{name} في إجازة في ذلك اليوم.",
       "confirm": "هل تريد النقل على أي حال؟",
-      "notMovable": "بدأ العمل، فلم يعد نقله من التقويم ممكنًا."
+      "notMovable": "بدأ العمل، فلم يعد نقله من التقويم ممكنًا.",
+      "noPermission": "لا يملك دورك الوظيفي صلاحية نقل الزيارات؛ اطلب من المشرف تغيير الموعد."
     },
     "details": {
       "when": "الموعد",
@@ -4455,8 +4457,8 @@
       "open": "فتح"
     },
     "renewal": {
-      "daysLeft": "{count, plural, =0 {ينتهي اليوم} one {ينتهي بعد يوم} two {ينتهي بعد يومين} few {ينتهي بعد # أيام} many {ينتهي بعد # يومًا} other {ينتهي بعد # يوم}}",
-      "ended": "انتهى منذ {count, plural, one {يوم} two {يومين} few {# أيام} many {# يومًا} other {# يوم}}"
+      "daysLeft": "{count, plural, =0 {ينتهي اليوم} one {ينتهي بعد يوم} two {ينتهي بعد يومين} few {ينتهي بعد {count, number, arab} أيام} many {ينتهي بعد {count, number, arab} يومًا} other {ينتهي بعد {count, number, arab} يوم}}",
+      "ended": "انتهى منذ {count, plural, one {يوم} two {يومين} few {{count, number, arab} أيام} many {{count, number, arab} يومًا} other {{count, number, arab} يوم}}"
     },
     "taskStatus": {
       "OPEN": "مفتوحة",
@@ -4543,8 +4545,8 @@
     "open": "فتح",
     "followUps": {
       "title": "متابعات مستحقة",
-      "overdue": "{count, plural, =0 {لا توجد متابعات متأخرة} one {متابعة متأخرة واحدة} other {# متابعات متأخرة}}",
-      "today": "{count, plural, =0 {لا شيء مستحق اليوم} one {متابعة واحدة اليوم} other {# متابعات اليوم}}",
+      "overdue": "{count, plural, =0 {لا توجد متابعات متأخرة} one {متابعة متأخرة واحدة} other {{count, number, arab} متابعات متأخرة}}",
+      "today": "{count, plural, =0 {لا شيء مستحق اليوم} one {متابعة واحدة اليوم} other {{count, number, arab} متابعات اليوم}}",
       "showOverdue": "عرض المتأخرة",
       "showToday": "عرض متابعات اليوم",
       "clear": "عرض الكل"
@@ -5012,7 +5014,7 @@
     "forbidden": "لا يملك حسابك صلاحية فتح لوحات الموظفين الآخرين.",
     "inactive": "غير نشط",
     "window": "الفترة",
-    "lastDays": "آخر {days} يومًا",
+    "lastDays": "{days, plural, one {آخر يوم} two {آخر يومين} few {آخر {days, number, arab} أيام} other {آخر {days, number, arab} يومًا}}",
     "hourlyRate": "الأجر {rate}/ساعة",
     "minutes": "{minutes} دقيقة",
     "kpis": {
@@ -5031,9 +5033,10 @@
       "incidentsHint": "{reported} أبلغ عنها · {involved} طرف فيها",
       "avgCheckIn": "متوسط وقت الحضور",
       "qaScore": "درجة تدقيق الجودة",
-      "qaHint": "{count, plural, zero {لا تدقيقات} one {تدقيق واحد} two {تدقيقان} few {# تدقيقات} many {# تدقيقًا} other {# تدقيق}} · {passed} ناجح · {failed} راسب",
+      "qaHint": "{count, plural, zero {لا تدقيقات} one {تدقيق واحد} two {تدقيقان} few {{count, number, arab} تدقيقات} many {{count, number, arab} تدقيقًا} other {{count, number, arab} تدقيق}} · {passed, number, arab} ناجح · {conditional, number, arab} بشروط · {failed, number, arab} راسب",
       "leads": "العملاء المحتملون المفتوحون",
-      "leadsHint": "{won} مكسوب · {lost} مفقود · نسبة الفوز {rate}"
+      "leadsHint": "{won} مكسوب · {lost} مفقود · نسبة الفوز {rate}",
+      "completionHint": "المنجزة من الزيارات التي حلّ موعدها"
     },
     "daily": {
       "title": "الزيارات خلال الفترة",
@@ -5047,7 +5050,7 @@
     "attendance": {
       "title": "الحضور",
       "none": "غير مسجل",
-      "unrecorded": "{count, plural, =0 {كل الأيام مسجلة} one {يوم واحد غير مسجل} two {يومان غير مسجلين} few {# أيام غير مسجلة} many {# يومًا غير مسجل} other {# يوم غير مسجل}}"
+      "unrecorded": "{count, plural, =0 {كل الأيام مسجلة} one {يوم واحد غير مسجل} two {يومان غير مسجلين} few {{count, number, arab} أيام غير مسجلة} many {{count, number, arab} يومًا غير مسجل} other {{count, number, arab} يوم غير مسجل}}"
     },
     "leave": {
       "title": "الإجازات",

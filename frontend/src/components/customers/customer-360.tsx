@@ -247,7 +247,7 @@ export function Customer360() {
         <Timeline events={data.timeline} money={money} />
       </div>
 
-      <RecordTabs customerId={c.id} seesMoney={!!data.finance} />
+      <RecordTabs customerId={c.id} customerName={c.name} seesMoney={!!data.finance} />
 
       {dialog === "file" ? <CustomerFileDialog customer={row} onClose={() => setDialog(null)} /> : null}
       {dialog === "history" ? <CustomerHistoryDialog customer={row} onClose={() => setDialog(null)} /> : null}
@@ -392,7 +392,7 @@ function Timeline({ events, money }: { events: CustomerOverview["timeline"]; mon
   );
 }
 
-function RecordTabs({ customerId, seesMoney }: { customerId: string; seesMoney: boolean }) {
+function RecordTabs({ customerId, customerName, seesMoney }: { customerId: string; customerName: string; seesMoney: boolean }) {
   const t = useTranslations("customer360.tabs");
   const { user } = useAuth();
   const tabs = [
@@ -418,7 +418,8 @@ function RecordTabs({ customerId, seesMoney }: { customerId: string; seesMoney: 
           {x.key === "portal" ? (
             <PortalAccessCard customerId={customerId} />
           ) : (
-            <RecordList kind={x.key as RecordKind} customerId={customerId} />
+            // The PDF of a tab says whose records it holds and which tab.
+            <RecordList kind={x.key as RecordKind} customerId={customerId} pdfTitle={`${customerName} · ${t(x.key)}`} />
           )}
         </TabsContent>
       ))}
@@ -428,7 +429,7 @@ function RecordTabs({ customerId, seesMoney }: { customerId: string; seesMoney: 
 
 type RecordKind = "sites" | "contracts" | "visits" | "complaints" | "invoices";
 
-function RecordList({ kind, customerId }: { kind: RecordKind; customerId: string }) {
+function RecordList({ kind, customerId, pdfTitle }: { kind: RecordKind; customerId: string; pdfTitle: string }) {
   const t = useTranslations("customer360.columns");
   const tInvoices = useTranslations("invoices");
   const locale = useLocale();
@@ -514,6 +515,7 @@ function RecordList({ kind, customerId }: { kind: RecordKind; customerId: string
   return (
     <>
       <DataTable
+        exportPdf={{ title: pdfTitle }}
         rows={query.data?.items}
         columns={columns}
         rowKey={(r) => r.id}

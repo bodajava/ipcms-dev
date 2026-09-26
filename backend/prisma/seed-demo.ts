@@ -28,6 +28,20 @@ const prisma = new PrismaClient({
 });
 
 const day = 86_400_000;
+/** 6 October at midnight UTC, this year's or, once past, next year's. */
+function nextArmedForcesDay() {
+  const now = new Date();
+  const today = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  const thisYear = Date.UTC(now.getUTCFullYear(), 9, 6);
+  return new Date(
+    thisYear >= today ? thisYear : Date.UTC(now.getUTCFullYear() + 1, 9, 6),
+  );
+}
+
 const daysFromNow = (n: number) => new Date(Date.now() + n * day);
 
 type SeededUser = Awaited<
@@ -493,6 +507,42 @@ async function main() {
       include: { sites: true },
     });
     customers.push(customer);
+  }
+
+  // Two operating branches, so the branch filters (reports, finance, the
+  // calendar) have something to filter. Only the sites are placed in them:
+  // people, teams and warehouses stay company-wide, so no demo account's
+  // view is narrowed to one branch. Upserted, because branches outlive a
+  // re-seed.
+  const [cairoBranch, sharqiaBranch] = await Promise.all([
+    prisma.branch.upsert({
+      where: { code: 'BR-CAI' },
+      update: {},
+      create: {
+        code: 'BR-CAI',
+        nameAr: 'فرع القاهرة الكبرى',
+        nameEn: 'Greater Cairo branch',
+        city: 'Cairo',
+      },
+    }),
+    prisma.branch.upsert({
+      where: { code: 'BR-SHQ' },
+      update: {},
+      create: {
+        code: 'BR-SHQ',
+        nameAr: 'فرع الشرقية',
+        nameEn: 'Sharqia branch',
+        city: 'Sharqia',
+      },
+    }),
+  ]);
+  for (const customer of customers) {
+    for (const site of customer.sites) {
+      const branchId =
+        site.city === 'Sharqia' ? sharqiaBranch.id : cairoBranch.id;
+      await prisma.site.update({ where: { id: site.id }, data: { branchId } });
+      site.branchId = branchId;
+    }
   }
 
   // Give the factory a real area tree, since that's the site the inspection
@@ -1061,11 +1111,13 @@ async function main() {
         createdById: supervisor.id,
       },
       {
+        // The same day as HR's public holiday of that name (6 October, the
+        // next one to come), so the calendar and the leave rules agree.
         kind: 'HOLIDAY',
         title: 'Armed Forces Day',
         allDay: true,
-        startsAt: utcDay(12),
-        endsAt: utcDay(12),
+        startsAt: nextArmedForcesDay(),
+        endsAt: nextArmedForcesDay(),
         createdById: supervisor.id,
       },
     ],

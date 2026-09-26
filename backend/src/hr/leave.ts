@@ -811,7 +811,9 @@ export class LeaveService implements OnApplicationBootstrap {
         'A leave that has started can only be cancelled by HR',
       );
     }
-    return this.cancel(id, actor, 'Withdrawn by the employee');
+    // No note: the screens say "withdrawn by you" in the reader's language
+    // (the canceller is the requester), rather than storing an English one.
+    return this.cancel(id, actor);
   }
 
   /**

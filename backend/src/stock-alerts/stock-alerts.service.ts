@@ -27,6 +27,7 @@ import type {
   StockAlertQueryDto,
   StockAlertSettingsDto,
 } from './stock-alerts.dto';
+import { quantityWithUnit } from '../common/unit-labels';
 
 const DAY_MS = 86_400_000;
 /** A condition that cleared and came back within this long reopens quietly. */
@@ -841,8 +842,9 @@ export function digestGroups(
             `${a.product.nameAr} / ${a.product.nameEn}`,
             a.warehouse?.name,
             a.batch ? `#${a.batch.batchNo}` : null,
+            // The digest is bilingual like the product name above it.
             a.quantity != null
-              ? `${a.quantity.toString()} ${a.product.unit}`
+              ? `${quantityWithUnit(a.quantity, a.product.unit, 'ar')} / ${quantityWithUnit(a.quantity, a.product.unit, 'en')}`
               : null,
             a.threshold != null && kind !== StockAlertKind.NEGATIVE_STOCK
               ? `≤ ${a.threshold.toString()}`

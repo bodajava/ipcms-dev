@@ -7,6 +7,7 @@ import { TechnicianBoard } from "@/components/dashboard/technician-board";
 import { KpiCards } from "@/components/dashboard/kpi-cards";
 import { RecentVisitsTable } from "@/components/dashboard/recent-visits-table";
 import { StockAlerts } from "@/components/dashboard/stock-alerts";
+import { DashboardAccess } from "@/components/dashboard/dashboard-access";
 
 export default async function DashboardPage({
   params,
@@ -19,6 +20,7 @@ export default async function DashboardPage({
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
+      <DashboardAccess />
       {/* Ordered the way §22 says the day is read: what the company is owed
           and what is happening today, then the detail behind it. */}
       <HeroBand />

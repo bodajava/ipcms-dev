@@ -117,8 +117,13 @@ export function CalendarItemDialog({
           ))}
         </dl>
         {item.meta.description ? <p className="whitespace-pre-wrap text-sm">{item.meta.description}</p> : null}
-        {item.type === "WORK_ORDER" || (item.type === "VISIT" && !item.editable && item.meta.visit?.status === "SCHEDULED") ? (
+        {/* A work order means the job has started. A visit still scheduled
+            but not editable has no work order (the API marks those as work
+            orders), so the only reason is that this role may not move it. */}
+        {item.type === "WORK_ORDER" ? (
           <p className="text-xs text-muted-foreground">{t("reschedule.notMovable")}</p>
+        ) : item.type === "VISIT" && !item.editable && item.meta.visit?.status === "SCHEDULED" ? (
+          <p className="text-xs text-muted-foreground">{t("reschedule.noPermission")}</p>
         ) : null}
         {complete.isError || remove.isError ? <p className="text-sm text-destructive">{t("reschedule.failed")}</p> : null}
         <DialogFooter className="flex-wrap gap-2">

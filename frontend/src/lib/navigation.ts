@@ -54,14 +54,14 @@ export interface NavItem {
   landing?: false;
 }
 
+// What opens something on /reports: the reports center's reports and the
+// overview's panels. The per-document reports (an inspection's or a job's
+// service report, a site's or customer's history, a contract's visits) open
+// from their own records, so they do not put an empty "Reports" in a
+// technician's sidebar.
 const REPORT_KEYS: PermissionKey[] = [
   "reports.materialConsumption",
-  "reports.siteHistory",
   "reports.complaints",
-  "reports.inspection",
-  "reports.service",
-  "reports.customerHistory",
-  "reports.contractVisits",
   "reports.activity",
   "reports.stockPosition",
   "reports.retreatments",

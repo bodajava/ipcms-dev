@@ -112,7 +112,7 @@ export function EmployeeDashboard({ userId }: { userId: string }) {
               value={data.visits.assigned}
               hint={t("kpis.visitsHint", { completed: data.visits.completed, missed: data.visits.missed })}
             />
-            <KpiTile label={t("kpis.completionRate")} value={pct(data.visits.completionRate)} />
+            <KpiTile label={t("kpis.completionRate")} value={pct(data.visits.completionRate)} hint={t("kpis.completionHint")} />
             <KpiTile label={t("kpis.onTimeRate")} value={pct(data.visits.onTimeRate)} hint={t("kpis.onTimeHint")} />
             <KpiTile
               label={t("kpis.avgJob")}
@@ -151,6 +151,7 @@ export function EmployeeDashboard({ userId }: { userId: string }) {
             hint={t("kpis.qaHint", {
               count: data.qualityAudits.count,
               passed: data.qualityAudits.passed,
+              conditional: data.qualityAudits.conditional,
               failed: data.qualityAudits.failed,
             })}
             tone={data.qualityAudits.failed || data.qualityAudits.criticalFailures ? "warning" : undefined}

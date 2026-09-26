@@ -16,7 +16,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
  */
 export function ConsumptionList() {
   const t = useTranslations("dashboard.consumption");
+  const tUnit = useTranslations("unit");
   const locale = useLocale();
+  const quantity = new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-US", { maximumFractionDigits: 3 });
 
   const { data, isLoading } = useQuery({
     queryKey: ["reports", "material-consumption"],
@@ -49,9 +51,9 @@ export function ConsumptionList() {
                 {locale === "ar" ? item.nameAr : item.nameEn}
               </span>
               <span className="shrink-0 tabular-nums">
-                {item.quantity}{" "}
+                {quantity.format(Number(item.quantity))}{" "}
                 <span className="text-xs text-muted-foreground">
-                  {item.unit.toLowerCase()}
+                  {tUnit.has(item.unit) ? tUnit(item.unit) : item.unit.toLowerCase()}
                 </span>
               </span>
             </div>

@@ -158,7 +158,12 @@ function MyFile() {
                   <span className="text-muted-foreground">
                     {date(r.startDate)} – {date(r.endDate)} · {t("days", { days: days(r.days) })}
                   </span>
-                  {r.decisionNote ? <span className="text-muted-foreground">{r.decisionNote}</span> : null}
+                  {r.decisionNote && r.decisionNote !== "Withdrawn by the employee" ? (
+                    <span className="text-muted-foreground">{r.decisionNote}</span>
+                  ) : r.status === "CANCELLED" && r.decidedBy?.id === r.userId ? (
+                    // Older rows carry the English note the API used to write.
+                    <span className="text-muted-foreground">{t("withdrawn")}</span>
+                  ) : null}
                 </div>
                 <div className="flex items-center gap-2">
                   <StatusBadge value={r.status} namespace="leaveStatus" />

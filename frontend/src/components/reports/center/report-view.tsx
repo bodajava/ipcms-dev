@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, FileDown, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -317,8 +317,42 @@ function ReportTable({ result }: { result: ReportResult }) {
  * CSV and PDF of exactly this report and these filters. The server re-runs
  * the report for the file; the page only sends the words in its language.
  */
+/**
+ * The display name of each filter that narrows the report, read from the
+ * pickers' own cached lists (the filter bar has already fetched them), so a
+ * file says whose figures it holds and not only the period.
+ */
+function appliedFilterNames(
+  queryClient: QueryClient,
+  filters: ReportFilters,
+  locale: "ar" | "en",
+  tf: (key: string) => string,
+): string[] {
+  type Named = { id: string; name?: string; fullName?: string; nameAr?: string; nameEn?: string };
+  const find = (prefix: unknown[], id: string | undefined) => {
+    if (!id) return undefined;
+    for (const [, data] of queryClient.getQueriesData<unknown>({ queryKey: prefix })) {
+      const list = (Array.isArray(data) ? data : (data as { items?: unknown[] } | undefined)?.items) as Named[] | undefined;
+      const hit = list?.find((x) => x.id === id);
+      if (hit) return hit.name ?? hit.fullName ?? (locale === "ar" ? hit.nameAr : hit.nameEn) ?? hit.nameEn;
+    }
+    return undefined;
+  };
+  const parts: [string, string | undefined][] = [
+    ["branch", find(["branches"], filters.branchId)],
+    ["customer", find(["customers", "report-picker"], filters.customerId)],
+    ["site", find(["sites", "report-picker"], filters.siteId)],
+    ["technician", find(["reference"], filters.technicianId)],
+    ["pest", find(["reference", "pest-types"], filters.pestTypeId)],
+    ["warehouse", find(["warehouses"], filters.warehouseId)],
+  ];
+  return parts.filter(([, v]) => v).map(([k, v]) => `${tf(k)}: ${v}`);
+}
+
 function ExportButtons({ reportKey, filters, result }: { reportKey: string; filters: ReportFilters; result: ReportResult }) {
   const t = useTranslations("reports.center");
+  const tFilters = useTranslations("reports.center.filters");
+  const queryClient = useQueryClient();
   const locale = useLocale() as "ar" | "en";
   const { label, enumLabel } = useReportLabels();
   const [busy, setBusy] = useState<"csv" | "pdf" | null>(null);
@@ -347,9 +381,11 @@ function ExportButtons({ reportKey, filters, result }: { reportKey: string; filt
       : result.asOf
         ? t("asOfLabel", { date: result.asOf })
         : undefined;
+    const narrowedBy = appliedFilterNames(queryClient, filters, locale, (k) => tFilters(k));
+    const subtitle = [window, ...narrowedBy].filter(Boolean).join(" · ").slice(0, 500) || undefined;
     return {
       title: t(`items.${reportKey}.title`),
-      subtitle: window,
+      subtitle,
       columns: Object.fromEntries(result.columns.map((c) => [c.key, label(c.key).slice(0, 120)])),
       summary: Object.fromEntries(result.summary.map((s) => [s.key, label(s.key).slice(0, 120)])),
       enums: Object.fromEntries(Object.entries(enums).slice(0, 12)),
