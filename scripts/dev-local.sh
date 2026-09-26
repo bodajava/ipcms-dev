@@ -84,14 +84,26 @@ say "Starting MariaDB + Mailpit (Docker, DB on port $DB_PORT)"
 IPCMS_DB_PORT="$DB_PORT" IPCMS_MAIL_PORT="$MAIL_PORT" IPCMS_MAIL_UI_PORT="$MAIL_UI_PORT" \
   docker compose up -d \
   || die "Docker could not start the database/mail containers (see the error above). A port may be held by another project's container: docker ps"
-printf '  waiting for the database'
-for _ in $(seq 1 60); do
-  [[ "$(docker inspect -f '{{.State.Health.Status}}' ipcms-mariadb 2>/dev/null)" == "healthy" ]] && break
+# The first start initialises the data volume, which can take a couple of
+# minutes on a laptop. A container that exits or keeps restarting will never
+# get there, so that is reported at once, with its log.
+printf '  waiting for the database (the first start can take a couple of minutes)'
+DB_HEALTH=""
+for _ in $(seq 1 150); do
+  DB_HEALTH="$(docker inspect -f '{{.State.Health.Status}}' ipcms-mariadb 2>/dev/null || true)"
+  [[ "$DB_HEALTH" == "healthy" ]] && break
+  DB_STATE="$(docker inspect -f '{{.State.Status}}' ipcms-mariadb 2>/dev/null || true)"
+  if [[ "$DB_STATE" == "exited" || "$DB_STATE" == "dead" || "$(docker inspect -f '{{.RestartCount}}' ipcms-mariadb 2>/dev/null || echo 0)" -ge 3 ]]; then
+    echo; docker logs --tail 30 ipcms-mariadb 2>&1 || true
+    die "The MariaDB container stopped ($DB_STATE) — its log is above."
+  fi
   printf '.'; sleep 2
 done
 echo
-[[ "$(docker inspect -f '{{.State.Health.Status}}' ipcms-mariadb 2>/dev/null)" == "healthy" ]] \
-  || die "MariaDB did not become healthy — see: docker logs ipcms-mariadb"
+if [[ "$DB_HEALTH" != "healthy" ]]; then
+  docker logs --tail 30 ipcms-mariadb 2>&1 || true
+  die "MariaDB did not become healthy in 5 minutes — its log is above."
+fi
 
 say "Preparing backend/.env"
 ENV_FILE="$ROOT/backend/.env"
