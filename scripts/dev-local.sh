@@ -58,19 +58,32 @@ pick_port() {
 API_PORT="$(pick_port API_PORT 4000)"
 WEB_PORT="$(pick_port WEB_PORT 3000)"
 
-# MariaDB: 3306 unless something else already holds it (e.g. a MySQL of your
-# own, or another project's container); then the next free port from 3307.
-DB_PORT="${IPCMS_DB_PORT:-}"
-if [[ -z "$DB_PORT" ]]; then
-  DB_PORT=3306
-  if port_busy 3306 && ! docker ps --format '{{.Names}}' | grep -qx ipcms-mariadb; then
-    DB_PORT="$(free_port 3307)" || die "No free port found for the database."
-    echo "  Port 3306 is taken by something else; using $DB_PORT for the project's database."
-  fi
-fi
+# host_port CONTAINER PORT — the host port a running project container already
+# publishes PORT on (so a second run reuses it instead of guessing), or nothing.
+host_port() {
+  [[ "$(docker inspect -f '{{.State.Running}}' "$1" 2>/dev/null)" == "true" ]] || return 0
+  docker port "$1" "$2/tcp" 2>/dev/null | head -n1 | sed 's/.*://'
+}
+# docker_port VAR CONTAINER PORT DEFAULT — explicit VAR, else the running
+# container's own port, else DEFAULT if free, else the next free one after it.
+docker_port() {
+  local chosen
+  eval "chosen=\"\${$1:-}\""
+  [[ -n "$chosen" ]] && { echo "$chosen"; return; }
+  chosen="$(host_port "$2" "$3")"
+  [[ -n "$chosen" ]] && { echo "$chosen"; return; }
+  chosen="$(free_port "$4")" || die "No free port found near $4 for $2."
+  [[ "$chosen" != "$4" ]] && echo "  Port $4 is in use by something else; using $chosen for $2." >&2
+  echo "$chosen"
+}
+DB_PORT="$(docker_port IPCMS_DB_PORT ipcms-mariadb 3306 3306)"
+MAIL_PORT="$(docker_port IPCMS_MAIL_PORT ipcms-mailpit 1025 1026)"
+MAIL_UI_PORT="$(docker_port IPCMS_MAIL_UI_PORT ipcms-mailpit 8025 8026)"
 
 say "Starting MariaDB + Mailpit (Docker, DB on port $DB_PORT)"
-IPCMS_DB_PORT="$DB_PORT" docker compose up -d
+IPCMS_DB_PORT="$DB_PORT" IPCMS_MAIL_PORT="$MAIL_PORT" IPCMS_MAIL_UI_PORT="$MAIL_UI_PORT" \
+  docker compose up -d \
+  || die "Docker could not start the database/mail containers (see the error above). A port may be held by another project's container: docker ps"
 printf '  waiting for the database'
 for _ in $(seq 1 60); do
   [[ "$(docker inspect -f '{{.State.Health.Status}}' ipcms-mariadb 2>/dev/null)" == "healthy" ]] && break
@@ -97,6 +110,8 @@ set_env() { # set_env KEY VALUE — replace the line, or append it
 set_env DATABASE_URL "\"$DB_URL\""
 set_env PORT "$API_PORT"
 set_env CORS_ORIGIN "\"http://localhost:$WEB_PORT\""
+set_env MAIL_HOST localhost
+set_env MAIL_PORT "$MAIL_PORT"
 if ! grep -qE '^JWT_ACCESS_SECRET=.{32,}' "$ENV_FILE"; then
   set_env JWT_ACCESS_SECRET "$(node -e "console.log(require('crypto').randomBytes(48).toString('hex'))")"
   echo "  generated a JWT_ACCESS_SECRET"
@@ -156,7 +171,7 @@ cat <<EOF
   Other demo accounts (same password): ops@ sales@ supervisor@ technician@
     warehouse@ finance@ quality@ marketing@   (all @ipcms.dev)
   Customer portal:  portal@ipcms.dev
-  Emails (password-reset codes): http://localhost:8026
+  Emails (password-reset codes): http://localhost:$MAIL_UI_PORT
   Testing guide:    docs/testing-guide-ar.md
   Logs:             .dev-logs/backend.log, .dev-logs/frontend.log
 

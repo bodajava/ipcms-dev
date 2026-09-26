@@ -28,8 +28,8 @@ services:
     # Host ports shifted: a stray Docker process on this machine already
     # holds 1025/8025 (as it does 3000).
     ports:
-      - "1026:1025"
-      - "8026:8025"
+      - "${IPCMS_MAIL_PORT:-1026}:1025"
+      - "${IPCMS_MAIL_UI_PORT:-8026}:8025"
     healthcheck:
       test: ["CMD", "/mailpit", "readyz"]
       interval: 5s
