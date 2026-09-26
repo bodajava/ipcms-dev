@@ -34,17 +34,37 @@ fi
 command -v docker >/dev/null || die "Docker is not installed: https://www.docker.com/products/docker-desktop"
 docker info >/dev/null 2>&1 || die "Docker is installed but not running — open Docker Desktop and try again."
 
-API_PORT="${API_PORT:-4000}"
-WEB_PORT="${WEB_PORT:-3000}"
-port_busy "$API_PORT" && die "Port $API_PORT is already in use (another backend running?). Stop it, or run with API_PORT=4100."
-port_busy "$WEB_PORT" && die "Port $WEB_PORT is already in use. Stop it, or run with WEB_PORT=3001."
+# free_port START — the first port from START up that nothing is listening on.
+free_port() {
+  local p
+  for p in $(seq "$1" $(($1 + 20))); do
+    port_busy "$p" || { echo "$p"; return 0; }
+  done
+  return 1
+}
+# pick_port NAME DEFAULT — an explicitly set port must be free; the default
+# moves up to the next free one (another project often holds 3000 or 4000).
+pick_port() {
+  local name="$1" default="$2" chosen
+  eval "chosen=\"\${$1:-}\""
+  if [[ -n "$chosen" ]]; then
+    port_busy "$chosen" && die "Port $chosen ($name) is already in use — pick another one."
+    echo "$chosen"; return
+  fi
+  chosen="$(free_port "$default")" || die "No free port found near $default for $name."
+  [[ "$chosen" != "$default" ]] && echo "  Port $default is in use by something else; using $chosen instead." >&2
+  echo "$chosen"
+}
+API_PORT="$(pick_port API_PORT 4000)"
+WEB_PORT="$(pick_port WEB_PORT 3000)"
 
-# MariaDB: 3306 unless something else already holds it (e.g. a MySQL of your own).
+# MariaDB: 3306 unless something else already holds it (e.g. a MySQL of your
+# own, or another project's container); then the next free port from 3307.
 DB_PORT="${IPCMS_DB_PORT:-}"
 if [[ -z "$DB_PORT" ]]; then
   DB_PORT=3306
   if port_busy 3306 && ! docker ps --format '{{.Names}}' | grep -qx ipcms-mariadb; then
-    DB_PORT=3307
+    DB_PORT="$(free_port 3307)" || die "No free port found for the database."
     echo "  Port 3306 is taken by something else; using $DB_PORT for the project's database."
   fi
 fi
