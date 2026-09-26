@@ -95,14 +95,19 @@ for _ in $(seq 1 150); do
   DB_STATE="$(docker inspect -f '{{.State.Status}}' ipcms-mariadb 2>/dev/null || true)"
   if [[ "$DB_STATE" == "exited" || "$DB_STATE" == "dead" || "$(docker inspect -f '{{.RestartCount}}' ipcms-mariadb 2>/dev/null || echo 0)" -ge 3 ]]; then
     echo; docker logs --tail 30 ipcms-mariadb 2>&1 || true
-    die "The MariaDB container stopped ($DB_STATE) — its log is above."
+    die "The MariaDB container stopped ($DB_STATE) — its log is above.
+  On a first run, reset this project's (empty) database and try again:
+    docker compose down -v && ./scripts/dev-local.sh"
   fi
   printf '.'; sleep 2
 done
 echo
 if [[ "$DB_HEALTH" != "healthy" ]]; then
   docker logs --tail 30 ipcms-mariadb 2>&1 || true
-  die "MariaDB did not become healthy in 5 minutes — its log is above."
+  die "MariaDB did not become healthy in 5 minutes — its log is above.
+  If this is a first run that was interrupted earlier, its data volume is half
+  initialised. Reset this project's (empty) database and try again:
+    docker compose down -v && ./scripts/dev-local.sh"
 fi
 
 say "Preparing backend/.env"
