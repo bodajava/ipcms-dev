@@ -5,6 +5,7 @@ import {
   ExpenseStatus,
   InvoiceStatus,
   PaymentMethod,
+  PayrollRunStatus,
   QuoteStatus,
   SupplierBillStatus,
 } from '../../../generated/prisma/enums';
@@ -717,6 +718,11 @@ export class FinanceReports {
   /**
    * تقرير الرواتب — payroll runs whose month falls in the window. Pay is a
    * monthly fact, so this report ignores day and week grouping.
+   *
+   * Only approved and paid runs count towards the totals and the chart: a
+   * draft can still be edited or deleted and has no ledger posting behind
+   * it. Drafts are listed as rows and their net shown apart, the way
+   * expenses() treats claims still awaiting approval.
    */
   async payroll(ctx: ReportContext): Promise<ReportBody> {
     const { window: w } = ctx;
@@ -747,18 +753,20 @@ export class FinanceReports {
     });
     const period = (r: { year: number; month: number }) =>
       `${r.year}-${String(r.month).padStart(2, '0')}`;
-    const gross = sum(runs.map((r) => r.totalGross));
-    const net = sum(runs.map((r) => r.totalNet));
-    const heads = runs.reduce((a, r) => a + r.headcount, 0);
+    const committed = runs.filter((r) => r.status !== PayrollRunStatus.DRAFT);
+    const drafts = runs.filter((r) => r.status === PayrollRunStatus.DRAFT);
+    const gross = sum(committed.map((r) => r.totalGross));
+    const net = sum(committed.map((r) => r.totalNet));
+    const heads = committed.reduce((a, r) => a + r.headcount, 0);
 
     return {
       summary: [
-        { key: 'runs', type: 'number', value: runs.length },
+        { key: 'runs', type: 'number', value: committed.length },
         { key: 'gross', type: 'money', value: gross.toString() },
         {
           key: 'deductions',
           type: 'money',
-          value: sum(runs.map((r) => r.totalDeductions)).toString(),
+          value: sum(committed.map((r) => r.totalDeductions)).toString(),
         },
         { key: 'net', type: 'money', value: net.toString() },
         {
@@ -766,13 +774,18 @@ export class FinanceReports {
           type: 'money',
           value: heads ? net.div(heads).toDecimalPlaces(2).toString() : null,
         },
+        {
+          key: 'draftNet',
+          type: 'money',
+          value: sum(drafts.map((r) => r.totalNet)).toString(),
+        },
       ],
       chart: {
         kind: 'bar',
         axis: 'text',
         valueType: 'money',
         series: ['gross', 'net'],
-        points: runs.map((r) => ({
+        points: committed.map((r) => ({
           bucket: period(r),
           values: { gross: Number(r.totalGross), net: Number(r.totalNet) },
         })),

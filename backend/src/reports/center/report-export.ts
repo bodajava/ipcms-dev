@@ -1,3 +1,4 @@
+import { localIsoDay } from '../../common/date-range';
 import { MAX_CHART_POINTS, type OfficialReportPdfDto } from '../../pdf/pdf.dto';
 import type {
   ColumnType,
@@ -72,7 +73,8 @@ export function formatValue(
     case 'percent':
       return mode === 'csv' ? String(value) : `${value}%`;
     case 'date':
-      return String(value).slice(0, 10);
+      // Instants print as the company-local day the report bucketed them in.
+      return localIsoDay(String(value));
     case 'enum':
       return labelOf(labels, enumName, String(value));
     default:
@@ -148,11 +150,40 @@ export function toPdfDocument(
         ]),
       ),
     ),
-    chart: pdfChart(result, labels),
+    chart: pdfChart(result, labels, locale),
     recordCount: rows.length,
     truncatedFrom:
       result.totalRows > rows.length ? result.totalRows : undefined,
   };
+}
+
+/**
+ * A time bucket key (YYYY-MM-DD, or YYYY-MM for months) as the reader's
+ * label — the same "Sep 26" / "٢٦ سبتمبر" the on-screen chart shows, not the
+ * machine key. A week bucket is marked with an ellipsis, as on screen.
+ */
+export function bucketLabel(
+  bucket: string,
+  groupBy: string | undefined,
+  locale: 'ar' | 'en',
+): string {
+  const nl = locale === 'ar' ? 'ar-EG' : 'en-US';
+  if (/^\d{4}-\d{2}$/.test(bucket)) {
+    return new Intl.DateTimeFormat(nl, {
+      month: 'short',
+      year: '2-digit',
+      timeZone: 'UTC',
+    }).format(new Date(`${bucket}-01T12:00:00Z`));
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(bucket)) {
+    const day = new Intl.DateTimeFormat(nl, {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    }).format(new Date(`${bucket}T12:00:00Z`));
+    return groupBy === 'week' ? `${day}…` : day;
+  }
+  return bucket;
 }
 
 /**
@@ -163,6 +194,7 @@ export function toPdfDocument(
 export function pdfChart(
   result: ReportResult,
   labels: ReportExportLabelsDto,
+  locale: 'ar' | 'en' = 'en',
 ): OfficialReportPdfDto['chart'] {
   const chart = result.chart;
   if (!chart?.points.length || !chart.series.length) return undefined;
@@ -187,7 +219,7 @@ export function pdfChart(
     const label =
       chart.axis === 'enum'
         ? labelOf(labels, chart.axisEnum, p.bucket)
-        : p.bucket;
+        : bucketLabel(p.bucket, result.window?.groupBy, locale);
     const display =
       chart.series.length > 1
         ? chart.series

@@ -10,7 +10,12 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { STAFF_ONLY } from '../../auth/staff-only';
 import { COUNTED_SPEND } from '../../marketing/campaigns.service';
-import { accountingDate, addDays, isoDay } from '../../common/date-range';
+import {
+  accountingDate,
+  addDays,
+  daysBetween,
+  isoDay,
+} from '../../common/date-range';
 import { BucketSeries } from './report-window';
 import {
   pct,
@@ -35,6 +40,22 @@ export function effectiveUnitCost(
 }
 
 /** Inventory, people and growth reports. */
+/**
+ * Days in the window a register could have been kept for but was not: only
+ * days up to today count, since a future day cannot have been missed.
+ * `recordedElapsed` is the person's records on those same days.
+ */
+export function unrecordedDays(
+  startDay: Date,
+  endDay: Date,
+  recordedElapsed: number,
+  today: Date = accountingDate(),
+) {
+  const last = endDay < today ? endDay : today;
+  if (last < startDay) return 0;
+  return Math.max(0, daysBetween(startDay, last) + 1 - recordedElapsed);
+}
+
 @Injectable()
 export class ResourceReports {
   constructor(private readonly prisma: PrismaService) {}
@@ -462,7 +483,10 @@ export class ResourceReports {
     const away = new Set<string>();
     const byUser = new Map<
       string,
-      Record<AttendanceStatus, number> & { hours: number; recorded: number }
+      Record<AttendanceStatus, number> & {
+        hours: number;
+        recordedElapsed: number;
+      }
     >();
     for (const p of people)
       byUser.set(p.id, {
@@ -471,12 +495,13 @@ export class ResourceReports {
           number
         >),
         hours: 0,
-        recorded: 0,
+        recordedElapsed: 0,
       });
+    const today = accountingDate();
     for (const r of records) {
       const row = byUser.get(r.userId)!;
       row[r.status] += 1;
-      row.recorded += 1;
+      if (r.date <= today) row.recordedElapsed += 1;
       series.addDay(r.date, r.status);
       if (r.checkInAt && r.checkOutAt && r.checkOutAt > r.checkInAt)
         row.hours +=
@@ -501,7 +526,12 @@ export class ResourceReports {
     const totals = { present: 0, absent: 0, sick: 0, unrecorded: 0, hours: 0 };
     const rows = people.map((p) => {
       const r = byUser.get(p.id)!;
-      const unrecorded = Math.max(0, w.days - r.recorded);
+      const unrecorded = unrecordedDays(
+        w.startDay,
+        w.endDay,
+        r.recordedElapsed,
+        today,
+      );
       totals.present += r.PRESENT;
       totals.absent += r.ABSENT;
       totals.sick += r.SICK;

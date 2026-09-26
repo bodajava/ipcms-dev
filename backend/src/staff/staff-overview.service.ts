@@ -14,8 +14,13 @@ import {
 } from '../../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
 import { PermissionsService } from '../permissions/permissions.service';
-import { dayOf } from '../hr/hr-dates';
-import { COMPANY_TZ } from '../common/date-range';
+import {
+  accountingDate,
+  addDays,
+  COMPANY_TZ,
+  isoDay,
+  localDayStart,
+} from '../common/date-range';
 import type { JwtPayload } from '../auth/jwt-payload.interface';
 
 const DAY_MS = 86_400_000;
@@ -98,11 +103,43 @@ export function credentialState(expiresOn: Date | null, now = new Date()) {
 }
 
 /**
+ * Whether a viewer may see a person's HR file on their dashboard: leave
+ * requests and balances, and the employee number, job title, department
+ * and hire date. The HR module keeps this behind hr.view; the only others
+ * who see it are the employee and the people who decide their leave (their
+ * line manager or department head, the rule LeaveService.assertMayDecide
+ * applies).
+ */
+export function mayViewHrFile(
+  viewerId: string,
+  granted: ReadonlySet<string>,
+  employee: {
+    id: string;
+    employeeProfile: {
+      managerId: string | null;
+      department: { managerId: string | null } | null;
+    } | null;
+  },
+) {
+  if (viewerId === employee.id || granted.has('hr.view')) return true;
+  const profile = employee.employeeProfile;
+  return (
+    !!profile &&
+    (profile.managerId === viewerId ||
+      profile.department?.managerId === viewerId)
+  );
+}
+
+/**
  * The employee dashboard (لوحة الموظف): one person's work over a window —
  * visits, punctuality, job time, review outcomes, rework, attendance, leave,
  * credentials and what is coming up. The same view serves the employee
- * (their own) and a manager (anyone's); only pay rates are held back from
- * readers without payroll rights.
+ * (their own) and a manager (anyone's); pay rates are held back from
+ * readers without payroll rights, and the HR file (leave, employee number,
+ * job title...) from readers who are not HR or the person's own managers.
+ *
+ * Days are company-local calendar days, like the reports center: a visit at
+ * 01:30 in Cairo belongs to that day, not to the previous UTC day.
  */
 @Injectable()
 export class StaffOverviewService {
@@ -133,7 +170,10 @@ export class StaffOverviewService {
             employeeNo: true,
             jobTitle: true,
             hireDate: true,
-            department: { select: { nameAr: true, nameEn: true } },
+            managerId: true,
+            department: {
+              select: { nameAr: true, nameEn: true, managerId: true },
+            },
           },
         },
       },
@@ -143,13 +183,18 @@ export class StaffOverviewService {
       throw new NotFoundException('Employee not found');
 
     const now = new Date();
-    const today = dayOf(now);
-    const startDay = new Date(today.getTime() - (days - 1) * DAY_MS);
-    const start = startDay;
-    const end = new Date(today.getTime() + DAY_MS - 1);
+    // Accounting dates (midnight UTC of the local day) for date-only columns
+    // such as Attendance.date; instants for everything with a timestamp.
+    const today = accountingDate(now);
+    const startDay = addDays(today, -(days - 1));
+    const start = localDayStart(isoDay(startDay));
+    const end = new Date(
+      localDayStart(isoDay(addDays(today, 1))).getTime() - 1,
+    );
     const in7 = new Date(now.getTime() + 7 * DAY_MS);
     const yearStart = new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
     const granted = await this.permissions.forUser(viewer);
+    const showHr = mayViewHrFile(viewer.sub, granted, user);
 
     const [
       visits,
@@ -264,31 +309,41 @@ export class StaffOverviewService {
         where: { userId, date: { gte: yearStart, lte: today } },
         _count: { _all: true },
       }),
-      this.prisma.leaveRequest.findMany({
-        where: { userId, endDate: { gte: yearStart } },
-        orderBy: { startDate: 'desc' },
-        take: 5,
-        select: {
-          reference: true,
-          status: true,
-          startDate: true,
-          endDate: true,
-          days: true,
-          leaveType: { select: { nameAr: true, nameEn: true } },
-        },
-      }),
-      this.prisma.leaveBalance.findMany({
-        where: { userId, year: today.getUTCFullYear() },
-        select: {
-          entitledDays: true,
-          carriedOverDays: true,
-          adjustmentDays: true,
-          usedDays: true,
-          leaveType: {
-            select: { code: true, nameAr: true, nameEn: true, isActive: true },
-          },
-        },
-      }),
+      // Leave is HR data: not even queried for a reader who may not see it.
+      showHr
+        ? this.prisma.leaveRequest.findMany({
+            where: { userId, endDate: { gte: yearStart } },
+            orderBy: { startDate: 'desc' },
+            take: 5,
+            select: {
+              reference: true,
+              status: true,
+              startDate: true,
+              endDate: true,
+              days: true,
+              leaveType: { select: { nameAr: true, nameEn: true } },
+            },
+          })
+        : null,
+      showHr
+        ? this.prisma.leaveBalance.findMany({
+            where: { userId, year: today.getUTCFullYear() },
+            select: {
+              entitledDays: true,
+              carriedOverDays: true,
+              adjustmentDays: true,
+              usedDays: true,
+              leaveType: {
+                select: {
+                  code: true,
+                  nameAr: true,
+                  nameEn: true,
+                  isActive: true,
+                },
+              },
+            },
+          })
+        : null,
       // Inspection & QA: audits of this person's work completed in the window.
       this.prisma.qualityAudit.findMany({
         where: {
@@ -323,10 +378,10 @@ export class StaffOverviewService {
     const woStatus: Record<string, number> = {};
     const series = new Map<string, { assigned: number; completed: number }>();
     for (let d = startDay; d <= today; d = new Date(d.getTime() + DAY_MS))
-      series.set(d.toISOString().slice(0, 10), { assigned: 0, completed: 0 });
+      series.set(isoDay(d), { assigned: 0, completed: 0 });
     for (const v of visits) {
       counts.assigned += 1;
-      const key = dayOf(v.scheduledAt).toISOString().slice(0, 10);
+      const key = isoDay(accountingDate(v.scheduledAt));
       const point = series.get(key);
       if (point) point.assigned += 1;
       if (v.status === VisitStatus.COMPLETED) {
@@ -401,12 +456,13 @@ export class StaffOverviewService {
       yearAttendance.find((r) => r.status === s)?._count._all ?? 0;
 
     const showRate = granted.has('payroll.manage') || viewer.sub === user.id;
+    const hr = user.employeeProfile;
 
     return {
       window: {
         days,
-        from: startDay.toISOString().slice(0, 10),
-        to: today.toISOString().slice(0, 10),
+        from: isoDay(startDay),
+        to: isoDay(today),
       },
       profile: {
         id: user.id,
@@ -416,10 +472,13 @@ export class StaffOverviewService {
         isActive: user.isActive,
         branch: user.branch,
         teams: user.teamMemberships.map((m) => m.team),
-        employeeNo: user.employeeProfile?.employeeNo ?? null,
-        jobTitle: user.employeeProfile?.jobTitle ?? null,
-        department: user.employeeProfile?.department ?? null,
-        hireDate: user.employeeProfile?.hireDate?.toISOString() ?? null,
+        employeeNo: (showHr && hr?.employeeNo) || null,
+        jobTitle: (showHr && hr?.jobTitle) || null,
+        department:
+          showHr && hr?.department
+            ? { nameAr: hr.department.nameAr, nameEn: hr.department.nameEn }
+            : null,
+        hireDate: (showHr && hr?.hireDate?.toISOString()) || null,
         hourlyRate: showRate ? (user.hourlyRate?.toString() ?? null) : null,
       },
       credentials: user.credentials.map((c) => ({
@@ -460,27 +519,31 @@ export class StaffOverviewService {
       leave: {
         ytdLeaveDays: ytd(AttendanceStatus.LEAVE),
         ytdSickDays: ytd(AttendanceStatus.SICK),
-        pending: leaveRequests.filter((l) => l.status === LeaveStatus.PENDING)
-          .length,
-        recent: leaveRequests.map((l) => ({
-          ...l,
-          days: l.days.toString(),
-          startDate: l.startDate.toISOString(),
-          endDate: l.endDate.toISOString(),
-        })),
-        balances: balances
-          .filter((b) => b.leaveType.isActive)
-          .map((b) => ({
-            code: b.leaveType.code,
-            nameAr: b.leaveType.nameAr,
-            nameEn: b.leaveType.nameEn,
-            available: b.entitledDays
-              .add(b.carriedOverDays)
-              .add(b.adjustmentDays)
-              .sub(b.usedDays)
-              .toString(),
-            used: b.usedDays.toString(),
-          })),
+        // null (not empty) when the reader may not see the HR file.
+        pending: leaveRequests
+          ? leaveRequests.filter((l) => l.status === LeaveStatus.PENDING).length
+          : null,
+        recent:
+          leaveRequests?.map((l) => ({
+            ...l,
+            days: l.days.toString(),
+            startDate: l.startDate.toISOString(),
+            endDate: l.endDate.toISOString(),
+          })) ?? null,
+        balances:
+          balances
+            ?.filter((b) => b.leaveType.isActive)
+            .map((b) => ({
+              code: b.leaveType.code,
+              nameAr: b.leaveType.nameAr,
+              nameEn: b.leaveType.nameEn,
+              available: b.entitledDays
+                .add(b.carriedOverDays)
+                .add(b.adjustmentDays)
+                .sub(b.usedDays)
+                .toString(),
+              used: b.usedDays.toString(),
+            })) ?? null,
       },
       dailySeries: [...series.entries()].map(([date, v]) => ({ date, ...v })),
       upcoming,

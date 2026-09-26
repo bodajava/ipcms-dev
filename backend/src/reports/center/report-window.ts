@@ -2,10 +2,12 @@ import { BadRequestException } from '@nestjs/common';
 import {
   accountingDate,
   addDays,
-  COMPANY_TZ,
   daysBetween,
   isoDay,
+  localDayStart,
 } from '../../common/date-range';
+
+export { localDayStart };
 
 /**
  * The reporting window every report in the center shares.
@@ -43,39 +45,6 @@ export interface ReportWindow {
   /** Every bucket key in the window, oldest first. */
   buckets: string[];
   days: number;
-}
-
-/** Minutes the company timezone is ahead of UTC at `at`. */
-function offsetMinutes(at: Date, tz = COMPANY_TZ) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).formatToParts(at);
-  const get = (type: string) =>
-    Number(parts.find((p) => p.type === type)?.value ?? 0);
-  const asUtc = Date.UTC(
-    get('year'),
-    get('month') - 1,
-    get('day'),
-    get('hour'),
-    get('minute'),
-  );
-  return Math.round((asUtc - at.getTime()) / 60_000);
-}
-
-/** The instant a local calendar day (YYYY-MM-DD) begins in the company zone. */
-export function localDayStart(day: string, tz = COMPANY_TZ): Date {
-  const utcMidnight = new Date(`${day}T00:00:00.000Z`);
-  const first = utcMidnight.getTime() - offsetMinutes(utcMidnight, tz) * 60_000;
-  // Re-check at the candidate itself, so a DST change that night is honoured.
-  return new Date(
-    utcMidnight.getTime() - offsetMinutes(new Date(first), tz) * 60_000,
-  );
 }
 
 function defaultGroupBy(days: number): GroupBy {

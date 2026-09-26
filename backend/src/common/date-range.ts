@@ -67,6 +67,21 @@ export function isoDay(d: Date) {
 }
 
 /**
+ * The company-local calendar day (YYYY-MM-DD) an instant falls on, for
+ * printing a timestamp as a date. `toISOString().slice(0, 10)` gives the UTC
+ * day instead, which puts a payment taken at 00:30 in Cairo on the previous
+ * day. A bare YYYY-MM-DD is returned unchanged; anything unparseable is
+ * returned as its first ten characters rather than replaced with today.
+ */
+export function localIsoDay(value: Date | string): string {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value))
+    return value;
+  const d = typeof value === 'string' ? new Date(value) : value;
+  if (!valid(d)) return String(value).slice(0, 10);
+  return isoDay(accountingDate(d));
+}
+
+/**
  * An instant window for reports and KPIs: from the start of the `from` day to
  * the end of the `to` day, `defaultDays` long when a bound is missing, and
  * never longer than `maxDays` — a KPI over all time is a slow query that
@@ -83,4 +98,37 @@ export function reportWindow(
     daysBetween(start, end) > maxDays ? addDays(end, -maxDays) : start;
   const safeStart = capped > end ? end : capped;
   return { start: safeStart, end: new Date(addDays(end, 1).getTime() - 1) };
+}
+
+/** Minutes the company timezone is ahead of UTC at `at`. */
+function offsetMinutes(at: Date, tz = COMPANY_TZ) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(at);
+  const get = (type: string) =>
+    Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const asUtc = Date.UTC(
+    get('year'),
+    get('month') - 1,
+    get('day'),
+    get('hour'),
+    get('minute'),
+  );
+  return Math.round((asUtc - at.getTime()) / 60_000);
+}
+
+/** The instant a local calendar day (YYYY-MM-DD) begins in the company zone. */
+export function localDayStart(day: string, tz = COMPANY_TZ): Date {
+  const utcMidnight = new Date(`${day}T00:00:00.000Z`);
+  const first = utcMidnight.getTime() - offsetMinutes(utcMidnight, tz) * 60_000;
+  // Re-check at the candidate itself, so a DST change that night is honoured.
+  return new Date(
+    utcMidnight.getTime() - offsetMinutes(new Date(first), tz) * 60_000,
+  );
 }

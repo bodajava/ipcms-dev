@@ -7,9 +7,16 @@ import {
   localDayStart,
   resolveWindow,
 } from './report-window';
-import { csvCell, pdfChart, toCsv, toPdfDocument } from './report-export';
+import {
+  bucketLabel,
+  csvCell,
+  formatValue,
+  pdfChart,
+  toCsv,
+  toPdfDocument,
+} from './report-export';
 import { activityIndex, trendOf, visitScope } from './operations-reports';
-import { effectiveUnitCost } from './resource-reports';
+import { effectiveUnitCost, unrecordedDays } from './resource-reports';
 import { FinanceReports } from './finance-reports';
 import { ReportCenterService } from './report-center.service';
 import type { ReportContext, ReportResult } from './report-types';
@@ -132,7 +139,7 @@ describe('report export', () => {
       labels,
     );
     expect(stacked?.points[0]).toEqual({
-      label: '2026-09-01',
+      label: 'Sep 1',
       value: 150,
       display: 'نقدي 100.00 EGP · CARD 50.00 EGP',
     });
@@ -157,6 +164,32 @@ describe('report export', () => {
     expect(long?.points.at(-1)).toMatchObject({ label: 'd49', value: 49 });
     expect(long?.title).toBe('Raised / resolved');
     expect(pdfChart(result, labels)).toBeUndefined();
+  });
+
+  it('prints an instant as the company-local day it was bucketed in', () => {
+    // 21:30 UTC on 31 Aug is 00:30 on 1 Sep in Cairo.
+    for (const mode of ['csv', 'pdf'] as const)
+      expect(
+        formatValue(
+          '2026-08-31T21:30:00.000Z',
+          'date',
+          labels,
+          undefined,
+          mode,
+        ),
+      ).toBe('2026-09-01');
+    // A date-only value names its day already.
+    expect(formatValue('2026-08-31', 'date', labels, undefined, 'csv')).toBe(
+      '2026-08-31',
+    );
+  });
+
+  it('labels time buckets for the reader, as the screen does', () => {
+    expect(bucketLabel('2026-09', 'month', 'en')).toBe('Sep 26');
+    expect(bucketLabel('2026-09-26', 'day', 'en')).toBe('Sep 26');
+    expect(bucketLabel('2026-09-12', 'week', 'en')).toBe('Sep 12…');
+    expect(bucketLabel('2026-09-26', 'day', 'ar')).toBe('٢٦ سبتمبر');
+    expect(bucketLabel('Acme', undefined, 'ar')).toBe('Acme');
   });
 
   it('builds the PDF from the server rows, with money in the currency', () => {
@@ -186,6 +219,57 @@ describe('report arithmetic', () => {
     expect(String(effectiveUnitCost(d(4), d(5)))).toBe('4');
     expect(String(effectiveUnitCost(null, d(5)))).toBe('5');
     expect(effectiveUnitCost(null, null)).toBeNull();
+  });
+
+  it('counts only days up to today as unrecorded', () => {
+    const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
+    const today = d('2026-09-26');
+    // A September report run on the 26th: 26 elapsed days, 20 recorded.
+    expect(unrecordedDays(d('2026-09-01'), d('2026-09-30'), 20, today)).toBe(6);
+    // A past window counts all its days; a future one none.
+    expect(unrecordedDays(d('2026-08-01'), d('2026-08-31'), 30, today)).toBe(1);
+    expect(unrecordedDays(d('2026-10-01'), d('2026-10-31'), 0, today)).toBe(0);
+  });
+
+  it('keeps draft payroll runs out of the totals', async () => {
+    const run = (
+      status: string,
+      month: number,
+      net: number,
+      heads: number,
+    ) => ({
+      reference: `PR-${month}`,
+      year: 2026,
+      month,
+      status,
+      headcount: heads,
+      totalGross: new Prisma.Decimal(net + 100),
+      totalDeductions: new Prisma.Decimal(100),
+      totalNet: new Prisma.Decimal(net),
+      paidAt: status === 'PAID' ? new Date('2026-08-31T10:00:00Z') : null,
+    });
+    const findMany = jest
+      .fn()
+      .mockResolvedValue([run('PAID', 8, 1000, 2), run('DRAFT', 9, 5000, 3)]);
+    const reports = new FinanceReports({ payrollRun: { findMany } } as never);
+    const body = await reports.payroll({
+      window: resolveWindow('2026-08-01', '2026-09-30', 'month'),
+      filters: {},
+    } as unknown as ReportContext);
+    const summary = Object.fromEntries(
+      body.summary.map((i) => [i.key, i.value]),
+    );
+    expect(summary).toMatchObject({
+      runs: 1,
+      gross: '1100',
+      deductions: '100',
+      net: '1000',
+      averageNetPerHead: '500',
+      draftNet: '5000',
+    });
+    // The draft is still listed, with its status, but not charted.
+    expect(body.rows.map((r) => r.status)).toEqual(['PAID', 'DRAFT']);
+    expect(body.chart?.points.map((p) => p.bucket)).toEqual(['2026-08']);
   });
 
   it('ages what was owed on the date, ignoring later payments', async () => {

@@ -1,6 +1,7 @@
 import type { OfficialReportPdfDto } from '../pdf/pdf.dto';
 import type { PortalService } from './portal.service';
 import { quantityWithUnit } from '../common/unit-labels';
+import { localIsoDay } from '../common/date-range';
 
 type ServiceReport = Awaited<ReturnType<PortalService['serviceReport']>>;
 
@@ -56,7 +57,7 @@ export function serviceReportDocument(
   const t = L[locale];
   const name = (x: { nameAr: string; nameEn: string } | null | undefined) =>
     x ? (locale === 'ar' ? x.nameAr : x.nameEn) : '—';
-  const day = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '—');
+  const day = (d: Date | null) => (d ? localIsoDay(d) : '—');
   const findings = report.observations
     .map(
       (o) =>

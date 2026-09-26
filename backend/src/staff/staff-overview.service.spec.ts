@@ -3,6 +3,7 @@ import {
   clampDays,
   clock,
   credentialState,
+  mayViewHrFile,
   qaSummary,
   startedOnTime,
   StaffOverviewService,
@@ -64,7 +65,11 @@ describe('StaffOverviewService', () => {
     expect(clock(7 * 60 + 5)).toBe('07:05');
   });
 
-  function setup(granted: string[], hourlyRate = '55.00') {
+  function setup(
+    granted: string[],
+    hourlyRate = '55.00',
+    employeeProfile: unknown = null,
+  ) {
     const empty = () => Promise.resolve([]);
     const zero = () => Promise.resolve(0);
     const prisma = {
@@ -80,7 +85,7 @@ describe('StaffOverviewService', () => {
           branch: null,
           teamMemberships: [],
           credentials: [],
-          employeeProfile: null,
+          employeeProfile,
         }),
       },
       visit: { findMany: empty, count: zero },
@@ -91,8 +96,8 @@ describe('StaffOverviewService', () => {
       qualityAudit: { findMany: empty },
       lead: { count: zero },
       attendance: { findMany: empty, groupBy: empty },
-      leaveRequest: { findMany: empty },
-      leaveBalance: { findMany: empty },
+      leaveRequest: { findMany: jest.fn(empty) },
+      leaveBalance: { findMany: jest.fn(empty) },
     };
     const permissions = {
       forUser: jest.fn().mockResolvedValue(new Set(granted)),
@@ -145,5 +150,103 @@ describe('StaffOverviewService', () => {
         role: 'SENIOR_MANAGEMENT',
       } as never),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  const profile = {
+    employeeNo: 'E-7',
+    jobTitle: 'Technician',
+    hireDate: new Date('2024-01-01T00:00:00Z'),
+    managerId: 'line',
+    department: { nameAr: 'العمليات', nameEn: 'Operations', managerId: 'head' },
+  };
+
+  it('keeps the HR file from a staff.read holder without hr.view', async () => {
+    const { service, prisma } = setup(['staff.read'], '55.00', profile);
+    const view = await service.overview('emp', {
+      sub: 'qa',
+      role: 'QUALITY_OFFICER',
+    } as never);
+    expect(view.leave.recent).toBeNull();
+    expect(view.leave.balances).toBeNull();
+    expect(view.leave.pending).toBeNull();
+    expect(view.profile).toMatchObject({
+      employeeNo: null,
+      jobTitle: null,
+      department: null,
+      hireDate: null,
+    });
+    // Not merely hidden: never read.
+    expect(prisma.leaveRequest.findMany).not.toHaveBeenCalled();
+    expect(prisma.leaveBalance.findMany).not.toHaveBeenCalled();
+  });
+
+  it('shows the HR file to HR, the employee and their managers', async () => {
+    const viewers: [string[], string][] = [
+      [['staff.read', 'hr.view'], 'hr'],
+      [[], 'emp'],
+      [['staff.read'], 'line'],
+      [['staff.read'], 'head'],
+    ];
+    for (const [granted, sub] of viewers) {
+      const { service, prisma } = setup(granted, '55.00', profile);
+      const view = await service.overview('emp', {
+        sub,
+        role: 'SUPERVISOR',
+      } as never);
+      expect(view.leave.recent).toEqual([]);
+      expect(view.leave.balances).toEqual([]);
+      expect(view.profile.employeeNo).toBe('E-7');
+      expect(view.profile.department).toEqual({
+        nameAr: 'العمليات',
+        nameEn: 'Operations',
+      });
+      expect(prisma.leaveRequest.findMany).toHaveBeenCalled();
+    }
+    expect(
+      mayViewHrFile('x', new Set(), { id: 'emp', employeeProfile: null }),
+    ).toBe(false);
+  });
+
+  it('builds its window and daily buckets from company-local days', async () => {
+    jest.useFakeTimers({ now: new Date('2026-09-14T22:30:00Z') });
+    try {
+      const { service, prisma } = setup(['staff.read']);
+      const findMany = jest.fn().mockResolvedValue([
+        // 01:30 on the 15th in Cairo (UTC+3), still the 14th in UTC.
+        {
+          scheduledAt: new Date('2026-09-14T22:15:00Z'),
+          status: 'COMPLETED',
+          workOrder: null,
+        },
+      ]);
+      prisma.visit.findMany = findMany;
+      const view = await service.overview(
+        'emp',
+        { sub: 'boss', role: 'OPERATIONS_MANAGER' } as never,
+        '7',
+      );
+      // It is already the 15th in Cairo.
+      expect(view.window).toEqual({
+        days: 7,
+        from: '2026-09-09',
+        to: '2026-09-15',
+      });
+      expect(view.dailySeries.at(-1)).toEqual({
+        date: '2026-09-15',
+        assigned: 1,
+        completed: 1,
+      });
+      const [[args]] = findMany.mock.calls as [
+        [{ where: { scheduledAt: { gte: Date; lte: Date } } }],
+      ];
+      expect(args.where.scheduledAt.gte.toISOString()).toBe(
+        '2026-09-08T21:00:00.000Z',
+      );
+      expect(args.where.scheduledAt.lte.toISOString()).toBe(
+        '2026-09-15T20:59:59.999Z',
+      );
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
