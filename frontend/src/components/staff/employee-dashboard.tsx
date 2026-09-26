@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getStaffOverview, type StaffOverview } from "@/lib/api";
+import { useAuth } from "@/components/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,14 +47,18 @@ export function EmployeeDashboard({ userId }: { userId: string }) {
   const tRoles = useTranslations("staff.roles");
   const locale = useLocale();
   const [days, setDays] = useState<number>(30);
+  const { user } = useAuth();
+  // "me" is keyed on who "me" is, so a cached dashboard is never shown to
+  // the next person who signs in on the same tab.
+  const subjectId = userId === "me" ? user?.id : userId;
   const { data, isLoading, error } = useQuery({
-    queryKey: ["staff", userId, "overview", days],
+    queryKey: ["staff", subjectId, "overview", days],
     queryFn: () => getStaffOverview(userId, days),
-    enabled: !!userId,
+    enabled: !!subjectId,
     placeholderData: keepPreviousData,
   });
 
-  if (isLoading) return <EmployeeDashboardSkeleton />;
+  if (isLoading || !subjectId) return <EmployeeDashboardSkeleton />;
   if (error || !data) {
     const status = (error as { status?: number } | null)?.status;
     return <p className="text-sm text-muted-foreground">{status === 403 ? t("forbidden") : t("notFound")}</p>;
@@ -315,7 +320,10 @@ function LeaveCard({ leave }: { leave: StaffOverview["leave"] }) {
           {t("ytd", { leave: leave.ytdLeaveDays, sick: leave.ytdSickDays })}
           {leave.pending ? ` · ${t("pending", { count: leave.pending })}` : ""}
         </p>
-        {leave.balances.length ? (
+        {leave.balances === null || leave.recent === null ? (
+          <p className="text-xs text-muted-foreground">{t("restricted")}</p>
+        ) : null}
+        {leave.balances?.length ? (
           <ul className="grid gap-1">
             {leave.balances.map((b) => (
               <li key={b.code} className="flex justify-between gap-2">
@@ -325,7 +333,7 @@ function LeaveCard({ leave }: { leave: StaffOverview["leave"] }) {
             ))}
           </ul>
         ) : null}
-        {leave.recent.length ? (
+        {leave.recent?.length ? (
           <ul className="grid gap-1 border-t pt-2">
             {leave.recent.map((l) => (
               <li key={l.reference} className="flex flex-wrap items-center justify-between gap-2">

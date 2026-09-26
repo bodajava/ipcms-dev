@@ -50,6 +50,8 @@ const NONE = "NONE";
 function invalidate(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: ["expenses"] });
   queryClient.invalidateQueries({ queryKey: ["reports", "revenue-expenses"] });
+  // The reports center (expense analysis, revenue vs expenses).
+  queryClient.invalidateQueries({ queryKey: ["reports", "center"] });
   queryClient.invalidateQueries({ queryKey: ["finance"] });
 }
 

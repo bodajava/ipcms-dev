@@ -132,6 +132,7 @@ export function NewInvoiceDialog() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["reports", "center"] });
       queryClient.invalidateQueries({ queryKey: ["report"] });
       reset();
       setOpen(false);
@@ -351,6 +352,7 @@ export function RecordPaymentDialog({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["reports", "center"] });
       queryClient.invalidateQueries({ queryKey: ["report"] });
       queryClient.invalidateQueries({ queryKey: ["finance"] });
       onClose();
@@ -450,6 +452,7 @@ export function CancelInvoiceDialog({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["reports", "center"] });
       queryClient.invalidateQueries({ queryKey: ["finance"] });
       onClose();
     },
@@ -505,6 +508,7 @@ export function IssueInvoiceDialog({
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.invalidateQueries({ queryKey: ["customer"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["reports", "center"] });
       queryClient.invalidateQueries({ queryKey: ["report"] });
       queryClient.invalidateQueries({ queryKey: ["finance"] });
       toast.success(t("issued", { reference: invoice.reference }));

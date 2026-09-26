@@ -84,6 +84,11 @@ export function ReportChart({
               x={axisX}
               y={y(v) + 4}
               textAnchor={rtl ? "start" : "end"}
+              // The geometry is mirrored by hand, so anchors are meant in
+              // left-to-right terms. Without this the text inherits rtl from
+              // <html dir="rtl">, "start" becomes its right edge, and the
+              // labels run into the plot instead of the gutter beside it.
+              direction="ltr"
               className="fill-muted-foreground"
               fontSize={11}
             >

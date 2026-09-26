@@ -14,6 +14,7 @@ import {
 } from "@/lib/api";
 import { FormDialog, Field } from "@/components/forms/form-dialog";
 import { DocumentDialog, Figure } from "@/components/reports/document-dialog";
+import { useJournalMemo } from "@/components/finance/journal-memo";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import {
   Amount,
@@ -327,6 +328,7 @@ export function TreasuryStatementDialog({
     queryFn: () => getTreasuryStatement(account.id, from, to),
   });
   const tSource = useTranslations("finance.journalSource");
+  const memo = useJournalMemo();
 
   return (
     <DocumentDialog
@@ -358,7 +360,7 @@ export function TreasuryStatementDialog({
               rows: data.lines.map((l) => ({
                 date: date(l.date),
                 reference: l.reference,
-                memo: l.memo,
+                memo: memo(l),
                 debit: Number(l.debit) ? money(l.debit) : "",
                 credit: Number(l.credit) ? money(l.credit) : "",
                 balance: money(l.balance),
@@ -393,7 +395,7 @@ export function TreasuryStatementDialog({
                     <TableRow key={l.id}>
                       <TableCell className="whitespace-nowrap tabular-nums">{date(l.date)}</TableCell>
                       <TableCell className="min-w-48">
-                        <div className="text-sm">{l.memo}</div>
+                        <div className="text-sm">{memo(l)}</div>
                         <div className="text-xs text-muted-foreground">
                           <bdi className="font-mono">{l.reference}</bdi> · {tSource(l.sourceType)}
                         </div>

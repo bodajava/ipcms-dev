@@ -114,10 +114,12 @@ export async function login(email: string, password: string): Promise<SessionRes
 
 // Password reset by emailed one-time code. Both calls are public, and the
 // request answers the same whether or not the address has an account.
-export async function requestPasswordReset(email: string): Promise<void> {
+// `locale` is the language the page is shown in; the server writes the code
+// email in it, whatever the browser's own language preference says.
+export async function requestPasswordReset(email: string, locale: string): Promise<void> {
   const res = await apiFetch(
     "/auth/password-reset/request",
-    { method: "POST", body: JSON.stringify({ email }) },
+    { method: "POST", body: JSON.stringify({ email }), headers: { "Accept-Language": locale } },
     false,
   );
   if (!res.ok) throw new ApiError(await parseError(res), res.status);
@@ -4465,16 +4467,22 @@ export interface StaffOverview {
   leave: {
     ytdLeaveDays: number;
     ytdSickDays: number;
-    pending: number;
-    recent: {
-      reference: string;
-      status: string;
-      startDate: string;
-      endDate: string;
-      days: string;
-      leaveType: { nameAr: string; nameEn: string };
-    }[];
-    balances: { code: string; nameAr: string; nameEn: string; available: string; used: string }[];
+    /**
+     * Leave requests and balances are HR data: null when the reader is not
+     * HR (hr.view), the employee, or their line manager / department head.
+     */
+    pending: number | null;
+    recent:
+      | {
+          reference: string;
+          status: string;
+          startDate: string;
+          endDate: string;
+          days: string;
+          leaveType: { nameAr: string; nameEn: string };
+        }[]
+      | null;
+    balances: { code: string; nameAr: string; nameEn: string; available: string; used: string }[] | null;
   };
   dailySeries: { date: string; assigned: number; completed: number }[];
   upcoming: {

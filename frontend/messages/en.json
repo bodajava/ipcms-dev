@@ -1498,6 +1498,12 @@
       "asOfLabel": "As of {date}",
       "windowLabel": "{from} to {to}",
       "sortBy": "Sort by {column}",
+      "errors": {
+        "windowTooLong": "A report covers at most {days} days. Shorten the date range.",
+        "badFilters": "These filters can't be used for this report. Reset them and try again.",
+        "forbidden": "Your account can't view this report with these filters. Reset them and try again.",
+        "generic": "The report could not be loaded. Try again."
+      },
       "categories": {
         "finance": "Finance & sales",
         "operations": "Field operations",
@@ -1623,6 +1629,7 @@
         "deductions": "Deductions",
         "runs": "Payroll runs",
         "averageNetPerHead": "Avg. net per head",
+        "draftNet": "Net in draft runs (not in totals)",
         "technician": "Technician",
         "technicians": "Technicians",
         "scheduled": "Scheduled",
@@ -5056,7 +5063,8 @@
       "title": "Leave",
       "ytd": "This year: {leave} leave · {sick} sick days",
       "pending": "{count} pending",
-      "available": "{days} days left"
+      "available": "{days} days left",
+      "restricted": "Leave requests and balances are shown only to HR and to the employee's managers."
     },
     "credentials": {
       "title": "Licences & certificates",

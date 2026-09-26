@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { KeyRound } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { ApiError, confirmPasswordReset, requestPasswordReset } from "@/lib/api";
 import { Link } from "@/i18n/navigation";
@@ -23,6 +23,7 @@ const MIN_PASSWORD = 8;
  */
 export default function ResetPasswordPage() {
   const t = useTranslations("auth.reset");
+  const locale = useLocale();
   const [step, setStep] = useState<"request" | "confirm" | "done">("request");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -37,7 +38,7 @@ export default function ResetPasswordPage() {
     setError(t("error"));
   };
   const request = useMutation({
-    mutationFn: () => requestPasswordReset(email.trim()),
+    mutationFn: () => requestPasswordReset(email.trim(), locale),
     onSuccess: () => {
       setError(null);
       setStep("confirm");

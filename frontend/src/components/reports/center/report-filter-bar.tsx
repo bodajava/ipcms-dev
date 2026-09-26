@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import {
   getBranches,
+  getCustomer,
   getCustomers,
   getPestTypes,
   getQualityOwners,
@@ -26,6 +27,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 const ALL = "ALL";
 const PRESETS = ["d7", "d30", "d90", "mtd", "lastMonth", "qtd", "ytd"] as const;
 type Preset = (typeof PRESETS)[number];
+
+/** The server refuses a longer window (report-window.ts MAX_WINDOW_DAYS). */
+export const MAX_WINDOW_DAYS = 400;
+
+/** A YYYY-MM-DD day moved by `days` whole days. */
+function shiftDay(day: string, days: number) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return undefined;
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
 function iso(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -86,6 +98,21 @@ export function ReportFilterBar({
     enabled: has("customer"),
     retry: false,
   });
+  // A customer chosen elsewhere (a Customer 360 link, a shared address) may
+  // not be on the first page of the list, or may be filtered out by the
+  // search. It is fetched on its own so the picker still names it; the key
+  // sits under the picker's prefix so the export subtitle finds it too.
+  const selectedId = has("customer") ? filters.customerId : undefined;
+  const selectedListed = !!customers.data?.items.some((c) => c.id === selectedId);
+  const selectedCustomer = useQuery({
+    queryKey: ["customers", "report-picker", { selected: selectedId }],
+    queryFn: () => getCustomer(selectedId!).then((c) => [{ id: c.id, name: c.name }]),
+    enabled: !!selectedId && customers.isSuccess && !selectedListed,
+    retry: false,
+  });
+  const customerOptions = customers.data?.items.map((c) => ({ id: c.id, label: c.name }));
+  const selectedOption = selectedListed ? undefined : selectedCustomer.data?.[0];
+  if (customerOptions && selectedOption) customerOptions.unshift({ id: selectedOption.id, label: selectedOption.name });
   // Attendance (no customer filter) is about everyone; the field reports are
   // about technicians.
   const everyone = !kinds.includes("customer");
@@ -170,6 +197,7 @@ export function ReportFilterBar({
                   id="report-from"
                   type="date"
                   value={from}
+                  min={to ? shiftDay(to, -(MAX_WINDOW_DAYS - 1)) : undefined}
                   max={to || undefined}
                   onChange={(e) => e.target.value && set({ from: e.target.value })}
                 />
@@ -181,6 +209,7 @@ export function ReportFilterBar({
                   type="date"
                   value={to}
                   min={from || undefined}
+                  max={from ? shiftDay(from, MAX_WINDOW_DAYS - 1) : undefined}
                   onChange={(e) => e.target.value && set({ to: e.target.value })}
                 />
               </div>
@@ -248,7 +277,7 @@ export function ReportFilterBar({
                 t("customer"),
                 t("allCustomers"),
                 filters.customerId,
-                customers.data?.items.map((c) => ({ id: c.id, label: c.name })),
+                customerOptions,
                 // A site belongs to one customer: a new customer clears it.
                 (v) => set({ customerId: v, siteId: undefined }),
               )}

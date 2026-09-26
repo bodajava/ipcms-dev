@@ -20,7 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { ReportChart } from "./report-chart";
-import { ReportFilterBar } from "./report-filter-bar";
+import { MAX_WINDOW_DAYS, ReportFilterBar } from "./report-filter-bar";
 import { formatValue } from "./format";
 
 const FILTER_KEYS: (keyof ReportFilters)[] = [
@@ -35,6 +35,15 @@ const FILTER_KEYS: (keyof ReportFilters)[] = [
   "pestTypeId",
   "warehouseId",
 ];
+
+/** Days from `from` to `to`, both inclusive, or null when either is unset. */
+function windowDays(from?: string, to?: string) {
+  if (!from || !to) return null;
+  const a = Date.parse(`${from}T00:00:00Z`);
+  const b = Date.parse(`${to}T00:00:00Z`);
+  if (Number.isNaN(a) || Number.isNaN(b)) return null;
+  return Math.round((b - a) / 86_400_000) + 1;
+}
 
 export function ReportViewSkeleton() {
   return (
@@ -133,7 +142,20 @@ export function ReportView() {
     );
   }
 
-  const forbidden = (report.error as { status?: number } | null)?.status === 403;
+  const status = (report.error as { status?: number } | null)?.status;
+  const forbidden = status === 403;
+  // The server's own message is English; the reader gets their language.
+  const errorText = () => {
+    if (status === 400) {
+      const days = windowDays(filters.from, filters.to);
+      return days !== null && days > MAX_WINDOW_DAYS
+        ? t("errors.windowTooLong", { days: MAX_WINDOW_DAYS })
+        : t("errors.badFilters");
+    }
+    if (status === 403) return t("errors.forbidden");
+    if (status === 404) return t("notFound");
+    return t("errors.generic");
+  };
   return (
     <div className="grid gap-6">
       {header}
@@ -148,7 +170,7 @@ export function ReportView() {
         <ReportViewSkeleton />
       ) : report.error ? (
         <p className={forbidden ? "text-sm text-muted-foreground" : "text-sm text-destructive"}>
-          {forbidden ? t("noReports") : (report.error as Error).message}
+          {errorText()}
         </p>
       ) : report.data ? (
         <ReportBody result={report.data} />

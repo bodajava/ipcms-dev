@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { FormDialog, Field } from "@/components/forms/form-dialog";
 import { DocumentDialog, Figure } from "@/components/reports/document-dialog";
+import { useJournalMemo } from "@/components/finance/journal-memo";
 import {
   Amount,
   DateRange,
@@ -208,6 +209,7 @@ export function AccountLedgerDialog({
     queryFn: () => getAccountLedger(account.id, from, to),
   });
   const title = t("accounts.ledger.title", { code: account.code, name: name(account) });
+  const memo = useJournalMemo();
 
   return (
     <DocumentDialog
@@ -237,7 +239,7 @@ export function AccountLedgerDialog({
               rows: data.lines.map((l) => ({
                 date: date(l.entry.date),
                 reference: l.entry.reference,
-                memo: l.description || l.entry.memo,
+                memo: l.description || memo(l.entry),
                 debit: Number(l.debit) ? money(l.debit) : "",
                 credit: Number(l.credit) ? money(l.credit) : "",
                 balance: money(l.balance),
@@ -270,7 +272,7 @@ export function AccountLedgerDialog({
                     <TableRow key={l.id}>
                       <TableCell className="whitespace-nowrap tabular-nums">{date(l.entry.date)}</TableCell>
                       <TableCell className="min-w-48">
-                        <div className="text-sm">{l.description || l.entry.memo}</div>
+                        <div className="text-sm">{l.description || memo(l.entry)}</div>
                         <div className="text-xs text-muted-foreground">
                           <bdi className="font-mono">{l.entry.reference}</bdi>
                           {l.customer ? ` · ${l.customer.name}` : ""}
