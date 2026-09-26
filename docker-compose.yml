@@ -1,6 +1,7 @@
 services:
   mariadb:
-    image: mariadb:11
+    # 11.4 is the current MariaDB LTS. Override with IPCMS_DB_IMAGE.
+    image: ${IPCMS_DB_IMAGE:-mariadb:11.4}
     container_name: ipcms-mariadb
     restart: unless-stopped
     environment:

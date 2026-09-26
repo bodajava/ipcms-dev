@@ -84,10 +84,11 @@ MAIL_UI_PORT="$(docker_port IPCMS_MAIL_UI_PORT ipcms-mailpit 8025 8026)"
 # say, pulled earlier or under DOCKER_DEFAULT_PLATFORM) dies at once with
 # "exec format error". Pin the platform to the Docker engine's own CPU and
 # replace any mismatched cached image.
+export IPCMS_DB_IMAGE="${IPCMS_DB_IMAGE:-mariadb:11.4}"
 DOCKER_ARCH="$(docker version --format '{{.Server.Arch}}' 2>/dev/null || true)"
 if [[ -n "$DOCKER_ARCH" ]]; then
   export DOCKER_DEFAULT_PLATFORM="linux/$DOCKER_ARCH"
-  for img in mariadb:11 axllent/mailpit:latest; do
+  for img in "$IPCMS_DB_IMAGE" axllent/mailpit:latest; do
     have="$(docker image inspect -f '{{.Architecture}}' "$img" 2>/dev/null || true)"
     if [[ -n "$have" && "$have" != "$DOCKER_ARCH" ]]; then
       echo "  $img is cached as a $have image but Docker runs on $DOCKER_ARCH; downloading the right one."
@@ -98,20 +99,38 @@ if [[ -n "$DOCKER_ARCH" ]]; then
   done
 fi
 
-say "Starting MariaDB + Mailpit (Docker, DB on port $DB_PORT)"
-IPCMS_DB_PORT="$DB_PORT" IPCMS_MAIL_PORT="$MAIL_PORT" IPCMS_MAIL_UI_PORT="$MAIL_UI_PORT" \
-  docker compose up -d \
-  || die "Docker could not start the database/mail containers (see the error above). A port may be held by another project's container: docker ps"
+compose_up() {
+  IPCMS_DB_PORT="$DB_PORT" IPCMS_MAIL_PORT="$MAIL_PORT" IPCMS_MAIL_UI_PORT="$MAIL_UI_PORT" \
+    docker compose up -d \
+    || die "Docker could not start the database/mail containers (see the error above). A port may be held by another project's container: docker ps"
+}
+say "Starting MariaDB ($IPCMS_DB_IMAGE) + Mailpit (Docker, DB on port $DB_PORT)"
+compose_up
 # The first start initialises the data volume, which can take a couple of
 # minutes on a laptop. A container that exits or keeps restarting will never
 # get there, so that is reported at once, with its log.
 printf '  waiting for the database (the first start can take a couple of minutes)'
 DB_HEALTH=""
+REPULLED=0
 for _ in $(seq 1 150); do
   DB_HEALTH="$(docker inspect -f '{{.State.Health.Status}}' ipcms-mariadb 2>/dev/null || true)"
   [[ "$DB_HEALTH" == "healthy" ]] && break
   DB_STATE="$(docker inspect -f '{{.State.Status}}' ipcms-mariadb 2>/dev/null || true)"
   if [[ "$DB_STATE" == "exited" || "$DB_STATE" == "dead" || "$(docker inspect -f '{{.RestartCount}}' ipcms-mariadb 2>/dev/null || echo 0)" -ge 3 ]]; then
+    # "exec format error" with a matching CPU means the cached image itself is
+    # broken (a corrupt or mixed-platform download). Replace it once; the
+    # entrypoint never ran, so the data volume is still empty.
+    if [[ "$REPULLED" == 0 ]] && docker logs ipcms-mariadb 2>&1 | grep -q "exec format error"; then
+      REPULLED=1
+      echo; echo "  The cached $IPCMS_DB_IMAGE image does not run on this machine (exec format error); downloading it again."
+      docker compose down >/dev/null 2>&1 || true
+      docker rmi -f "$IPCMS_DB_IMAGE" >/dev/null 2>&1 || true
+      docker pull ${DOCKER_ARCH:+--platform "linux/$DOCKER_ARCH"} "$IPCMS_DB_IMAGE" \
+        || die "Could not download $IPCMS_DB_IMAGE."
+      compose_up
+      printf '  waiting for the database'
+      continue
+    fi
     echo; docker logs --tail 30 ipcms-mariadb 2>&1 || true
     die "The MariaDB container stopped ($DB_STATE) — its log is above.
   On a first run, reset this project's (empty) database and try again:
