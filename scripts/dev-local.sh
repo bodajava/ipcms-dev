@@ -80,6 +80,24 @@ DB_PORT="$(docker_port IPCMS_DB_PORT ipcms-mariadb 3306 3306)"
 MAIL_PORT="$(docker_port IPCMS_MAIL_PORT ipcms-mailpit 1025 1026)"
 MAIL_UI_PORT="$(docker_port IPCMS_MAIL_UI_PORT ipcms-mailpit 8025 8026)"
 
+# An image cached for another CPU (an amd64 mariadb on an Apple Silicon Mac,
+# say, pulled earlier or under DOCKER_DEFAULT_PLATFORM) dies at once with
+# "exec format error". Pin the platform to the Docker engine's own CPU and
+# replace any mismatched cached image.
+DOCKER_ARCH="$(docker version --format '{{.Server.Arch}}' 2>/dev/null || true)"
+if [[ -n "$DOCKER_ARCH" ]]; then
+  export DOCKER_DEFAULT_PLATFORM="linux/$DOCKER_ARCH"
+  for img in mariadb:11 axllent/mailpit:latest; do
+    have="$(docker image inspect -f '{{.Architecture}}' "$img" 2>/dev/null || true)"
+    if [[ -n "$have" && "$have" != "$DOCKER_ARCH" ]]; then
+      echo "  $img is cached as a $have image but Docker runs on $DOCKER_ARCH; downloading the right one."
+      docker compose down >/dev/null 2>&1 || true
+      docker rmi -f "$img" >/dev/null
+      docker pull --platform "linux/$DOCKER_ARCH" "$img"
+    fi
+  done
+fi
+
 say "Starting MariaDB + Mailpit (Docker, DB on port $DB_PORT)"
 IPCMS_DB_PORT="$DB_PORT" IPCMS_MAIL_PORT="$MAIL_PORT" IPCMS_MAIL_UI_PORT="$MAIL_UI_PORT" \
   docker compose up -d \
