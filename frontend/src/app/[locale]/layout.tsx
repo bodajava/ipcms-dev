@@ -5,6 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { ThemeProvider } from "@/components/theme-provider";
+import { DirectionProvider } from "@/components/direction-provider";
 import { QueryProvider } from "@/components/query-provider";
 import { AuthProvider } from "@/components/auth-provider";
 import { RealtimeBridge } from "@/components/notifications/realtime-bridge";
@@ -74,13 +75,17 @@ export default async function LocaleLayout({
           disableTransitionOnChange
         >
           <NextIntlClientProvider>
-            <QueryProvider>
-              <AuthProvider>
-                {children}
-                <RealtimeBridge />
-                <Toaster position="bottom-center" />
-              </AuthProvider>
-            </QueryProvider>
+            {/* Radix primitives read the direction from context, not from
+                <html dir>; without this Tabs forced dir="ltr" on Arabic. */}
+            <DirectionProvider dir={dir}>
+              <QueryProvider>
+                <AuthProvider>
+                  {children}
+                  <RealtimeBridge />
+                  <Toaster position="bottom-center" dir={dir} />
+                </AuthProvider>
+              </QueryProvider>
+            </DirectionProvider>
           </NextIntlClientProvider>
         </ThemeProvider>
       </body>

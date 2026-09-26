@@ -455,7 +455,7 @@ export class PayrollService {
       // statement treat it like any other paid expense.
       await this.ledger.post(tx, {
         date: paidOn,
-        memo: `Payroll ${run.reference}`,
+        memo: { key: 'payroll', params: { reference: run.reference } },
         sourceType: JournalSource.EXPENSE_PAYMENT,
         sourceId: expense.id,
         postedById: actor.sub,

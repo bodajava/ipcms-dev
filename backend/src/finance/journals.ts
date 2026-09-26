@@ -325,7 +325,7 @@ export class JournalsService {
       await this.prisma.$transaction((tx) =>
         this.ledger.post(tx, {
           date: inv.issueDate,
-          memo: `Invoice ${inv.reference}`,
+          memo: { key: 'invoice', params: { reference: inv.reference } },
           sourceType: JournalSource.INVOICE,
           sourceId: inv.id,
           postedById: user.sub,
@@ -365,7 +365,10 @@ export class JournalsService {
         );
         await this.ledger.post(tx, {
           date: p.paidAt,
-          memo: `Payment on ${p.invoice.reference}`,
+          memo: {
+            key: 'invoicePayment',
+            params: { reference: p.invoice.reference },
+          },
           sourceType: JournalSource.CUSTOMER_PAYMENT,
           sourceId: p.id,
           postedById: user.sub,
@@ -428,7 +431,7 @@ export class JournalsService {
           const treasury = await this.ledger.treasuryLedger(tx, e.paidFromId);
           await this.ledger.post(tx, {
             date,
-            memo: `Expense: ${e.description}`,
+            memo: { key: 'expense', params: { description: e.description } },
             sourceType: JournalSource.EXPENSE_PAYMENT,
             sourceId: e.id,
             postedById: user.sub,
@@ -448,7 +451,7 @@ export class JournalsService {
         if (!accrued) {
           await this.ledger.post(tx, {
             date: e.incurredOn,
-            memo: `Expense: ${e.description}`,
+            memo: { key: 'expense', params: { description: e.description } },
             sourceType: JournalSource.EXPENSE,
             sourceId: e.id,
             postedById: user.sub,
@@ -462,7 +465,10 @@ export class JournalsService {
           const treasury = await this.ledger.treasuryLedger(tx, e.paidFromId);
           await this.ledger.post(tx, {
             date: e.paidAt ?? e.incurredOn,
-            memo: `Expense paid: ${e.description}`,
+            memo: {
+              key: 'expensePaid',
+              params: { description: e.description },
+            },
             sourceType: JournalSource.EXPENSE_PAYMENT,
             sourceId: e.id,
             postedById: user.sub,

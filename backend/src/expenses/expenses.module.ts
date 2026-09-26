@@ -122,6 +122,18 @@ function range(from?: string, to?: string) {
 }
 
 /**
+ * Whether a claim is above the company's approval limit, and so needs senior
+ * management. No limit set means no ceiling; a claim at the limit exactly is
+ * still within it.
+ */
+export function aboveApprovalLimit(
+  amount: Prisma.Decimal,
+  limit: Prisma.Decimal | null | undefined,
+) {
+  return !!limit && amount.greaterThan(limit);
+}
+
+/**
  * Expense claims (§2, §17) and their approval.
  *
  * Anyone can submit what they spent. It reaches the books only when someone
@@ -156,7 +168,7 @@ export class ExpensesService {
           }
         : {}),
     };
-    const [items, total] = await Promise.all([
+    const [items, total, limit] = await Promise.all([
       this.prisma.expense.findMany({
         where,
         skip: dto.skip,
@@ -175,6 +187,7 @@ export class ExpensesService {
         },
       }),
       this.prisma.expense.count({ where }),
+      this.approvalLimit(),
     ]);
     const withReceipts = await Promise.all(
       items.map(async (e) => ({
@@ -182,6 +195,9 @@ export class ExpensesService {
         receiptUrl: e.receiptUrl
           ? await this.storage.resolveUrl(e.receiptUrl)
           : null,
+        // Lets the list say up front that only senior management can approve
+        // this one, instead of offering a button that answers 403.
+        aboveApprovalLimit: aboveApprovalLimit(e.amount, limit),
       })),
     );
     return paginated(withReceipts, total, dto);
@@ -234,7 +250,10 @@ export class ExpensesService {
       });
       await this.ledger.post(tx, {
         date: expense.incurredOn,
-        memo: `Expense: ${expense.description}`,
+        memo: {
+          key: 'expense',
+          params: { description: expense.description },
+        },
         sourceType: JournalSource.EXPENSE_PAYMENT,
         sourceId: expense.id,
         postedById: user.sub,
@@ -287,6 +306,10 @@ export class ExpensesService {
         ...(receiptKey !== undefined ? { receiptUrl: receiptKey } : {}),
         status: ExpenseStatus.PENDING_APPROVAL,
         rejectedReason: null,
+        // A rejection records who decided it in the approval fields. Back in
+        // the queue the claim is undecided again, so they are cleared.
+        approvedById: null,
+        approvedAt: null,
       },
     });
   }
@@ -312,7 +335,10 @@ export class ExpensesService {
         throw new ConflictException('The claim was just decided');
       await this.ledger.post(tx, {
         date: expense.incurredOn,
-        memo: `Expense: ${expense.description}`,
+        memo: {
+          key: 'expense',
+          params: { description: expense.description },
+        },
         sourceType: JournalSource.EXPENSE,
         sourceId: expense.id,
         postedById: user.sub,
@@ -363,7 +389,10 @@ export class ExpensesService {
       if (count === 0) throw new ConflictException('The claim was just paid');
       await this.ledger.post(tx, {
         date: paidAt,
-        memo: `Expense paid: ${expense.description}`,
+        memo: {
+          key: 'expensePaid',
+          params: { description: expense.description },
+        },
         sourceType: JournalSource.EXPENSE_PAYMENT,
         sourceId: expense.id,
         postedById: user.sub,
@@ -416,14 +445,18 @@ export class ExpensesService {
     }
   }
 
-  private async assertWithinLimit(amount: Prisma.Decimal, user: JwtPayload) {
-    if (user.role === RoleName.SENIOR_MANAGEMENT) return;
+  private async approvalLimit() {
     const settings = await this.prisma.companySettings.findUnique({
       where: { id: 'singleton' },
       select: { expenseApprovalLimit: true },
     });
-    const limit = settings?.expenseApprovalLimit;
-    if (limit && amount.greaterThan(limit)) {
+    return settings?.expenseApprovalLimit ?? null;
+  }
+
+  private async assertWithinLimit(amount: Prisma.Decimal, user: JwtPayload) {
+    if (user.role === RoleName.SENIOR_MANAGEMENT) return;
+    const limit = await this.approvalLimit();
+    if (limit && aboveApprovalLimit(amount, limit)) {
       throw new ForbiddenException(
         `Claims above ${limit.toString()} need senior management approval`,
       );

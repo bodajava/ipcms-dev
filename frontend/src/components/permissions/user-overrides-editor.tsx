@@ -63,14 +63,11 @@ export function UserOverridesEditor({ userId, onSaved }: { userId: string; onSav
   const t = useTranslations("permissions");
   if (query.isLoading) return <p className="text-sm text-muted-foreground">{t("loading")}</p>;
   if (query.error || !query.data) return <p className="text-sm text-destructive">{t("error")}</p>;
-  // Keyed on the loaded data so switching person, or a save, starts clean.
-  return (
-    <OverridesForm
-      key={`${userId}:${query.dataUpdatedAt}`}
-      data={query.data}
-      onSaved={onSaved}
-    />
-  );
+  // Keyed on the person only, so switching person starts clean. Keying on
+  // the fetch time as well remounted the form after every save (and every
+  // background refetch), which threw away the "saved" message, the filter and
+  // any edit in progress. A save resets the rows itself, from the response.
+  return <OverridesForm key={userId} data={query.data} onSaved={onSaved} />;
 }
 
 function OverridesForm({ data, onSaved }: { data: UserPermissions; onSaved?: () => void }) {
@@ -116,8 +113,11 @@ function OverridesForm({ data, onSaved }: { data: UserPermissions; onSaved?: () 
       }));
       return updateUserOverrides(data.userId, overrides);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["permissions", "user", data.userId] });
+    onSuccess: (saved) => {
+      // The server's answer is the stored set (reasons trimmed, expired
+      // exceptions gone), so the form starts again from exactly that.
+      queryClient.setQueryData(["permissions", "user", data.userId], saved);
+      setRows(initialRows(saved));
       setStatus("saved");
       onSaved?.();
     },

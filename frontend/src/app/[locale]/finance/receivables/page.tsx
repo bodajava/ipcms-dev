@@ -3,7 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { getCustomerStatement, getReceivablesAging, type AgingRow } from "@/lib/api";
+import {
+  getCustomerStatement,
+  getReceivablesAging,
+  type AgingRow,
+  type CustomerStatement,
+} from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { AgingTable } from "@/components/finance/aging-table";
 import {
@@ -27,6 +32,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+
+/** The payment methods with a label under paymentMethod.* */
+const PAYMENT_METHODS = new Set(["CASH", "BANK_TRANSFER", "CHEQUE", "CARD"]);
 
 export default function ReceivablesPage() {
   const t = useTranslations("finance");
@@ -89,8 +97,20 @@ function CustomerStatementDialog({
   onClose: () => void;
 }) {
   const t = useTranslations("finance");
+  const tMethod = useTranslations("paymentMethod");
   const money = useMoney();
   const date = useDate();
+  // Each line is worded here from its facts, in the reader's language —
+  // the server sends a due date and a payment method code, not a sentence.
+  const detail = (l: CustomerStatement["lines"][number]) =>
+    l.kind === "INVOICE"
+      ? l.dueDate
+        ? t("statement.dueOn", { date: date(l.dueDate) })
+        : ""
+      : t("statement.paidBy", {
+          method: l.method && PAYMENT_METHODS.has(l.method) ? tMethod(l.method) : (l.method ?? ""),
+          invoice: l.invoiceReference ?? "",
+        });
   const [from, setFrom] = useState(isoYearStart());
   const [to, setTo] = useState(isoToday());
   const { data, isLoading, error } = useQuery({
@@ -129,7 +149,7 @@ function CustomerStatementDialog({
               rows: data.lines.map((l) => ({
                 date: date(l.date),
                 reference: l.reference,
-                description: `${t(l.kind === "INVOICE" ? "statement.invoice" : "statement.payment")} · ${l.description}`,
+                description: `${t(l.kind === "INVOICE" ? "statement.invoice" : "statement.payment")} · ${detail(l)}`,
                 debit: Number(l.debit) ? money(l.debit) : "",
                 credit: Number(l.credit) ? money(l.credit) : "",
                 balance: money(l.balance),
@@ -172,7 +192,7 @@ function CustomerStatementDialog({
                           {t(l.kind === "INVOICE" ? "statement.invoice" : "statement.payment")}{" "}
                           <bdi className="font-mono text-xs">{l.reference}</bdi>
                         </div>
-                        <div className="text-xs text-muted-foreground">{l.description}</div>
+                        <div className="text-xs text-muted-foreground">{detail(l)}</div>
                       </TableCell>
                       <TableCell className="text-end">{Number(l.debit) ? <Amount value={l.debit} /> : ""}</TableCell>
                       <TableCell className="text-end">{Number(l.credit) ? <Amount value={l.credit} /> : ""}</TableCell>

@@ -204,11 +204,22 @@ export function RolePermissionMatrix() {
         </div>
       </div>
 
-      {/* Wide screens: the whole grid. */}
-      <div className="hidden overflow-x-auto rounded-xl border lg:block">
+      {/* Wide screens: the whole grid, in its own scroll box one screen
+          tall. Nine role columns can be wider than the page, so the box has
+          to scroll sideways, and an element that scrolls on one axis is a
+          scroll container on both: a sticky header inside it sticks to the
+          box, not to the window. Before, the box was as tall as all 138 rows,
+          so the header simply scrolled off with the page. Bounding the box's
+          height keeps the role names on screen whichever row is in view. */}
+      <div
+        data-testid="permission-matrix-scroll"
+        className="hidden max-h-[calc(100dvh-10rem)] overflow-auto rounded-xl border lg:block"
+      >
         <table className="w-full border-collapse text-sm">
-          <thead className="sticky top-0 z-10 bg-card">
-            <tr className="border-b">
+          {/* The row border scrolls with the table under a sticky header, so
+              the rule under the header is drawn on the cells instead. */}
+          <thead className="sticky top-0 z-10 bg-card [&_th]:shadow-[inset_0_-1px_0_var(--border)]">
+            <tr>
               <th className="min-w-56 px-3 py-2 text-start font-medium">{t("permission")}</th>
               {ROLE_LIST.map((role) => (
                 <th key={role} className="px-1.5 py-2 text-center align-bottom text-xs font-medium">

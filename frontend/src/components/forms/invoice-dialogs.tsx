@@ -1,10 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Send, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { toast } from "sonner";
 import {
+  ApiError,
   createInvoice,
   getContracts,
   getCustomers,
@@ -20,6 +22,14 @@ import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
 import { FormDialog, Field } from "@/components/forms/form-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -296,6 +306,7 @@ export function NewInvoiceDialog() {
         />
         {t("issueNow")}
       </label>
+      {!issueNow ? <p className="-mt-2 text-xs text-muted-foreground">{t("issueNowHint")}</p> : null}
     </FormDialog>
   );
 }
@@ -462,5 +473,105 @@ export function CancelInvoiceDialog({
         <Input value={reason} maxLength={191} onChange={(e) => setReason(e.target.value)} />
       </Field>
     </FormDialog>
+  );
+}
+
+/**
+ * Issues a draft (إصدار الفاتورة). Until then a draft is on nobody's books
+ * and cannot take a payment, so without this a draft saved from the new
+ * invoice dialog was a dead end. Issuing dates the invoice today and posts
+ * its journal entry (receivable against revenue and VAT); from then on it
+ * collects payments, and it can still be cancelled while nothing is paid.
+ * Needs invoices.write, as the server does.
+ */
+export function IssueInvoiceDialog({
+  invoice,
+  onClose,
+}: {
+  invoice: Pick<InvoiceRow, "id" | "reference" | "dueDate" | "total"> & {
+    customer?: { name: string } | null;
+  };
+  onClose: () => void;
+}) {
+  const t = useTranslations("invoices.issue");
+  const tForms = useTranslations("forms");
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: () => issueInvoice(invoice.id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["customer"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["report"] });
+      queryClient.invalidateQueries({ queryKey: ["finance"] });
+      toast.success(t("issued", { reference: invoice.reference }));
+      onClose();
+    },
+    onError: (err) =>
+      setError(
+        // 400: no longer a draft; 409: someone issued it a moment ago.
+        err instanceof ApiError && (err.status === 400 || err.status === 409)
+          ? t("notDraft")
+          : tForms("error"),
+      ),
+  });
+
+  const money = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(invoice.total));
+  const due = new Date(invoice.dueDate);
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const pastDue = due < startOfToday;
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && !mutation.isPending && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t("title", { reference: invoice.reference })}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
+        </DialogHeader>
+        <dl className="grid gap-1 rounded-md bg-muted p-3 text-sm">
+          {invoice.customer?.name ? (
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">{t("customer")}</dt>
+              <dd className="min-w-0 truncate font-medium">{invoice.customer.name}</dd>
+            </div>
+          ) : null}
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted-foreground">{t("total")}</dt>
+            <dd className="tabular-nums font-medium">{money}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-muted-foreground">{t("due")}</dt>
+            <dd className={pastDue ? "tabular-nums font-medium text-destructive" : "tabular-nums"}>
+              {due.toLocaleDateString(locale, { year: "numeric", month: "short", day: "numeric" })}
+            </dd>
+          </div>
+        </dl>
+        {pastDue ? <p className="text-sm text-destructive">{t("pastDue")}</p> : null}
+        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>
+            {tForms("cancel")}
+          </Button>
+          <Button
+            type="button"
+            disabled={mutation.isPending}
+            onClick={() => {
+              setError(null);
+              mutation.mutate();
+            }}
+          >
+            <Send className="size-4" />
+            {mutation.isPending ? t("issuing") : t("confirm")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

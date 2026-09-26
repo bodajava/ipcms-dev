@@ -380,7 +380,14 @@ export class PayablesService {
       }
       await this.ledger.post(tx, {
         date: bill.billDate,
-        memo: `Bill ${bill.reference} · ${bill.supplier.name} ${bill.supplierInvoiceNo}`,
+        memo: {
+          key: 'supplierBill',
+          params: {
+            reference: bill.reference,
+            supplier: bill.supplier.name,
+            supplierInvoiceNo: bill.supplierInvoiceNo,
+          },
+        },
         sourceType: JournalSource.SUPPLIER_BILL,
         sourceId: bill.id,
         postedById: user.sub,
@@ -596,7 +603,10 @@ export class PayablesService {
       });
       await this.ledger.post(tx, {
         date: paidAt,
-        memo: `Payment ${reference} to ${payment.supplier.name}`,
+        memo: {
+          key: 'supplierPayment',
+          params: { reference, supplier: payment.supplier.name },
+        },
         sourceType: JournalSource.SUPPLIER_PAYMENT,
         sourceId: payment.id,
         postedById: user.sub,

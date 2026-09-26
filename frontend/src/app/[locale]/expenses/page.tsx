@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { Check, Paperclip } from "lucide-react";
+import { Check, Paperclip, Pencil } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getExpenses, type ExpenseRow } from "@/lib/api";
@@ -10,6 +10,7 @@ import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import {
+  EditExpenseDialog,
   NewExpenseDialog,
   PayExpenseDialog,
   RejectExpenseDialog,
@@ -36,11 +37,13 @@ export default function ExpensesPage() {
   const [mine, setMine] = useState(false);
   const [rejecting, setRejecting] = useState<ExpenseRow | null>(null);
   const [paying, setPaying] = useState<ExpenseRow | null>(null);
+  const [editing, setEditing] = useState<ExpenseRow | null>(null);
   const approve = useApproveExpense();
 
   const seesAll = can(user, "expenses.read");
   const mayApprove = can(user, "expenses.approve");
   const mayPay = can(user, "expenses.pay");
+  const maySubmit = can(user, "expenses.submit");
   const isBoss = user?.role === "SENIOR_MANAGEMENT";
 
   const { data, isLoading, error } = useQuery({
@@ -113,8 +116,18 @@ export default function ExpensesPage() {
       cell: (r) => {
         // Nobody signs off their own claim; the server enforces it too.
         const own = r.recordedBy.id === user?.id && !isBoss;
+        // Above the approval limit only senior management may approve; the
+        // server refuses anyone else, so say so rather than offer a button
+        // that answers 403.
+        const needsBoss = !!r.aboveApprovalLimit && !isBoss;
+        // Whoever recorded a claim can still revise it while it waits, and
+        // correct and resubmit it once rejected.
+        const editable =
+          maySubmit &&
+          r.recordedBy.id === user?.id &&
+          (r.status === "PENDING_APPROVAL" || r.status === "REJECTED");
         return (
-          <div className="flex min-w-max justify-end gap-1">
+          <div className="flex min-w-max items-center justify-end gap-1">
             {r.receiptUrl ? (
               <Button asChild size="sm" variant="ghost">
                 <a href={r.receiptUrl} target="_blank" rel="noreferrer" aria-label={t("receipt")}>
@@ -122,12 +135,28 @@ export default function ExpensesPage() {
                 </a>
               </Button>
             ) : null}
+            {editable ? (
+              <Button
+                size="sm"
+                variant={r.status === "REJECTED" ? "default" : "ghost"}
+                onClick={() => setEditing(r)}
+              >
+                <Pencil className="size-4" />
+                {r.status === "REJECTED" ? t("actions.resubmit") : t("actions.edit")}
+              </Button>
+            ) : null}
             {mayApprove && r.status === "PENDING_APPROVAL" && !own ? (
               <>
+                {needsBoss ? (
+                  <span className="max-w-44 whitespace-normal text-start text-xs text-muted-foreground">
+                    {t("aboveLimitHint")}
+                  </span>
+                ) : null}
                 <Button
                   size="sm"
-                  disabled={approve.isPending}
-                  onClick={() => approve.mutate(r.id)}
+                  disabled={approve.isPending || needsBoss}
+                  title={needsBoss ? t("aboveLimitHint") : undefined}
+                  onClick={() => approve.mutate(r)}
                 >
                   <Check className="size-4" />
                   {t("actions.approve")}
@@ -200,6 +229,7 @@ export default function ExpensesPage() {
       />
       {rejecting ? <RejectExpenseDialog expense={rejecting} onClose={() => setRejecting(null)} /> : null}
       {paying ? <PayExpenseDialog expense={paying} onClose={() => setPaying(null)} /> : null}
+      {editing ? <EditExpenseDialog expense={editing} onClose={() => setEditing(null)} /> : null}
     </DashboardShell>
   );
 }

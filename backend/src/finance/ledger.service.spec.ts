@@ -219,4 +219,38 @@ describe('LedgerService', () => {
     // Sub-ledger dimensions travel with the mirror line.
     expect(lines[1].customerId).toBe('c1');
   });
+
+  // Memos are stored as a key and parameters so the Arabic books read in
+  // Arabic; the English sentence stays alongside for search.
+  it('stores a document memo as a key with its parameters', async () => {
+    const { service, tx, created } = setup();
+    await service.post(tx, {
+      ...balanced,
+      memo: { key: 'invoice', params: { reference: 'INV-2026-000003' } },
+    });
+    expect(created[0].data).toMatchObject({
+      memo: 'Invoice INV-2026-000003',
+      memoKey: 'invoice',
+      memoParams: { reference: 'INV-2026-000003' },
+    });
+  });
+
+  it('keeps a typed memo as typed, with no key', async () => {
+    const { service, tx, created } = setup();
+    await service.post(tx, { ...balanced, memo: 'Petty cash top-up' });
+    expect(created[0].data).toMatchObject({
+      memo: 'Petty cash top-up',
+      memoKey: null,
+    });
+  });
+
+  it('keys a reversal on the entry it undoes and the reason', async () => {
+    const { service, tx, created } = setup();
+    await service.reverse(tx, 'je-1', { reason: 'Typo', date: '2026-09-12' });
+    expect(created[0].data).toMatchObject({
+      memo: 'Reversal of JV-2026-000001: Typo',
+      memoKey: 'reversal',
+      memoParams: { reference: 'JV-2026-000001', reason: 'Typo' },
+    });
+  });
 });

@@ -24,6 +24,15 @@ const TABS: { key: string; href: string; anyOf: PermissionKey[] }[] = [
 ];
 
 /**
+ * The first part of the finance area this user may open, or null. The sidebar
+ * entry always points at /finance (the overview), which most finance-adjacent
+ * roles — sales and operations follow receivables only — cannot see.
+ */
+export function firstFinancePath(user: Parameters<typeof canAny>[0]): string | null {
+  return TABS.find((tab) => canAny(user, ...tab.anyOf))?.href ?? null;
+}
+
+/**
  * One sidebar entry opens the whole finance area; this bar moves between its
  * parts. Only the parts the user's permissions open are shown.
  */

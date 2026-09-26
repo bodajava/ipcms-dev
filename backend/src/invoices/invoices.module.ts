@@ -297,7 +297,7 @@ export class InvoicesService {
     };
     return this.ledger.post(tx, {
       date: invoice.issueDate,
-      memo: `Invoice ${invoice.reference}`,
+      memo: { key: 'invoice', params: { reference: invoice.reference } },
       sourceType: JournalSource.INVOICE,
       sourceId: invoice.id,
       postedById,
@@ -339,7 +339,10 @@ export class InvoicesService {
     );
     return this.ledger.post(tx, {
       date: payment.paidAt,
-      memo: `Payment on ${invoice.reference}`,
+      memo: {
+        key: 'invoicePayment',
+        params: { reference: invoice.reference },
+      },
       sourceType: JournalSource.CUSTOMER_PAYMENT,
       sourceId: payment.id,
       postedById,

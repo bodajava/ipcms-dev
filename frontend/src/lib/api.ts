@@ -1793,6 +1793,13 @@ export interface ExpenseRow {
   approvedBy: { id: string; fullName: string } | null;
   paidFrom: { id: string; code: string; name: string } | null;
   campaign?: { id: string; reference: string; name: string } | null;
+  branchId?: string | null;
+  campaignId?: string | null;
+  /**
+   * Above the company's approval limit: only senior management can approve
+   * it. The server enforces this; the flag lets the list say so up front.
+   */
+  aboveApprovalLimit?: boolean;
 }
 export const getExpenses = (page = 1, filters: { status?: string; mine?: boolean } = {}, pageSize = 25) =>
   getJson<Paginated<ExpenseRow>>(
@@ -1814,6 +1821,24 @@ export const createExpense = (input: {
   /** Campaign spend; MARKETING expenses only. */
   campaignId?: string;
 }) => postJson<ExpenseRow>('/expenses', input);
+/**
+ * The submitter revises a pending claim, or resubmits a rejected one: either
+ * way it goes back to the approval queue. Null clears an optional field.
+ */
+export const updateExpense = (
+  id: string,
+  input: {
+    category?: string;
+    amount?: number;
+    incurredOn?: string;
+    description?: string;
+    reference?: string | null;
+    payee?: string | null;
+    branchId?: string | null;
+    receiptKey?: string;
+    campaignId?: string | null;
+  },
+) => patchJson<ExpenseRow>(`/expenses/${id}`, input);
 export const approveExpense = (id: string) =>
   postJson<ExpenseRow>(`/expenses/${id}/approve`, {});
 export const rejectExpense = (id: string, reason: string) =>
@@ -2328,7 +2353,7 @@ export interface LedgerLine {
   credit: string;
   description: string | null;
   balance: string;
-  entry: { id: string; reference: string; date: string; memo: string; sourceType: string };
+  entry: { id: string; reference: string; date: string; sourceType: string } & JournalMemoFields;
   customer: { id: string; name: string } | null;
   supplier: { id: string; name: string } | null;
 }
@@ -2404,25 +2429,35 @@ export interface TreasuryStatement {
   inflow: string;
   outflow: string;
   closing: string;
-  lines: {
+  lines: ({
     id: string;
     date: string;
     reference: string;
-    memo: string;
     sourceType: string;
     debit: string;
     credit: string;
     balance: string;
-  }[];
+  } & JournalMemoFields)[];
 }
 export const getTreasuryStatement = (id: string, from: string, to: string) =>
   getJson<TreasuryStatement>(`/finance/treasury/${id}/statement?from=${from}&to=${to}`);
 
-export interface JournalEntryRow {
+/**
+ * What an entry is about. A system-posted entry carries a key and its
+ * parameters, worded in the reader's language by useJournalMemo() from
+ * finance.memo.<key>; `memo` is the English sentence, and the text itself
+ * for a manual entry or a transfer with its own note.
+ */
+export interface JournalMemoFields {
+  memo: string;
+  memoKey?: string | null;
+  memoParams?: Record<string, string> | null;
+}
+
+export interface JournalEntryRow extends JournalMemoFields {
   id: string;
   reference: string;
   date: string;
-  memo: string;
   sourceType: string;
   sourceId: string | null;
   status: 'POSTED' | 'REVERSED';
@@ -2522,7 +2557,12 @@ export interface CustomerStatement {
     date: string;
     kind: 'INVOICE' | 'PAYMENT';
     reference: string;
-    description: string;
+    /** INVOICE: when it falls due (yyyy-mm-dd). */
+    dueDate: string | null;
+    /** PAYMENT: the payment method code (CASH, BANK_TRANSFER…). */
+    method: string | null;
+    /** PAYMENT: the invoice it settled. */
+    invoiceReference: string | null;
     debit: string;
     credit: string;
     balance: string;

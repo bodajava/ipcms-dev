@@ -10,6 +10,7 @@ import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import {
   CancelInvoiceDialog,
+  IssueInvoiceDialog,
   NewInvoiceDialog,
   RecordPaymentDialog,
 } from "@/components/forms/invoice-dialogs";
@@ -33,7 +34,9 @@ export default function InvoicesPage() {
   const [status, setStatus] = useState("ALL");
   const [paying, setPaying] = useState<InvoiceRow | null>(null);
   const [cancelling, setCancelling] = useState<InvoiceRow | null>(null);
+  const [issuing, setIssuing] = useState<InvoiceRow | null>(null);
   const { user } = useAuth();
+  const mayIssue = can(user, "invoices.write");
   const mayRecordPayment = can(user, "invoices.recordPayment");
   const mayCancel = can(user, "invoices.cancel");
 
@@ -95,9 +98,11 @@ export default function InvoicesPage() {
     {
       header: t("columns.action"), noExport: true,
       align: "end",
-      // A fully-paid, still-draft or cancelled invoice has nothing to
-      // collect against; only one with nothing paid can be cancelled.
+      // A draft is issued first; a fully-paid, still-draft or cancelled
+      // invoice has nothing to collect against; only one with nothing paid
+      // can be cancelled.
       cell: (r) => {
+        const issuable = mayIssue && r.status === "DRAFT";
         const payable =
           mayRecordPayment && !["PAID", "DRAFT", "CANCELLED"].includes(r.status);
         const cancellable =
@@ -105,6 +110,11 @@ export default function InvoicesPage() {
         return (
           <div className="flex min-w-max justify-end gap-1">
             <DocumentPdfButton kind="invoice" id={r.id} reference={r.reference} />
+            {issuable ? (
+              <Button size="sm" onClick={() => setIssuing(r)}>
+                {t("issueAction")}
+              </Button>
+            ) : null}
             {payable ? (
               <Button size="sm" variant="outline" onClick={() => setPaying(r)}>
                 {t("payAction")}
@@ -160,6 +170,9 @@ export default function InvoicesPage() {
       )}
       {cancelling && (
         <CancelInvoiceDialog invoice={cancelling} onClose={() => setCancelling(null)} />
+      )}
+      {issuing && (
+        <IssueInvoiceDialog invoice={issuing} onClose={() => setIssuing(null)} />
       )}
     </DashboardShell>
   );

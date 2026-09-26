@@ -240,6 +240,8 @@ export class AccountsService {
               reference: true,
               date: true,
               memo: true,
+              memoKey: true,
+              memoParams: true,
               sourceType: true,
             },
           },

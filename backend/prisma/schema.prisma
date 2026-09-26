@@ -2129,7 +2129,14 @@ model JournalEntry {
   reference    String             @unique
   // Accounting date, normalised to midnight UTC; the period lock applies to it.
   date         DateTime
+  // English sentence: what the journal search matches, and what an entry
+  // without a key shows as typed (manual entries, a transfer's own note).
   memo         String
+  // What a system-posted entry is about, as a key and its parameters
+  // (src/finance/journal-memo.ts). Screens render the text in the reader's
+  // locale from finance.memo.<key>, so the Arabic books read in Arabic.
+  memoKey      String?            @db.VarChar(40)
+  memoParams   Json?
   sourceType   JournalSource
   // Id of the invoice, payment, bill or expense it came from; null for MANUAL.
   sourceId     String?

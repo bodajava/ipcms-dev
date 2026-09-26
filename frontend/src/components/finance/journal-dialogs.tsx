@@ -15,6 +15,7 @@ import { FormDialog, Field } from "@/components/forms/form-dialog";
 import { DocumentDialog } from "@/components/reports/document-dialog";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Amount, isoToday, useAccountName, useDate, useMoney } from "@/components/finance/finance-ui";
+import { useJournalMemo } from "@/components/finance/journal-memo";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -284,6 +285,7 @@ export function JournalDetailDialog({
   const t = useTranslations("finance");
   const date = useDate();
   const name = useAccountName();
+  const memo = useJournalMemo();
   const [reversing, setReversing] = useState(false);
   const { data, isLoading, error } = useQuery({
     queryKey: ["finance", "journal", id],
@@ -305,7 +307,7 @@ export function JournalDetailDialog({
           <>
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <StatusBadge value={data.status} />
-              <span>{data.memo}</span>
+              <span>{memo(data)}</span>
             </div>
             <div className="grid gap-1 text-xs text-muted-foreground">
               {data.postedBy ? <span>{t("journals.detail.postedBy", { name: data.postedBy.fullName })}</span> : null}

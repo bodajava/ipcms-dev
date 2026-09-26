@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Banknote, HandCoins, Landmark, ReceiptText, TrendingUp, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   getFinanceOverview,
   getFinanceSettings,
@@ -12,8 +12,9 @@ import {
   type FinanceSettings,
 } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
+import { useRouter } from "@/i18n/navigation";
 import { DashboardShell } from "@/components/dashboard/shell";
-import { Amount, FinanceTabs, useDate, useMoney } from "@/components/finance/finance-ui";
+import { Amount, FinanceTabs, firstFinancePath, useDate, useMoney } from "@/components/finance/finance-ui";
 import { Panel } from "@/components/reports/panel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,8 +23,15 @@ import { can } from "@/lib/permissions";
 
 export default function FinanceOverviewPage() {
   const t = useTranslations("finance");
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
   const mayView = can(user, "finance.view");
+  // Someone who may open only another part of finance (sales and operations
+  // follow receivables) lands on that part instead of an empty overview.
+  const elsewhere = !isLoading && user && !mayView ? firstFinancePath(user) : null;
+  useEffect(() => {
+    if (elsewhere) router.replace(elsewhere);
+  }, [elsewhere, router]);
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>
@@ -35,7 +43,7 @@ export default function FinanceOverviewPage() {
           {can(user, "finance.closeBooks") ? <SettingsPanel /> : null}
           <p className="text-xs text-muted-foreground">{t("overview.periodicNote")}</p>
         </>
-      ) : (
+      ) : elsewhere || isLoading ? null : (
         <p className="rounded-md border border-dashed px-4 py-3 text-sm text-muted-foreground">
           {t("common.noAccess")}
         </p>

@@ -10,6 +10,7 @@ import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Amount, FinanceTabs, useDate } from "@/components/finance/finance-ui";
 import { JournalDetailDialog, ManualJournalDialog } from "@/components/finance/journal-dialogs";
+import { useJournalMemo } from "@/components/finance/journal-memo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -37,6 +38,7 @@ const SOURCES = [
 export default function JournalsPage() {
   const t = useTranslations("finance");
   const date = useDate();
+  const memo = useJournalMemo();
   const { user } = useAuth();
   const mayManage = can(user, "finance.manageLedger");
   const [page, setPage] = useState(1);
@@ -60,7 +62,7 @@ export default function JournalsPage() {
     },
     { header: t("journals.columns.date"), cell: (r) => date(r.date), className: "whitespace-nowrap tabular-nums" },
     { header: t("journals.columns.source"), cell: (r) => t(`journalSource.${r.sourceType}`) },
-    { header: t("journals.columns.memo"), cell: (r) => r.memo, className: "max-w-md truncate" },
+    { header: t("journals.columns.memo"), cell: (r) => memo(r), className: "max-w-md truncate" },
     { header: t("journals.columns.status"), cell: (r) => <StatusBadge value={r.status} /> },
     { header: t("journals.columns.total"), cell: (r) => <Amount value={r.total} />, align: "end" },
   ];

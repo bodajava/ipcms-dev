@@ -1081,7 +1081,8 @@
         "customer": "Choose a customer.",
         "dueDate": "Pick a due date.",
         "lines": "Add at least one line with a price."
-      }
+      },
+      "issueNowHint": "Unticked, the invoice is saved as a draft that you can issue later from the invoice list."
     },
     "payment": {
       "title": "Record payment",
@@ -1118,6 +1119,19 @@
       "validation": {
         "reason": "Say why, in a few words."
       }
+    },
+    "issueAction": "Issue",
+    "issue": {
+      "title": "Issue {reference}",
+      "description": "The invoice is posted to the books (the customer's receivable against revenue and VAT) and dated today. Once issued it can take payments, and it can only be cancelled while nothing has been paid.",
+      "customer": "Customer",
+      "total": "Total",
+      "due": "Due date",
+      "pastDue": "The due date has already passed, so the invoice counts as overdue in the receivables aging as soon as it is issued. If that is not intended, cancel the draft and create it again with a later due date.",
+      "confirm": "Issue invoice",
+      "issuing": "Issuing…",
+      "issued": "Invoice {reference} issued.",
+      "notDraft": "This invoice is no longer a draft; someone may have just issued it. Reload the page."
     }
   },
   "forms": {
@@ -2878,7 +2892,8 @@
       },
       "validation": {
         "amount": "Enter an amount above zero.",
-        "description": "Say what the expense was for."
+        "description": "Say what the expense was for.",
+        "category": "Choose a category."
       },
       "payee": "Paid to",
       "payeeHint": "The petrol station, the garage…",
@@ -2893,7 +2908,8 @@
       "materialsNote": "Materials are bought on a supplier bill, not claimed here.",
       "campaign": "Campaign",
       "campaignNone": "Not tied to a campaign",
-      "campaignTitle": "Record spend — {name}"
+      "campaignTitle": "Record spend — {name}",
+      "receiptKept": "The current receipt stays unless you upload a new one."
     },
     "statuses": {
       "PENDING_APPROVAL": "Pending approval",
@@ -2908,7 +2924,9 @@
     "actions": {
       "approve": "Approve",
       "reject": "Reject",
-      "pay": "Pay"
+      "pay": "Pay",
+      "edit": "Edit",
+      "resubmit": "Edit & resubmit"
     },
     "reject": {
       "title": "Reject this claim",
@@ -2925,6 +2943,23 @@
       "paidAt": "Paid on",
       "validation": {
         "treasury": "Choose the cash box or bank account."
+      }
+    },
+    "aboveLimitHint": "Above the expense approval limit — senior management approves this one.",
+    "edit": {
+      "title": "Edit claim",
+      "resubmitTitle": "Edit and resubmit claim",
+      "description": "The claim stays in the approval queue after the change.",
+      "rejectedBecause": "Rejected because: {reason}. Correct what is needed and save to send it back for approval.",
+      "saved": "Changes saved.",
+      "resubmitted": "Claim resubmitted for approval."
+    },
+    "approve": {
+      "approved": "Claim approved.",
+      "errors": {
+        "aboveLimit": "Not approved: the amount is above the expense approval limit, so only senior management can approve it.",
+        "forbidden": "You cannot approve this claim.",
+        "decided": "This claim was just decided by someone else; the list has been refreshed."
       }
     }
   },
@@ -3467,7 +3502,9 @@
       "title": "Customer statement · {name}",
       "invoice": "Invoice",
       "payment": "Payment",
-      "description": "Details"
+      "description": "Details",
+      "dueOn": "Due {date}",
+      "paidBy": "{method} · {invoice}"
     },
     "billStatus": {
       "DRAFT": "Draft",
@@ -3617,6 +3654,18 @@
       "opening": "Cash at start",
       "closing": "Cash at end",
       "fullStatements": "Full financial statements"
+    },
+    "memo": {
+      "invoice": "Invoice {reference}",
+      "invoicePayment": "Payment on {reference}",
+      "expense": "Expense: {description}",
+      "expensePaid": "Expense paid: {description}",
+      "payroll": "Payroll {reference}",
+      "supplierBill": "Bill {reference} · {supplier} {supplierInvoiceNo}",
+      "supplierPayment": "Payment {reference} to {supplier}",
+      "openingBalance": "Opening balance of {account}",
+      "transfer": "Transfer {from} → {to}",
+      "reversal": "Reversal of {reference}: {reason}"
     }
   },
   "employmentStatus": {

@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Prisma } from '../../generated/prisma/client';
-import { InvoiceStatus } from '../../generated/prisma/enums';
+import { InvoiceStatus, PaymentMethod } from '../../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
 import { RequirePermission } from '../permissions/require-permission.decorator';
 import {
@@ -183,12 +183,21 @@ export class ReceivablesService {
     ]);
 
     let opening = ZERO;
+    // No sentence is written here: the screen and its PDF word each line in
+    // the reader's language from these fields ("Due …" / "مستحقة في …", the
+    // payment method's label). A sentence built here came out in English on
+    // the Arabic statement, with the raw method code in it.
     const movements: Array<{
       date: Date;
       kind: 'INVOICE' | 'PAYMENT';
       id: string;
       reference: string;
-      description: string;
+      /** INVOICE: when it falls due (yyyy-mm-dd). */
+      dueDate: string | null;
+      /** PAYMENT: how it was paid, as the PaymentMethod code. */
+      method: PaymentMethod | null;
+      /** PAYMENT: the invoice it settled. */
+      invoiceReference: string | null;
       debit: Prisma.Decimal;
       credit: Prisma.Decimal;
     }> = [];
@@ -200,7 +209,9 @@ export class ReceivablesService {
           kind: 'INVOICE',
           id: inv.id,
           reference: inv.reference,
-          description: `Due ${isoDay(inv.dueDate)}`,
+          dueDate: isoDay(inv.dueDate),
+          method: null,
+          invoiceReference: null,
           debit: inv.total,
           credit: ZERO,
         });
@@ -213,7 +224,9 @@ export class ReceivablesService {
           kind: 'PAYMENT',
           id: p.id,
           reference: p.reference || p.invoice.reference,
-          description: `${p.method} · ${p.invoice.reference}`,
+          dueDate: null,
+          method: p.method,
+          invoiceReference: p.invoice.reference,
           debit: ZERO,
           credit: p.amount,
         });

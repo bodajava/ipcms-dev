@@ -14,6 +14,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { accountingDate, isoDay } from '../common/date-range';
 import { ensureChartOfAccounts, type SystemKey } from './chart-of-accounts';
+import { memoColumns, type JournalMemo } from './journal-memo';
 
 /**
  * The general ledger (دفتر الأستاذ العام).
@@ -45,7 +46,11 @@ export interface PostLine {
 
 export interface PostInput {
   date: Date | string;
-  memo: string;
+  /**
+   * A document's entry passes a JournalMemo, which every screen renders in
+   * the reader's language; free text (a manual entry) is kept as typed.
+   */
+  memo: string | JournalMemo;
   sourceType: JournalSource;
   sourceId?: string | null;
   postedById?: string | null;
@@ -240,7 +245,7 @@ export class LedgerService implements OnApplicationBootstrap {
       data: {
         reference,
         date,
-        memo: input.memo.slice(0, 191),
+        ...memoColumns(input.memo),
         sourceType: input.sourceType,
         sourceId: input.sourceId ?? undefined,
         postedById: input.postedById ?? undefined,
@@ -283,7 +288,10 @@ export class LedgerService implements OnApplicationBootstrap {
       data: {
         reference,
         date,
-        memo: `Reversal of ${entry.reference}: ${opts.reason}`.slice(0, 191),
+        ...memoColumns({
+          key: 'reversal',
+          params: { reference: entry.reference, reason: opts.reason },
+        }),
         sourceType: JournalSource.REVERSAL,
         sourceId: entry.id,
         reversalOfId: entry.id,

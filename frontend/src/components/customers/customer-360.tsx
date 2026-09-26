@@ -14,6 +14,7 @@ import {
   getSites,
   type CustomerOverview,
   type CustomerRow,
+  type InvoiceRow,
 } from "@/lib/api";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/components/auth-provider";
@@ -31,6 +32,7 @@ import { ReportChart } from "@/components/reports/center/report-chart";
 import { formatValue, numberLocale } from "@/components/reports/center/format";
 import { KpiTile } from "@/components/dashboard/kpi-tile";
 import { PortalAccessCard } from "@/components/customers/portal-access-card";
+import { IssueInvoiceDialog } from "@/components/forms/invoice-dialogs";
 
 export function Customer360Skeleton() {
   return (
@@ -428,8 +430,13 @@ type RecordKind = "sites" | "contracts" | "visits" | "complaints" | "invoices";
 
 function RecordList({ kind, customerId }: { kind: RecordKind; customerId: string }) {
   const t = useTranslations("customer360.columns");
+  const tInvoices = useTranslations("invoices");
   const locale = useLocale();
+  const { user } = useAuth();
   const [page, setPage] = useState(1);
+  // A draft shows here too, so it can be issued from here as well.
+  const [issuing, setIssuing] = useState<InvoiceRow | null>(null);
+  const mayIssue = kind === "invoices" && can(user, "invoices.write");
   const money = (v: string) => formatValue(v, "money", locale);
   const date = (v: string) => formatValue(v, "date", locale);
 
@@ -467,7 +474,7 @@ function RecordList({ kind, customerId }: { kind: RecordKind; customerId: string
           const r = await getCustomerInvoices(customerId, page);
           return {
             totalPages: r.totalPages,
-            items: r.items.map((x) => ({ id: x.id, a: x.reference, b: date(x.issueDate), c: date(x.dueDate), d: money(x.total), status: x.status })),
+            items: r.items.map((x) => ({ id: x.id, a: x.reference, b: date(x.issueDate), c: date(x.dueDate), d: money(x.total), status: x.status, invoice: x })),
           };
         }
       }
@@ -488,18 +495,36 @@ function RecordList({ kind, customerId }: { kind: RecordKind; customerId: string
     ...(h3 ? [{ header: h3, cell: (r: Row) => r.c ?? "—" }] : []),
     ...(h4 ? [{ header: h4, cell: (r: Row) => r.d ?? "—", align: "end" as const, className: "tabular-nums" }] : []),
     ...(kind !== "sites" ? [{ header: t("status"), cell: (r: Row) => <StatusBadge value={r.status} /> }] : []),
+    ...(mayIssue
+      ? [
+          {
+            header: tInvoices("columns.action"),
+            noExport: true,
+            align: "end" as const,
+            cell: (r: Row) =>
+              r.invoice?.status === "DRAFT" ? (
+                <Button size="sm" onClick={() => setIssuing(r.invoice ?? null)}>
+                  {tInvoices("issueAction")}
+                </Button>
+              ) : null,
+          },
+        ]
+      : []),
   ];
   return (
-    <DataTable
-      rows={query.data?.items}
-      columns={columns}
-      rowKey={(r) => r.id}
-      isLoading={query.isLoading}
-      error={query.error}
-      page={page}
-      totalPages={query.data?.totalPages ?? 1}
-      onPageChange={setPage}
-    />
+    <>
+      <DataTable
+        rows={query.data?.items}
+        columns={columns}
+        rowKey={(r) => r.id}
+        isLoading={query.isLoading}
+        error={query.error}
+        page={page}
+        totalPages={query.data?.totalPages ?? 1}
+        onPageChange={setPage}
+      />
+      {issuing ? <IssueInvoiceDialog invoice={issuing} onClose={() => setIssuing(null)} /> : null}
+    </>
   );
 }
 
@@ -510,4 +535,6 @@ interface Row {
   c: string | null;
   d: string | null;
   status?: string;
+  /** The invoice itself, on the invoices tab: a draft can be issued. */
+  invoice?: InvoiceRow;
 }

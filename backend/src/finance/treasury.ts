@@ -192,7 +192,7 @@ export class TreasuryService {
       if (dto.openingBalance && dto.openingBalance > 0) {
         await this.ledger.post(tx, {
           date: dto.openingDate ?? new Date(),
-          memo: `Opening balance of ${account.name}`,
+          memo: { key: 'openingBalance', params: { account: account.name } },
           sourceType: JournalSource.OPENING_BALANCE,
           sourceId: account.id,
           postedById: user.sub,
@@ -275,6 +275,8 @@ export class TreasuryService {
               reference: true,
               date: true,
               memo: true,
+              memoKey: true,
+              memoParams: true,
               sourceType: true,
             },
           },
@@ -294,6 +296,8 @@ export class TreasuryService {
         date: l.entry.date,
         reference: l.entry.reference,
         memo: l.entry.memo,
+        memoKey: l.entry.memoKey,
+        memoParams: l.entry.memoParams,
         sourceType: l.entry.sourceType,
         debit: l.debit.toString(),
         credit: l.credit.toString(),
@@ -323,7 +327,12 @@ export class TreasuryService {
       const amount = new Prisma.Decimal(dto.amount);
       return this.ledger.post(tx, {
         date: dto.date,
-        memo: dto.memo || `Transfer ${from.name} → ${to.name}`,
+        // A note typed with the transfer is kept as typed; otherwise the
+        // generated wording follows the reader's language.
+        memo: dto.memo || {
+          key: 'transfer',
+          params: { from: from.name, to: to.name },
+        },
         sourceType: JournalSource.TREASURY_TRANSFER,
         postedById: user.sub,
         lines: [

@@ -1522,14 +1522,17 @@ async function main() {
     ));
   // Journals were cleared above, so the opening balances are posted again;
   // post() is idempotent on the account, so a re-run never doubles them.
+  // Dated before the oldest document below (the exhibition stand, 76 days
+  // ago) and large enough for the cash paid out of the box since, so its
+  // statement never runs below zero once every claim is on the books.
   for (const [account, amount] of [
-    [cashBox, 8000],
+    [cashBox, 40000],
     [bank, 150000],
   ] as const) {
     await prisma.$transaction((tx) =>
       ledger.post(tx, {
-        date: daysFromNow(-60),
-        memo: `Opening balance of ${account.name}`,
+        date: daysFromNow(-90),
+        memo: { key: 'openingBalance', params: { account: account.name } },
         sourceType: 'OPENING_BALANCE',
         sourceId: account.id,
         postedById: boss.id,
@@ -1676,15 +1679,6 @@ async function main() {
     },
     actor,
   );
-
-  // Everything above that predates the ledger's posting rules — the
-  // invoices, payments and claims written straight to the tables — goes on
-  // the books the same way a real upgrade does.
-  const backfilled = await new JournalsService(
-    prisma as never,
-    ledger,
-  ).backfill(actor);
-  console.log('  backfilled', backfilled);
 
   console.log('HR: departments, employee files, leave, a paid payroll month…');
   await ensureLeaveTypes(prisma);
@@ -2487,6 +2481,20 @@ async function main() {
       customerContactId: portalContact?.id ?? null,
     },
   });
+
+  // Last, once every section has written its documents: the invoices,
+  // payments and claims this script writes straight to the tables go on the
+  // books the same way a real upgrade does. It ran straight after the
+  // finance section before, so the paid marketing claims created further
+  // down (6,400 and 22,000 from the main cash box) never got a journal and
+  // the cash box, P&L and trial balance all left them out. The backfill
+  // skips whatever already posted its own entry (the payroll, the supplier
+  // bill), so running it here posts each document exactly once.
+  const backfilled = await new JournalsService(
+    prisma as never,
+    ledger,
+  ).backfill(actor);
+  console.log('Ledger: journalled the documents written directly', backfilled);
 
   console.log('\nDemo data seeded.');
 }
