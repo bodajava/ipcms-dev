@@ -39,3 +39,7 @@ frontend/playwright-report/
 .vercel/
 
 # docker volumes are named volumes, nothing local to ignore here
+
+# local dev runner (scripts/dev-local.sh)
+.dev-logs/
+backend/.dev-seeded

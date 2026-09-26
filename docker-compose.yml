@@ -9,7 +9,7 @@ services:
       MARIADB_DATABASE: ipcms
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
     ports:
-      - "3306:3306"
+      - "${IPCMS_DB_PORT:-3306}:3306"
     volumes:
       - ipcms_mariadb_data:/var/lib/mysql
     healthcheck:
