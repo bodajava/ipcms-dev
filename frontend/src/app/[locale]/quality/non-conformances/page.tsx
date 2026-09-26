@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getNonConformances, type NonConformanceRow } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { NCR_SOURCES, NCR_STATUSES, QualityTabs, isOverdue } from "@/components/quality/quality-ui";
 import { NcrDetailDialog, NewNcrDialog } from "@/components/quality/ncr-dialogs";
+import { ncrTitle } from "@/components/quality/ncr-title";
 import { useShortDate } from "@/components/marketing/marketing-ui";
 import { useToday } from "@/lib/use-today";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,7 @@ const ALL = "ALL";
 /** The non-conformance register (سجل عدم المطابقة). */
 export default function NonConformancesPage() {
   const t = useTranslations("quality.ncr");
+  const locale = useLocale();
   const tStatus = useTranslations("status");
   const tSource = useTranslations("ncrSource");
   const { user } = useAuth();
@@ -57,7 +59,7 @@ export default function NonConformancesPage() {
 
   const columns: Column<NonConformanceRow>[] = [
     { header: t("columns.reference"), cell: (r) => <bdi className="font-mono text-xs">{r.reference}</bdi> },
-    { header: t("columns.title"), cell: (r) => <span className="font-medium">{r.title}</span>, className: "max-w-xs" },
+    { header: t("columns.title"), cell: (r) => <span className="font-medium">{ncrTitle(r, locale)}</span>, className: "max-w-xs" },
     { header: t("columns.source"), cell: (r) => tSource(r.source) },
     { header: t("columns.severity"), cell: (r) => <StatusBadge value={r.severity} namespace="severity" /> },
     { header: t("columns.site"), cell: (r) => r.site?.name ?? "—", className: "text-muted-foreground" },

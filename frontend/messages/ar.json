@@ -1819,8 +1819,10 @@
       "autoSchedule": "إنشاء جدول الزيارات من تكرار العقد",
       "doneTitle": "تم إنشاء العقد",
       "doneBody": "العقد {reference} أصبح نشطًا.",
-      "doneVisits": "تم جدولة {count} زيارة.",
+      "doneVisits": "{count, plural, one {تمت جدولة زيارة واحدة.} two {تمت جدولة زيارتين.} few {تمت جدولة {count, number, arab} زيارات.} many {تمت جدولة {count, number, arab} زيارة.} other {تمت جدولة {count, number, arab} زيارة.}}",
       "doneNoSchedule": "تعذّر إنشاء جدول الزيارات تلقائيًا — أنشئه من صفحة العقد.",
+      "scheduleByOperations": "يُنشئ فريق العمليات (المشرف أو مدير العمليات) جدول الزيارات من صفحة العقد.",
+      "doneScheduleByOperations": "سيُنشئ فريق العمليات (المشرف أو مدير العمليات) جدول زياراته من صفحة العقد.",
       "fields": {
         "site": "الموقع",
         "frequency": "التكرار",
@@ -4123,6 +4125,11 @@
     "signedAt": "وُقّع في {at}",
     "capturedBy": "سُجّل بواسطة {name}",
     "awaiting": "بانتظار التوقيع",
+    "pad": {
+      "label": "توقيع {party}",
+      "hintCustomer": "اطلب من العميل التوقيع هنا.",
+      "hintSelf": "وقّع هنا."
+    },
     "method": {
       "PEN": "قلم",
       "TOUCH": "إصبع",
@@ -4540,7 +4547,8 @@
     "EVENT": "فعالية / معرض",
     "FOLLOW_UP": "متابعة",
     "NOTE": "ملاحظة",
-    "STATUS_CHANGE": "تغيير الحالة"
+    "STATUS_CHANGE": "تغيير الحالة",
+    "CONVERTED": "تحويل إلى عميل"
   },
   "leads": {
     "title": "العملاء المحتملون",
@@ -4862,6 +4870,12 @@
       "visits": "الزيارات",
       "revenue": "قيمة العقود"
     }
+  },
+  "auditStatus": {
+    "PLANNED": "مخطط",
+    "IN_PROGRESS": "جارٍ",
+    "COMPLETED": "منفذ",
+    "CANCELLED": "ملغى"
   },
   "auditKind": {
     "WORK_ORDER": "عمل منجز",

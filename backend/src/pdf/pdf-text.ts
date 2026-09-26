@@ -46,7 +46,8 @@ const BIDI_CONTROLS = /[‎‏؜‪-‮⁦-⁩]/g;
  * Normalises text before layout: Arabic-Indic and Persian digits to ASCII
  * (the Arabic subset has no digits of its own that fontkit shapes reliably
  * next to Latin), Arabic decimal/thousands separators to '.'/',', tabs to
- * spaces, and bidi control characters removed.
+ * spaces, superscript digits to plain ones, and bidi control characters
+ * removed.
  */
 export function sanitize(value: string): string {
   return (
@@ -60,6 +61,9 @@ export function sanitize(value: string): string {
       // point the wrong way in Arabic anyway: a date range reads "a – b".
       .replace(/\s*[→←↔⟶⇒]\s*/g, ' – ')
       .replace(/[✓✔]/g, '•')
+      // Nor superscript or subscript digits: "م²" would print a missing-glyph
+      // box, so it becomes "م2" (the NFKC form), the usual plain-text spelling.
+      .replace(/[⁰¹²³⁴-⁹₀-₉]/g, (c) => c.normalize('NFKC'))
       .replace(/\t/g, ' ')
       .replace(/\r\n?/g, '\n')
   );

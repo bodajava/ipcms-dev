@@ -121,6 +121,7 @@ export class AuditsService {
             title: true,
             status: true,
             severity: true,
+            checklistItem: { select: { promptEn: true, promptAr: true } },
           },
         },
       },

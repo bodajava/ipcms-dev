@@ -133,6 +133,9 @@ export function SignDialog({
           ) : null}
 
           <SignaturePad
+            label={t("pad.label", { party: t(`parties.${party}`) })}
+            // A staff party signs for themselves; only the customer is asked.
+            hint={staff ? t("pad.hintSelf") : t("pad.hintCustomer")}
             value={image}
             onChange={(dataUrl, meta) => {
               setImage(dataUrl);

@@ -46,10 +46,40 @@ export class CustomersService {
       include: {
         contacts: true,
         sites: true,
-        contracts: { orderBy: { createdAt: 'desc' }, take: 10 },
-        inspections: { orderBy: { scheduledAt: 'desc' }, take: 10 },
-        invoices: { orderBy: { issueDate: 'desc' }, take: 10 },
-        complaints: { orderBy: { createdAt: 'desc' }, take: 10 },
+        // Each recent record carries what its list row shows (the site it
+        // is at, who holds it), so a screen can render it without a second
+        // read: the quote form names each inspection by its site.
+        contracts: {
+          orderBy: { createdAt: 'desc' },
+          take: 10,
+          include: {
+            site: { select: { id: true, name: true, city: true } },
+            quote: { select: { id: true, reference: true } },
+            _count: { select: { visits: true } },
+          },
+        },
+        inspections: {
+          orderBy: { scheduledAt: 'desc' },
+          take: 10,
+          include: {
+            site: { select: { id: true, name: true, city: true } },
+            inspector: { select: { id: true, fullName: true } },
+            _count: { select: { findings: true } },
+          },
+        },
+        invoices: {
+          orderBy: { issueDate: 'desc' },
+          take: 10,
+          include: { contract: { select: { id: true, reference: true } } },
+        },
+        complaints: {
+          orderBy: { createdAt: 'desc' },
+          take: 10,
+          include: {
+            site: { select: { id: true, name: true } },
+            assignedTo: { select: { id: true, fullName: true } },
+          },
+        },
       },
     });
     if (!customer) throw new NotFoundException('Customer not found');

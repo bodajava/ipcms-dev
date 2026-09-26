@@ -389,6 +389,11 @@ export function assertActivity(dto: LogActivityDto) {
       'Status changes are recorded by changing the status',
     );
   }
+  if (dto.kind === MarketingActivityKind.CONVERTED) {
+    throw new BadRequestException(
+      'A conversion is recorded by converting the lead',
+    );
+  }
   if ((dto.latitude == null) !== (dto.longitude == null)) {
     throw new BadRequestException(
       'Give both latitude and longitude, or neither',

@@ -637,6 +637,8 @@ async function main() {
       terms:
         'Prices valid for the stated period.\nPayment within 30 days of each monthly invoice.\nAny additional treatment outside the programme is quoted separately.',
       createdById: byRole('SALES').id,
+      // Issued when its timeline says it was created, not when the seed ran.
+      createdAt: daysFromNow(-16),
       sentAt: daysFromNow(-14),
       acceptedAt: daysFromNow(-10),
       taxRate: new Prisma.Decimal(14),
@@ -687,6 +689,8 @@ async function main() {
       endDate: daysFromNow(355),
       visitsPerPeriod: 1,
       value: quote.total,
+      // Accepting a quote copies its terms onto the contract (quotes.service).
+      terms: quote.terms,
       scope:
         'Monthly rodent baiting plus quarterly general treatment across the production hall and stores.',
       services: {
@@ -788,6 +792,8 @@ async function main() {
         taxTotal,
         total: subtotal.add(taxTotal),
         createdById: salesUser.id,
+        // The same day as its CREATED event below.
+        createdAt: daysFromNow(-28),
         sentAt: d.sentAt,
         rejectedAt: d.status === 'REJECTED' ? daysFromNow(-5) : null,
         rejectedReason:

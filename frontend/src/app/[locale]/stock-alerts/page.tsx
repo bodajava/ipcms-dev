@@ -128,7 +128,7 @@ export default function StockAlertsPage() {
       header: t("columns.status"),
       cell: (r) => (
         <div className="grid gap-0.5">
-          <StatusBadge value={r.status} />
+          <StatusBadge value={r.status} namespace="stockAlerts.status" />
           {r.acknowledgedBy ? (
             <span className="text-xs text-muted-foreground">
               {t("acknowledgedBy", { name: r.acknowledgedBy.fullName })}

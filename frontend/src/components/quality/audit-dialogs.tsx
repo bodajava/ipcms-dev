@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { ncrTitle } from "@/components/quality/ncr-title";
 import { useState } from "react";
 import {
   cancelQualityAudit,
@@ -419,7 +420,7 @@ export function AuditDetailDialog({ auditId, onClose }: { auditId: string; onClo
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
             {audit ? t("title", { reference: audit.reference }) : "…"}
-            {audit ? <StatusBadge value={audit.status} /> : null}
+            {audit ? <StatusBadge value={audit.status} namespace="auditStatus" /> : null}
             {audit?.outcome ? <StatusBadge value={audit.outcome} namespace="auditOutcome" /> : null}
           </DialogTitle>
           <DialogDescription>{subject}</DialogDescription>
@@ -527,7 +528,7 @@ export function AuditDetailDialog({ auditId, onClose }: { auditId: string; onClo
                   {audit.nonConformances.map((n) => (
                     <li key={n.id} className="flex flex-wrap items-center gap-2">
                       <bdi className="font-mono text-xs">{n.reference}</bdi>
-                      <span>{n.title}</span>
+                      <span>{ncrTitle(n, locale)}</span>
                       <StatusBadge value={n.status} />
                     </li>
                   ))}

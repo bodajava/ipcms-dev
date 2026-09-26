@@ -547,16 +547,29 @@ export class LeadsService {
         },
         include: LIST_INCLUDE,
       });
+      const at = new Date();
+      // A status row only when the status moved (a new or contacted lead
+      // is qualified by converting it): "Qualified → Qualified" says
+      // nothing. The conversion itself is its own kind, worded on screen.
+      if (qualify)
+        await tx.marketingActivity.create({
+          data: {
+            kind: MarketingActivityKind.STATUS_CHANGE,
+            userId: user.sub,
+            leadId: id,
+            customerId,
+            occurredAt: at,
+            fromStatus: lead.status,
+            toStatus: LeadStatus.QUALIFIED,
+          },
+        });
       await tx.marketingActivity.create({
         data: {
-          kind: MarketingActivityKind.STATUS_CHANGE,
+          kind: MarketingActivityKind.CONVERTED,
           userId: user.sub,
           leadId: id,
           customerId,
-          occurredAt: new Date(),
-          fromStatus: lead.status,
-          toStatus: qualify ? LeadStatus.QUALIFIED : lead.status,
-          notes: 'Converted to customer',
+          occurredAt: at,
         },
       });
       return updated;

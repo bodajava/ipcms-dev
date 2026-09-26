@@ -323,11 +323,13 @@ export interface CustomerContact {
 export interface CustomerDetail extends Omit<CustomerRow, '_count'> {
   taxNumber: string | null;
   notes: string | null;
-  sites: SiteRow[];
-  contracts: ContractRow[];
-  inspections: InspectionRow[];
-  invoices: InvoiceRow[];
-  complaints: ComplaintRow[];
+  // The customer's own records: each row without the customer it belongs
+  // to (and the sites without their counts), as GET /customers/:id sends them.
+  sites: Omit<SiteRow, 'customer' | 'branch' | '_count'>[];
+  contracts: Omit<ContractRow, 'customer'>[];
+  inspections: Omit<InspectionRow, 'customer'>[];
+  invoices: Omit<InvoiceRow, 'customer'>[];
+  complaints: Omit<ComplaintRow, 'customer' | 'raisedBy' | 'channel'>[];
 }
 
 export const getCustomer = (id: string) => getJson<CustomerDetail>(`/customers/${id}`);
@@ -4006,7 +4008,14 @@ export interface QualityAuditDetail extends Omit<QualityAuditRow, 'template'> {
     photoUrls: string[];
     item: { id: string; order: number; promptEn: string; promptAr: string; isCritical: boolean; weight: number };
   }[];
-  nonConformances: { id: string; reference: string; title: string; status: string; severity: string }[];
+  nonConformances: {
+    id: string;
+    reference: string;
+    title: string;
+    status: string;
+    severity: string;
+    checklistItem?: { promptEn: string; promptAr: string } | null;
+  }[];
 }
 
 export interface AuditCandidate {
@@ -4084,6 +4093,8 @@ export interface NonConformanceRow {
   workOrder: { id: string; reference: string } | null;
   complaint: { id: string; reference: string; subject: string } | null;
   incident: { id: string; reference: string; kind: string } | null;
+  /** Set when raised from a failed audit item; see ncrTitle(). */
+  checklistItem?: { id: string; promptEn: string; promptAr: string } | null;
   _count?: { actions: number };
 }
 

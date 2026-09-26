@@ -40,3 +40,20 @@ describe('CustomersService contacts', () => {
     });
   });
 });
+
+describe('CustomersService.findOne', () => {
+  it('sends each recent inspection with its site, which the quote form names it by', async () => {
+    const findUnique = jest.fn().mockResolvedValue({ id: 'c-1' });
+    const service = new CustomersService(
+      { customer: { findUnique } } as unknown as PrismaService,
+      {} as ReferenceService,
+    );
+    await service.findOne('c-1');
+    const [[args]] = findUnique.mock.calls as [
+      [{ include: { inspections: { include: { site: unknown } } } }],
+    ];
+    expect(args.include.inspections.include.site).toEqual({
+      select: { id: true, name: true, city: true },
+    });
+  });
+});

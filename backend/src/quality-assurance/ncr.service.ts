@@ -52,6 +52,9 @@ const NCR_INCLUDE = {
   workOrder: { select: { id: true, reference: true } },
   complaint: { select: { id: true, reference: true, subject: true } },
   incident: { select: { id: true, reference: true, kind: true } },
+  // An NCR raised from a failed audit item is titled with the item's
+  // prompt; the screen shows it in the reader's language from these.
+  checklistItem: { select: { id: true, promptEn: true, promptAr: true } },
   _count: { select: { actions: true } },
 } satisfies Prisma.NonConformanceInclude;
 
@@ -165,7 +168,6 @@ export class NcrService {
       include: {
         ...NCR_INCLUDE,
         closedBy: USER,
-        checklistItem: { select: { id: true, promptEn: true, promptAr: true } },
         actions: {
           orderBy: { createdAt: 'asc' },
           include: {

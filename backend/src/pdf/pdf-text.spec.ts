@@ -35,6 +35,9 @@ describe('pdf-text', () => {
   it('turns Arabic-Indic digits into ASCII and strips bidi controls', () => {
     expect(sanitize('‏١٢٫٥ لتر‎')).toBe('12.5 لتر');
     expect(sanitize('۱۴۰٬۰۰۰')).toBe('140,000');
+    // No bundled face has superscripts: an area header must not print a box.
+    expect(sanitize('المساحة م²')).toBe('المساحة م2');
+    expect(sanitize('Area m³ H₂O')).toBe('Area m3 H2O');
     // No arrow glyphs in the fonts: a range becomes an en dash.
     expect(sanitize('1 Jan 2026 → 31 Dec 2026')).toBe(
       '1 Jan 2026 – 31 Dec 2026',

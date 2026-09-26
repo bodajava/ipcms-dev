@@ -13,6 +13,7 @@ import {
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
 import { DashboardShell } from "@/components/dashboard/shell";
+import { ForbiddenNotice } from "@/components/dashboard/forbidden-notice";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Button } from "@/components/ui/button";
@@ -55,23 +56,25 @@ export default function MarketingPage() {
   const currentMonth = today ? isoDay(today).slice(0, 7) : null;
   const shownMonth = month ?? currentMonth;
 
+  // Everything on this page needs marketing.view; without it, one refusal.
+  const mayView = can(user, "marketing.view");
   const from = today ? isoDay(new Date(today.getTime() - days * 86_400_000)) : undefined;
   const { data: kpis } = useQuery({
     queryKey: ["marketing", "kpis", from],
     queryFn: () => getMarketingKpis({ from }),
-    enabled: !!from && !!user,
+    enabled: !!from && !!user && mayView,
   });
   const filters = { q: q.trim() || undefined, status: status === ALL ? undefined : status };
   const { data, isLoading, error } = useQuery({
     queryKey: ["marketing", "campaigns", page, filters],
     queryFn: () => getCampaigns(page, filters),
     placeholderData: keepPreviousData,
-    enabled: !!user,
+    enabled: !!user && mayView,
   });
   const { data: team, isLoading: teamLoading, error: teamError } = useQuery({
     queryKey: ["marketing", "team", shownMonth],
     queryFn: () => getTeamPerformance(shownMonth ?? undefined),
-    enabled: !!shownMonth && !!user,
+    enabled: !!shownMonth && !!user && mayView,
   });
   const setsTargets = can(user, "marketing.setTargets");
 
@@ -178,6 +181,14 @@ export default function MarketingPage() {
         { key: "lost", value: kpis.funnel.lost },
       ]
     : [];
+
+  if (user && !mayView) {
+    return (
+      <DashboardShell title={t("title")} subtitle={t("subtitle")}>
+        <ForbiddenNotice />
+      </DashboardShell>
+    );
+  }
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>

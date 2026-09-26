@@ -3027,6 +3027,9 @@ enum MarketingActivityKind {
   NOTE
   // Written by the service on every status change, never offered in a form.
   STATUS_CHANGE
+  // Written by the service when the lead becomes (or is linked to) a
+  // customer; the screen words it, so it carries no note.
+  CONVERTED
 }
 
 model MarketingCampaign {

@@ -17,7 +17,7 @@ const LABELS = {
     signatures: 'التوقيعات',
     imageUnavailable: 'الصورة غير متاحة',
     signedAt: 'التاريخ',
-    method: { PEN: 'قلم', TOUCH: 'لمس', MOUSE: 'فأرة' },
+    method: { PEN: 'قلم', TOUCH: 'إصبع', MOUSE: 'فأرة' },
     party: {
       CUSTOMER: 'العميل',
       COMPANY: 'ممثل الشركة',
@@ -107,7 +107,7 @@ const LABELS = {
     signatures: 'Signatures',
     imageUnavailable: 'Image unavailable',
     signedAt: 'Date',
-    method: { PEN: 'Pen', TOUCH: 'Touch', MOUSE: 'Mouse' },
+    method: { PEN: 'Pen', TOUCH: 'Finger', MOUSE: 'Mouse' },
     party: {
       CUSTOMER: 'Customer',
       COMPANY: 'Company representative',

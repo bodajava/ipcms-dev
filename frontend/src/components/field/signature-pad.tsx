@@ -86,9 +86,15 @@ function paint(
 export function SignaturePad({
   value,
   onChange,
+  label,
+  hint,
 }: {
   value: string | null;
   onChange: (dataUrl: string | null, meta?: { method: SignatureMethod }) => void;
+  /** Whose signature this is; defaults to the customer's (the field flow). */
+  label?: string;
+  /** What to do with the empty pad; defaults to asking the customer. */
+  hint?: string;
 }) {
   const t = useTranslations("field.signature");
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -235,11 +241,11 @@ export function SignaturePad({
         onLostPointerCapture={end}
         // touch-none stops the browser scrolling the page while signing.
         className="h-40 w-full touch-none rounded-md border border-dashed bg-white text-gray-900"
-        aria-label={t("label")}
+        aria-label={label ?? t("label")}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className={tooShort ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
-          {tooShort ? t("tooShort") : value ? t("captured") : t("hint")}
+          {tooShort ? t("tooShort") : value ? t("captured") : (hint ?? t("hint"))}
         </p>
         <div className="flex gap-1">
           <Button type="button" variant="ghost" size="sm" onClick={undo} disabled={!count}>

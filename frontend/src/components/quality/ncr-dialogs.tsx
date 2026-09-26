@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { ncrTitle } from "@/components/quality/ncr-title";
 import { useState } from "react";
 import {
   cancelNonConformance,
@@ -230,7 +231,7 @@ export function NcrDetailDialog({ ncrId, onClose }: { ncrId: string; onClose: ()
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
-            {ncr ? t("title", { reference: ncr.reference, title: ncr.title }) : "…"}
+            {ncr ? t("title", { reference: ncr.reference, title: ncrTitle(ncr, locale) }) : "…"}
             {ncr ? <StatusBadge value={ncr.status} /> : null}
           </DialogTitle>
           <DialogDescription>{ncr ? tSource(ncr.source) : ""}</DialogDescription>

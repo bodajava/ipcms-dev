@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { acceptQuote, generateSchedule, getSites } from "@/lib/api";
+import { can } from "@/lib/permissions";
+import { useAuth } from "@/components/auth-provider";
 import { FormDialog, Field } from "@/components/forms/form-dialog";
 import {
   Dialog,
@@ -54,6 +56,10 @@ export function AcceptQuoteDialog({
   const tForms = useTranslations("forms");
   const locale = useLocale();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  // Generating visits is an operations right. A role without it (sales)
+  // is not offered a step that would only fail after the contract exists.
+  const mayGenerate = can(user, "contracts.generateSchedule");
 
   const [siteId, setSiteId] = useState(quote.siteId ?? "");
   const [frequency, setFrequency] = useState<string>("MONTHLY");
@@ -62,7 +68,7 @@ export function AcceptQuoteDialog({
   const [scope, setScope] = useState("");
   const [autoSchedule, setAutoSchedule] = useState(true);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ reference: string; visits: number } | null>(null);
+  const [created, setCreated] = useState<{ reference: string; visits: number; scheduleLeft: boolean } | null>(null);
 
   const { data: sites } = useQuery({
     queryKey: ["sites", "for-customer", quote.customer.id],
@@ -88,7 +94,7 @@ export function AcceptQuoteDialog({
       // separate call so a scheduling failure cannot roll back a signed
       // contract.
       let visits = 0;
-      if (autoSchedule) {
+      if (mayGenerate && autoSchedule) {
         try {
           const res = await generateSchedule(contract.id);
           visits = res.created;
@@ -96,7 +102,7 @@ export function AcceptQuoteDialog({
           visits = -1; // reported below rather than failing the acceptance
         }
       }
-      return { reference: contract.reference, visits };
+      return { reference: contract.reference, visits, scheduleLeft: !mayGenerate };
     },
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["quotes"] });
@@ -127,6 +133,7 @@ export function AcceptQuoteDialog({
             {t("doneBody", { reference: created.reference })}
             {created.visits > 0 && ` ${t("doneVisits", { count: created.visits })}`}
             {created.visits === -1 && ` ${t("doneNoSchedule")}`}
+            {created.scheduleLeft && ` ${t("doneScheduleByOperations")}`}
           </p>
           <DialogFooter>
             <Button type="button" onClick={onClose}>
@@ -193,15 +200,19 @@ export function AcceptQuoteDialog({
         <Textarea value={scope} onChange={(e) => setScope(e.target.value)} />
       </Field>
 
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="size-4 accent-[var(--primary)]"
-          checked={autoSchedule}
-          onChange={(e) => setAutoSchedule(e.target.checked)}
-        />
-        {t("autoSchedule")}
-      </label>
+      {mayGenerate ? (
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 accent-[var(--primary)]"
+            checked={autoSchedule}
+            onChange={(e) => setAutoSchedule(e.target.checked)}
+          />
+          {t("autoSchedule")}
+        </label>
+      ) : (
+        <p className="text-xs text-muted-foreground">{t("scheduleByOperations")}</p>
+      )}
     </FormDialog>
   );
 }

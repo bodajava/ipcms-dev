@@ -339,7 +339,13 @@ export class MarketingKpiService {
           by: ['userId', 'kind'],
           where: {
             occurredAt: inMonth,
-            kind: { not: MarketingActivityKind.STATUS_CHANGE },
+            // Rows the system writes are not anyone's field work.
+            kind: {
+              notIn: [
+                MarketingActivityKind.STATUS_CHANGE,
+                MarketingActivityKind.CONVERTED,
+              ],
+            },
           },
           _count: { _all: true },
         }),

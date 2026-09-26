@@ -7,6 +7,7 @@ import { getQualityAudits, startQualityAudit, type QualityAuditRow } from "@/lib
 import { useAuth } from "@/components/auth-provider";
 import { can } from "@/lib/permissions";
 import { DashboardShell } from "@/components/dashboard/shell";
+import { ForbiddenNotice } from "@/components/dashboard/forbidden-notice";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,8 @@ const ALL = "ALL";
 export default function QualityAuditsPage() {
   const t = useTranslations("quality.audits");
   const tQuality = useTranslations("quality");
-  const tStatus = useTranslations("status");
+  // Audit (تدقيق) is masculine; the shared status words fit visits.
+  const tStatus = useTranslations("auditStatus");
   const tKind = useTranslations("auditKind");
   const { user } = useAuth();
   const date = useShortDate();
@@ -46,13 +48,15 @@ export default function QualityAuditsPage() {
   const [viewing, setViewing] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const manages = can(user, "quality.manageAudits");
+  // The register needs quality.audit; without it the page is one refusal.
+  const mayRead = can(user, "quality.audit");
 
   const filters = { status: status === ALL ? undefined : status, mine };
   const { data, isLoading, error } = useQuery({
     queryKey: ["quality", "audits", page, filters],
     queryFn: () => getQualityAudits(page, filters),
     placeholderData: keepPreviousData,
-    enabled: !!user,
+    enabled: !!user && mayRead,
   });
   const start = useMutation({
     mutationFn: startQualityAudit,
@@ -79,7 +83,7 @@ export default function QualityAuditsPage() {
     { header: t("columns.auditee"), cell: (r) => r.auditee?.fullName ?? "—" },
     { header: t("columns.auditor"), cell: (r) => r.auditor.fullName, className: "text-muted-foreground" },
     { header: t("columns.scheduled"), cell: (r) => date(r.scheduledAt), className: "whitespace-nowrap" },
-    { header: t("columns.status"), cell: (r) => <StatusBadge value={r.status} /> },
+    { header: t("columns.status"), cell: (r) => <StatusBadge value={r.status} namespace="auditStatus" /> },
     {
       header: t("columns.score"),
       align: "end",
@@ -121,6 +125,15 @@ export default function QualityAuditsPage() {
       ),
     },
   ];
+
+  if (user && !mayRead) {
+    return (
+      <DashboardShell title={t("title")} subtitle={t("subtitle")}>
+        <QualityTabs />
+        <ForbiddenNotice />
+      </DashboardShell>
+    );
+  }
 
   return (
     <DashboardShell title={t("title")} subtitle={t("subtitle")}>

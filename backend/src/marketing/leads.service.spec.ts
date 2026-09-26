@@ -206,6 +206,27 @@ describe('LeadsService', () => {
     });
   });
 
+  it('records a conversion as its own row, with a status row only if it moved', async () => {
+    const qualified = setup(lead({ status: LeadStatus.QUALIFIED }));
+    await qualified.service.convert('lead-1', { customerId: 'c-1' }, marketer);
+    // No "Qualified → Qualified", and no English note for the screen.
+    expect(qualified.activities).toEqual([
+      expect.objectContaining({ kind: 'CONVERTED', customerId: 'c-1' }),
+    ]);
+    expect(qualified.activities[0].notes).toBeUndefined();
+
+    const fresh = setup(lead({ status: LeadStatus.NEW }));
+    await fresh.service.convert('lead-1', { customerId: 'c-1' }, marketer);
+    expect(fresh.activities).toEqual([
+      expect.objectContaining({
+        kind: 'STATUS_CHANGE',
+        fromStatus: LeadStatus.NEW,
+        toStatus: LeadStatus.QUALIFIED,
+      }),
+      expect.objectContaining({ kind: 'CONVERTED' }),
+    ]);
+  });
+
   it('refuses to convert a lead twice', async () => {
     const { service } = setup(lead({ customerId: 'c-1' }));
     await expect(
