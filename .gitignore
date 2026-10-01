@@ -6,6 +6,8 @@ node_modules/
 .env
 .env.local
 .env.*.local
+.env.production
+**/.env.production
 
 # next.js
 frontend/.next/
@@ -34,6 +36,9 @@ frontend/playwright-report/
 # editors
 .vscode/
 .idea/
+
+# local Claude Code session state
+.claude/
 
 # local Vercel project links
 .vercel/
