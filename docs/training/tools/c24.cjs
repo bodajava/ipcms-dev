@@ -1,0 +1,25 @@
+const L=require('./lib.cjs');const st=L.step;
+const qtabs=[{text:'نظرة عامة',sel:'main a',n:1},{text:'التدقيقات',sel:'main a',n:2},{text:'عدم المطابقة',sel:'main a',n:3},{text:'الإجراءات التصحيحية',sel:'main a',n:4}];
+L.run(async()=>{const {b,p}=await L.launch();await L.login(p,'quality@ipcms.dev');
+await L.nav(p,'/quality');await p.waitForTimeout(800);
+await L.shot(p,'24-qa-01-overview',[...qtabs,{text:'تغطية التدقيق',sel:'p,span,div',n:5,dlg:false},{text:'إجراءات تصحيحية متأخرة',sel:'h2,h3,div,span,p',n:6,dlg:false},{text:'نتائج التدقيق حسب الفني',sel:'h2,h3,div,span,p',n:7,dlg:false}]);
+await st('incs',async()=>{await p.evaluate(()=>window.scrollTo(0,700));await p.waitForTimeout(400);await L.shot(p,'24-qa-02-incidents',[{text:'تسجيل حادث',sel:'main button',n:1},{text:'قائمة فحص جديدة',sel:'main button',n:2},{text:'بدء التحقيق',sel:'tbody button',n:3},{text:'إغلاق',sel:'tbody button',n:4},{text:'تسجيل عدم مطابقة',sel:'tbody button',n:5}]);
+ await L.click(p,'تسجيل حادث',{sel:'main button'});await L.pick(p,'النوع','انسكاب');await L.pick(p,'الخطورة','متوسطة');await L.fill(p,'تاريخ الحدوث','2026-10-26');await L.pick(p,'الموقع','مطعم الواحة');await L.fill(p,'المكان بالتحديد','مخزن المطعم الخلفي');await L.fill(p,'ما حدث','تسرب بسيط من عبوة جل أثناء النقل داخل المخزن، تم تنظيف المكان فورًا وارتداء القفازات.');
+ await L.shot(p,'24-qa-03-new-incident',[{field:'النوع',n:1,side:'r'},{field:'الخطورة',n:2,side:'r'},{field:'تاريخ الحدوث',n:3,side:'r'},{field:'الموقع',n:4,side:'r'},{field:'ما حدث',n:5,side:'r'},{sel:'button[type=submit]',n:6}]);await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1500)});
+await st('chk',async()=>{await L.click(p,'قائمة فحص جديدة',{sel:'main button'});await L.fill(p,'الكود','CHK-HOTEL');await L.pick(p,'الاستخدام','مراجعة العمل');await L.fill(p,'الاسم بالإنجليزية','Hotel service review');await L.fill(p,'الاسم بالعربية','فحص خدمة الفنادق');
+ await L.shot(p,'24-qa-04-new-checklist',[{field:'الكود',n:1,side:'r'},{field:'الاستخدام',n:2,side:'r'},{field:'الاسم بالعربية',n:3,side:'r'},{text:'عدم المطابقة يمنع اعتماد الخدمة',sel:'label',n:4},{text:'إضافة بند',sel:'button',n:5}]);await L.esc(p)});
+await p.evaluate(()=>window.scrollTo(0,0));
+await p.locator('main a').filter({hasText:/^التدقيقات$/}).first().click();await p.waitForTimeout(1200);
+await L.shot(p,'24-qa-05-audits',[{text:'اقتراح عينة',sel:'main button',n:1},{text:'تخطيط تدقيق',sel:'main button',n:2},{text:'الخاصة بي فقط',sel:'main button',n:3},{text:'بدء',sel:'tbody button',n:4},{text:'عرض',sel:'tbody button',n:5},{text:'الدرجة',sel:'th',n:6}]);
+await st('plan',async()=>{await L.click(p,'تخطيط تدقيق',{sel:'main button'});await L.pick(p,'ما الذي يُدقَّق','جولة في الموقع');await L.pick(p,'قائمة الفحص','QA-FIELD');await L.pick(p,'الموقع','فندق النخيل');await L.fill(p,'الموعد','2026-10-29T10:00');
+ await L.shot(p,'24-qa-06-plan-audit',[{field:'ما الذي يُدقَّق',n:1,side:'r'},{field:'قائمة الفحص',n:2,side:'r'},{field:'الموقع',n:3,side:'r'},{field:'الموعد',n:4,side:'r'},{field:'المدقق',n:5,side:'r'},{sel:'button[type=submit]',n:6}]);await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1500)});
+await st('sample',async()=>{await L.click(p,'اقتراح عينة',{sel:'main button'});await L.shot(p,'24-qa-07-sample');await L.esc(p)});
+await st('exec',async()=>{await p.locator('tbody tr').filter({hasText:'QA-2026-000003'}).locator('button').filter({hasText:'بدء'}).click();await p.waitForTimeout(1200);
+ const d=p.locator('[role=dialog]').last();const ok=d.locator('button').filter({hasText:/^مطابق$/}),bad=d.locator('button').filter({hasText:/^غير مطابق$/});
+ console.log('ok btns',await ok.count());
+ for(const i of [0,1,3,4])await ok.nth(i).click();await bad.nth(2).click();
+ await d.locator('button').filter({hasText:'★★★★'}).first().click().catch(()=>{});
+ await L.shot(p,'24-qa-08-execute',[{text:'مطابق',sel:'button',n:1},{text:'غير مطابق',sel:'button',i:2,n:2},{text:'لا ينطبق',sel:'button',n:3},{text:'تقييم العميل',sel:'label,h3,h4,div,span',n:4,side:'r'}]);
+ await L.dscroll(p,'end');await L.shot(p,'24-qa-09-execute-end',[{text:'إرسال التدقيق',sel:'button',n:1}]);
+ await L.dclick(p,'إرسال التدقيق');await p.waitForTimeout(2000);console.log('SUBMIT',(await L.txt(p)).slice(0,300),await L.toast(p));await L.shot(p,'24-qa-10-audit-result')});
+await b.close()})

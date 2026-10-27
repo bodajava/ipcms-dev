@@ -236,18 +236,43 @@ export function QuoteDocument({ quote }: { quote: QuoteDetail }) {
       <Prose label={t("terms")} value={quote.terms} />
       <Prose label={t("notes")} value={quote.notes} />
 
-      {/* Signature boxes, on paper only. */}
+      {/* Signature boxes, on paper only: the captured signature when there is
+          one, blank lines to sign by hand when there is not. */}
       <div className="hidden grid-cols-2 gap-8 pt-8 break-inside-avoid print:grid">
-        {[t("signature.customer"), t("signature.company")].map((heading) => (
-          <div key={heading} className="grid gap-4 text-sm">
-            <p className="font-medium">{heading}</p>
-            {[t("signature.name"), t("signature.signature"), t("signature.date")].map((f) => (
-              <p key={f} className="border-b border-neutral-400 pb-5 text-xs text-neutral-600">
-                {f}
-              </p>
-            ))}
-          </div>
-        ))}
+        {(
+          [
+            ["CUSTOMER", t("signature.customer")],
+            ["COMPANY", t("signature.company")],
+          ] as const
+        ).map(([party, heading]) => {
+          const signed = quote.signatures.find((s) => s.party === party && !s.voidedAt);
+          return (
+            <div key={party} className="grid gap-4 text-sm">
+              <p className="font-medium">{heading}</p>
+              {signed ? (
+                <div className="grid gap-2">
+                  <div className="flex h-20 items-center justify-center border-b border-neutral-400">
+                    {signed.imageDataUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- an inline data URL, not a remote image
+                      <img src={signed.imageDataUrl} alt={signed.signerName} className="max-h-full max-w-full object-contain" />
+                    ) : null}
+                  </div>
+                  <p className="text-xs">
+                    {signed.signerName}
+                    {signed.signerTitle ? ` · ${signed.signerTitle}` : ""}
+                  </p>
+                  <p className="text-xs text-neutral-600">{date(signed.signedAt)}</p>
+                </div>
+              ) : (
+                [t("signature.name"), t("signature.signature"), t("signature.date")].map((f) => (
+                  <p key={f} className="border-b border-neutral-400 pb-5 text-xs text-neutral-600">
+                    {f}
+                  </p>
+                ))
+              )}
+            </div>
+          );
+        })}
       </div>
     </article>
   );

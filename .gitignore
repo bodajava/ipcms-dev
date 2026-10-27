@@ -44,3 +44,9 @@ frontend/playwright-report/
 .vercel/
 
 # docker volumes are named volumes, nothing local to ignore here
+
+# Static export build output
+frontend/.next-export/
+
+# Deployment package
+deploy/

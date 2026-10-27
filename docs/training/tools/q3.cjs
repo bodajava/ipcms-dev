@@ -1,0 +1,20 @@
+const L=require('./lib.cjs');const st=L.step;
+L.run(async()=>{const {b,p}=await L.launch();await L.login(p,'finance@ipcms.dev');
+await L.nav(p,'/invoices');
+await L.click(p,'فاتورة جديدة');await L.pick(p,'العميل','Cairo Grand');await p.waitForTimeout(600);
+const d=p.locator('[role=dialog]').last();
+await d.locator('input[placeholder="الوصف"]').fill('معالجة قوارض — المتحف (الجناح الشرقي)');
+await L.fill(p,'الكمية','1');await L.fill(p,'سعر الوحدة','4000');await L.fill(p,'تاريخ الاستحقاق','2026-11-25');
+await d.locator('label').filter({hasText:'إصدار فوري'}).locator('input,[role=checkbox]').first().uncheck();
+await L.shot(p,'14-invoices-02b-draft-new',[{field:'العميل',n:1,side:'r'},{sel:'input[placeholder="الوصف"]',n:2},{field:'تاريخ الاستحقاق',n:3},{field:'إصدار فوري',n:4,side:'r'},{sel:'button[type=submit]',n:5}]);
+await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1800);
+const row=()=>p.locator('tbody tr').filter({hasText:'Cairo Grand'}).first();
+console.log(await row().innerText());
+await L.shot(p,'14-invoices-03b-draft-row',[{text:'مسودة',sel:'tbody span,tbody div',n:1,dlg:false},{text:'إصدار',sel:'tbody button',n:2},{text:'إلغاء',sel:'tbody button',n:3}]);
+await row().locator('button').filter({hasText:/^إصدار$/}).click();await p.waitForTimeout(1500);console.log('after issue',await row().innerText(),await L.txt(p).catch(()=>''));
+await L.shot(p,'14-invoices-03c-issued');
+await row().locator('button').filter({hasText:'تسجيل دفعة'}).click();await p.waitForTimeout(800);await L.fill(p,'المبلغ','1000');await L.fill(p,'المرجع','TRF-77001');await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1500);
+console.log(await row().innerText());
+await row().locator('button').filter({hasText:'عكس دفعة'}).click();await p.waitForTimeout(900);console.log('REV',await L.txt(p));
+await L.shot(p,'14-invoices-09-reverse-dialog');
+await b.close()})

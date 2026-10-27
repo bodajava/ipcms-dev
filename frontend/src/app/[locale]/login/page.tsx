@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { AppSplash } from "@/components/app-splash";
 import { useAuth } from "@/components/auth-provider";
 import { LoginForm } from "@/components/auth/login-form";
 import { StationPlate } from "@/components/auth/station-plate";
@@ -30,6 +31,7 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden">
+      <AppSplash forSignedOut />
       {/* The plan sits behind everything, bled off the trailing edge so it
           reads as a fragment of a much larger drawing. Logical inset-inline
           keeps it on the correct side when the page flips to RTL. */}
@@ -42,12 +44,12 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="relative z-10 flex justify-end gap-2 p-4">
+      <div className="relative z-10 flex justify-end gap-2 p-4 pt-[max(1rem,env(safe-area-inset-top))] pe-[max(1rem,env(safe-area-inset-right))]">
         <LocaleSwitcher />
         <ThemeToggle />
       </div>
 
-      <div className="relative z-10 flex flex-1 items-center justify-center p-6 lg:justify-start lg:ps-[8vw]">
+      <div className="relative z-10 flex flex-1 items-center justify-center px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6 lg:justify-start lg:ps-[8vw]">
         <div className="w-full max-w-sm rise-in">
           <LoginForm onSuccess={(signedIn) => router.replace(landingPathFor(signedIn))} />
         </div>

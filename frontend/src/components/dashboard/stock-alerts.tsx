@@ -23,6 +23,7 @@ export function StockAlerts() {
   const { data, isLoading } = useQuery({
     queryKey: ["inventory", "alerts"],
     queryFn: getInventoryAlerts,
+    enabled: can(user, "inventory.read"),
   });
 
   const name = (en: string, ar: string) => (locale === "ar" ? ar : en);

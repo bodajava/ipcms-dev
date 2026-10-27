@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -8,6 +8,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProvider } from "@/components/query-provider";
 import { AuthProvider } from "@/components/auth-provider";
 import { RealtimeBridge } from "@/components/notifications/realtime-bridge";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import { Toaster } from "@/components/ui/sonner";
 import "../globals.css";
 
@@ -41,8 +42,23 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "app" });
-  return { title: t("name"), description: t("tagline") };
+  return {
+    title: t("name"),
+    description: t("tagline"),
+    applicationName: "IPCMS",
+    manifest: `/manifest-${locale}.webmanifest`,
+    icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+    appleWebApp: { capable: true, title: "IPCMS", statusBarStyle: "black-translucent" },
+    formatDetection: { telephone: false },
+  };
 }
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#f59e0b",
+};
 
 export default async function LocaleLayout({
   children,
@@ -78,6 +94,7 @@ export default async function LocaleLayout({
               <AuthProvider>
                 {children}
                 <RealtimeBridge />
+                <ServiceWorkerRegister />
                 <Toaster position="bottom-center" />
               </AuthProvider>
             </QueryProvider>

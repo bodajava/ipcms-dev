@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 import { useLocale, useTranslations } from "next-intl";
 import { getMaterialConsumption } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,12 +17,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
  * different facts.
  */
 export function ConsumptionList() {
+  const { user } = useAuth();
   const t = useTranslations("dashboard.consumption");
   const locale = useLocale();
 
   const { data, isLoading } = useQuery({
     queryKey: ["reports", "material-consumption"],
     queryFn: getMaterialConsumption,
+    enabled: can(user, "reports.materialConsumption"),
   });
 
   const items = data?.items ?? [];

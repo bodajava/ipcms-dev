@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f59e0b">
+  <title>IPCMS — Offline / غير متصل</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; background: #efedea; color: #1c1917; }
+    @media (prefers-color-scheme: dark) { body { background: #1c1917; color: #efedea; } }
+    main { max-width: 22rem; text-align: center; }
+    .mark { width: 64px; height: 64px; border-radius: 16px; background: #f59e0b; margin: 0 auto 20px; display: block; }
+    h1 { font-size: 1.25rem; margin: 0 0 6px; }
+    p { margin: 0 0 18px; opacity: .8; line-height: 1.6; }
+    button { font: inherit; min-height: 44px; padding: 0 22px; border: 0; border-radius: 10px; background: #f59e0b; color: #1c1917; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="mark" src="/icons/icon-192.png" alt="">
+    <h1>You are offline</h1>
+    <p>Check your connection and try again. Pages you opened recently stay available.</p>
+    <h1 dir="rtl" lang="ar">لا يوجد اتصال بالإنترنت</h1>
+    <p dir="rtl" lang="ar">تحقّق من الاتصال وحاول مرة أخرى. الصفحات التي فتحتها مؤخرًا تبقى متاحة.</p>
+    <button onclick="location.reload()">Retry · إعادة المحاولة</button>
+  </main>
+</body>
+</html>

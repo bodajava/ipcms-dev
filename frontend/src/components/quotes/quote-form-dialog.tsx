@@ -304,7 +304,7 @@ export function QuoteFormDialog({
               <SelectItem value={NONE}>{t("placeholders.none")}</SelectItem>
               {inspections.map((i) => (
                 <SelectItem key={i.id} value={i.id}>
-                  {i.reference} · {i.site.name}
+                  {i.reference} · {i.site?.name}
                 </SelectItem>
               ))}
             </SelectContent>

@@ -221,9 +221,11 @@ export const PERMISSION_MODULES = [
     closeBooks: NOBODY,
   }),
   // Signatures (§9). Reading one follows the document it is on (contracts.read,
-  // inspections.read, workOrders.view); these say who may capture and void.
+  // inspections.read, workOrders.view, quotes.read); these say who may capture
+  // and void.
   definePermissions('signatures', {
     signContract: [OM, SA],
+    signQuote: [OM, SA],
     signInspection: [OM, SU, TE],
     signWorkOrder: [OM, SU, TE],
     // Voiding is how a wrong signature is corrected; it is never edited.

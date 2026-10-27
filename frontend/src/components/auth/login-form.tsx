@@ -4,9 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { Bug } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useAuth } from "@/components/auth-provider";
+import { ForgotPasswordDialog } from "@/components/auth/forgot-password-dialog";
+import { PasswordInput } from "@/components/auth/password-input";
+import { InstallApp } from "@/components/pwa/install-app";
 import type { AuthUser } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,9 +34,11 @@ export function LoginForm({ onSuccess }: { onSuccess: (user: AuthUser) => void }
   });
   type FormValues = z.infer<typeof schema>;
 
+  const [forgot, setForgot] = useState(false);
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
@@ -81,8 +87,16 @@ export function LoginForm({ onSuccess }: { onSuccess: (user: AuthUser) => void }
             <Input
               id="email"
               type="email"
+              inputMode="email"
+              enterKeyHint="next"
               autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              dir="ltr"
+              className="text-start"
               placeholder={t("emailPlaceholder")}
+              aria-invalid={!!errors.email}
               {...register("email")}
             />
             {errors.email && (
@@ -90,12 +104,22 @@ export function LoginForm({ onSuccess }: { onSuccess: (user: AuthUser) => void }
             )}
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="password">{t("password")}</Label>
-            <Input
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="password">{t("password")}</Label>
+              <button
+                type="button"
+                onClick={() => setForgot(true)}
+                className="-my-2 rounded-md px-1 py-2 text-xs text-accent-text underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {t("forgot")}
+              </button>
+            </div>
+            <PasswordInput
               id="password"
-              type="password"
+              enterKeyHint="go"
               autoComplete="current-password"
               placeholder={t("passwordPlaceholder")}
+              aria-invalid={!!errors.password}
               {...register("password")}
             />
             {errors.password && (
@@ -103,13 +127,17 @@ export function LoginForm({ onSuccess }: { onSuccess: (user: AuthUser) => void }
             )}
           </div>
           {mutation.isError && (
-            <p className="text-sm text-destructive">{errorMessage()}</p>
+            <p role="alert" className="text-sm text-destructive">
+              {errorMessage()}
+            </p>
           )}
           <Button type="submit" className="w-full" disabled={mutation.isPending}>
             {mutation.isPending ? t("submitting") : t("submit")}
           </Button>
+          <InstallApp />
         </CardContent>
       </form>
+      {forgot && <ForgotPasswordDialog initialEmail={getValues("email")} onClose={() => setForgot(false)} />}
     </Card>
   );
 }

@@ -106,6 +106,10 @@ export function expirySeverity(
  * right after they commit; time-based conditions (expiry) are swept at most
  * once an hour, triggered by traffic (the bell's poll, the alert center)
  * or by a cron job calling POST /stock-alerts/sweep.
+ *
+ * A new alert (any severity) notifies the people who hold `stockAlerts.notify`
+ * or `procurement.write` (purchasing), in the warehouse's branch, and always
+ * senior management.
  */
 @Injectable()
 export class StockAlertsService implements OnModuleInit {
@@ -245,9 +249,15 @@ export class StockAlertsService implements OnModuleInit {
 
     for (const p of products) {
       const total = byProduct.get(p.id) ?? D0();
+      const hasReorderLevel = p.reorderLevel.greaterThan(0);
+      // A product with no reorder level never warns while it dwindles, but it
+      // must still be reported once it has run out. "Was stocked" means it has
+      // batch rows; a product never received is not "out of stock".
+      const ranOut =
+        !hasReorderLevel && byProduct.has(p.id) && total.lessThanOrEqualTo(0);
       if (
-        p.reorderLevel.greaterThan(0) &&
-        total.lessThanOrEqualTo(p.reorderLevel)
+        (hasReorderLevel && total.lessThanOrEqualTo(p.reorderLevel)) ||
+        ranOut
       ) {
         put({
           dedupeKey: `low:${p.id}`,
@@ -517,14 +527,16 @@ export class StockAlertsService implements OnModuleInit {
   }
 
   /**
-   * Who hears about an alert: holders of stockAlerts.notify, limited to the
-   * warehouse's branch when it has one (a user with no branch sees all).
-   * Senior management holds every key, so they are only disturbed for the
-   * severe ones.
+   * Who hears about an alert: holders of stockAlerts.notify and of
+   * procurement.write (the people who raise purchase orders, who are the ones
+   * who must act on low or expired stock), limited to the warehouse's branch
+   * when it has one (a user with no branch sees all). Senior management is
+   * told of every alert, not just the severe ones: running out of a product
+   * or holding expired stock is something the administrator must see.
    */
   static isRecipient(
     user: { branchId: string | null; role: RoleName },
-    alert: { severity: SeverityLevel; warehouseBranchId: string | null },
+    alert: { warehouseBranchId: string | null },
   ) {
     if (
       alert.warehouseBranchId &&
@@ -533,13 +545,18 @@ export class StockAlertsService implements OnModuleInit {
     ) {
       return false;
     }
-    if (
-      user.role === RoleName.SENIOR_MANAGEMENT &&
-      SEVERITY_RANK[alert.severity] < SEVERITY_RANK.HIGH
-    ) {
-      return false;
-    }
     return true;
+  }
+
+  /** Alert recipients: stock-alert subscribers plus whoever does purchasing. */
+  private async recipients() {
+    const [watchers, buyers] = await Promise.all([
+      this.holders('stockAlerts.notify'),
+      this.holders('procurement.write'),
+    ]);
+    const byId = new Map(watchers.map((u) => [u.id, u]));
+    for (const u of buyers) byId.set(u.id, u);
+    return [...byId.values()];
   }
 
   private async notifyAlerts(alertIds: string[]) {
@@ -552,12 +569,11 @@ export class StockAlertsService implements OnModuleInit {
           batch: { select: { batchNo: true } },
         },
       }),
-      this.holders('stockAlerts.notify'),
+      this.recipients(),
     ]);
     for (const a of alerts) {
       const to = recipients.filter((u) =>
         StockAlertsService.isRecipient(u, {
-          severity: a.severity,
           warehouseBranchId: a.warehouse?.branchId ?? null,
         }),
       );
@@ -670,7 +686,10 @@ export class StockAlertsService implements OnModuleInit {
     let sent = 0;
     for (const u of users) {
       const caller = { sub: u.id, role: u.role.name };
-      if (!(await this.permissions.has(caller, 'stockAlerts.notify'))) continue;
+      const hears =
+        (await this.permissions.has(caller, 'stockAlerts.notify')) ||
+        (await this.permissions.has(caller, 'procurement.write'));
+      if (!hears) continue;
       const mine = alerts.filter(
         (a) =>
           !a.warehouse?.branchId ||

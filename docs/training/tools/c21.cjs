@@ -1,0 +1,21 @@
+const L=require('./lib.cjs');const st=L.step;
+L.run(async()=>{const {b,p}=await L.launch();await L.login(p,'admin@ipcms.dev');
+await L.nav(p,'/assets');
+await L.shot(p,'21-assets-01-list',[{text:'أصل جديد',sel:'button',n:1},{text:'تسليم',sel:'tbody button',n:2},{text:'استرداد',sel:'tbody button',n:3},{text:'صيانة',sel:'tbody button',n:4},{text:'تصدير PDF',sel:'button',n:5}]);
+await st('new',async()=>{await L.click(p,'أصل جديد');await L.fill(p,'الكود','AST-VAN2');await L.pick(p,'النوع','سيارة');await L.fill(p,'الاسم','تويوتا هايلكس — سيارة الخدمة 2');await p.locator('[role=dialog]').last().locator('input').nth(2).fill('ق ع أ 4471');await L.fill(p,'موعد الصيانة القادمة','2027-01-15');
+ await L.shot(p,'21-assets-02-new',[{field:'الكود',n:1,side:'r'},{field:'النوع',n:2,side:'r'},{field:'الاسم',n:3,side:'r'},{field:'الرقم المسلسل',n:4,side:'r'},{field:'موعد الصيانة',n:5,side:'r'},{sel:'button[type=submit]',n:6}]);
+ await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1500)});
+await st('handover',async()=>{const r=p.locator('tbody tr').filter({hasText:'AST-VAN2'});await r.locator('button').filter({hasText:'تسليم'}).click();await p.waitForTimeout(800);await L.pick(p,'التسليم إلى','Technician');await L.shot(p,'21-assets-03-handover',[{field:'التسليم إلى',n:1,side:'r'},{text:'تسليم',sel:'button[type=submit]',n:2}]);await L.dclick(p,'تسليم',{sel:'button[type=submit]'});await p.waitForTimeout(1500)});
+await st('maint',async()=>{const r=p.locator('tbody tr').filter({hasText:'AST-FOG1'});await r.locator('button').filter({hasText:'صيانة'}).click();await p.waitForTimeout(800);await L.fill(p,'تمت الصيانة في','2026-10-26');await L.fill(p,'موعد الصيانة القادمة','2027-01-26');await L.fill(p,'ملاحظات','تغيير الفلتر وفحص المضخة');await L.shot(p,'21-assets-04-maintenance',[{field:'تمت الصيانة في',n:1,side:'r'},{field:'موعد الصيانة القادمة',n:2,side:'r'},{sel:'button[type=submit]',n:3}]);await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1200)});
+await L.shot(p,'21-assets-05-after');
+await L.nav(p,'/teams');if(process.env.ONLY_ASSETS)process.exit(0);
+await L.shot(p,'21-teams-01-list',[{text:'فريق جديد',sel:'button',n:1},{text:'إضافة عضو',sel:'button',n:2},{text:'إزالة من الفريق',sel:'button',n:3}]);
+await st('newteam',async()=>{await L.click(p,'فريق جديد');await L.fill(p,'اسم الفريق','فريق المطاعم — القاهرة');await L.shot(p,'21-teams-02-new',[{field:'اسم الفريق',n:1,side:'r'},{field:'الفرع',n:2,side:'r'},{sel:'button[type=submit]',n:3}]);await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1200)});
+await st('member',async()=>{await p.locator('main button').filter({hasText:'إضافة عضو'}).first().click();await p.waitForTimeout(800);console.log('MEMBER',await L.txt(p));await L.shot(p,'21-teams-03-add-member',[{sel:'[role=combobox]',n:1},{sel:'button[type=submit]',n:2}]);await L.esc(p)});
+await L.nav(p,'/projects');
+await st('proj',async()=>{await L.shot(p,'21-proj-01-list',[{text:'مشروع جديد',sel:'button',n:1}]);await L.click(p,'مشروع جديد');await L.fill(p,'اسم المشروع','تأهيل مطابخ مطاعم السلام');await L.pick(p,'العميل','شركة الواحة');await L.pick(p,'المسؤول','Supervisor');await L.fill(p,'تاريخ البداية','2026-11-01');await L.fill(p,'تاريخ النهاية','2027-01-31');await L.fill(p,'الميزانية','45000');
+ await L.shot(p,'21-proj-02-new',[{field:'اسم المشروع',n:1,side:'r'},{field:'العميل',n:2,side:'r'},{field:'المسؤول',n:3,side:'r'},{field:'الميزانية',n:4,side:'r'},{sel:'button[type=submit]',n:5}]);await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1500);await L.shot(p,'21-proj-03-saved')});
+await L.nav(p,'/branches');
+await st('br',async()=>{await L.shot(p,'21-br-01-list',[{text:'إضافة فرع',sel:'button',n:1}]);await L.click(p,'إضافة فرع');await L.fill(p,'كود الفرع','ALX');await L.fill(p,'المدينة','الإسكندرية');await L.fill(p,'الاسم بالعربية','فرع الإسكندرية');await L.fill(p,'الاسم بالإنجليزية','Alexandria branch');await L.fill(p,'الهاتف','034000000');
+ await L.shot(p,'21-br-02-new',[{field:'كود الفرع',n:1,side:'r'},{field:'الاسم بالعربية',n:2,side:'r'},{field:'المدينة',n:3,side:'r'},{sel:'button[type=submit]',n:4}]);await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1500);await L.shot(p,'21-br-03-saved')});
+await b.close()})

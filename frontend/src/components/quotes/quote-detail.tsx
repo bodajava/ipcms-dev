@@ -13,12 +13,17 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { DocumentPdfButton } from "@/components/reports/document-pdf-button";
-import { QuoteDocument, useCompanyProfile } from "@/components/quotes/quote-document";
+import { QuoteDocument, useCompanyProfile, useQuoteMoney } from "@/components/quotes/quote-document";
+import { SignatureBlock } from "@/components/signatures/signature-block";
 import { QuoteTimeline } from "@/components/quotes/quote-timeline";
 import { QuoteConversionCard } from "@/components/quotes/quote-conversion-card";
 import { QuoteFormDialog } from "@/components/quotes/quote-form-dialog";
 import { AcceptQuoteDialog } from "@/components/quotes/accept-quote-dialog";
 import { RejectQuoteDialog } from "@/components/quotes/reject-quote-dialog";
+
+// Statuses a quote can still be signed in (the server checks the same list):
+// the company signs to issue it, the customer to accept it.
+const SIGNABLE = ["DRAFT", "SENT", "ACCEPTED"];
 
 export function QuoteDetailSkeleton() {
   return (
@@ -45,6 +50,7 @@ export function QuoteDetailView() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { data: company } = useCompanyProfile();
+  const money = useQuoteMoney(company?.currency);
   const [dialog, setDialog] = useState<"edit" | "accept" | "reject" | null>(null);
 
   const { data: quote, isLoading, error } = useQuery({
@@ -153,7 +159,27 @@ export function QuoteDetailView() {
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] print:block">
-        <QuoteDocument quote={quote} />
+        <div className="grid min-w-0 content-start gap-6">
+          <QuoteDocument quote={quote} />
+          {/* Capturing the signatures; on paper the document carries them itself. */}
+          <div className="rounded-xl border bg-card p-4 sm:p-6 print:hidden">
+            <SignatureBlock
+              subject="QUOTE"
+              subjectId={quote.id}
+              signatures={quote.signatures}
+              expectedParties={["CUSTOMER", "COMPANY"]}
+              signable={SIGNABLE.includes(quote.status)}
+              defaultSignerName={quote.defaultSigner?.name}
+              defaultSignerTitle={quote.defaultSigner?.title}
+              summary={
+                <span>
+                  {quote.reference} · {quote.customer.name} · {money(quote.total)}
+                </span>
+              }
+              invalidate={[["quote", id], ["quotes"]]}
+            />
+          </div>
+        </div>
         <aside className="grid content-start gap-4 print:hidden">
           <QuoteTimeline quote={quote} />
           <QuoteConversionCard

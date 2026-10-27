@@ -1,3 +1,5 @@
+import { AppSplash } from "@/components/app-splash";
+import { PageTransition } from "@/components/dashboard/page-transition";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
@@ -22,6 +24,8 @@ export function DashboardShell({
 }) {
   return (
     <div className="flex min-h-dvh">
+      {/* Hides the frame until the session is known, so a signed-out visitor never sees it. */}
+      <AppSplash />
       {/* Sits on the page tone rather than on its own white panel, so the
           cards are the only thing that reads as raised. Sticky and exactly
           one viewport tall, with its own scroll. Left in
@@ -41,7 +45,9 @@ export function DashboardShell({
         </div>
         <main className="flex flex-1 flex-col gap-6 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 print:p-0">
           <PageTitleProvider title={title} subtitle={subtitle}>
-            <RequireAuth>{children}</RequireAuth>
+            <RequireAuth>
+              <PageTransition>{children}</PageTransition>
+            </RequireAuth>
           </PageTitleProvider>
         </main>
       </div>

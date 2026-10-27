@@ -636,9 +636,10 @@ model Quote {
   lead           Lead?     @relation(fields: [leadId], references: [id], onDelete: SetNull)
   leadId         String?
 
-  lines     QuoteLine[]
-  contracts Contract[]
-  events    QuoteEvent[]
+  lines      QuoteLine[]
+  contracts  Contract[]
+  events     QuoteEvent[]
+  signatures Signature[]
 
   createdBy   User?    @relation("QuoteCreatedBy", fields: [createdById], references: [id])
   createdById String?
@@ -944,6 +945,8 @@ enum SignatureSubject {
   CONTRACT
   INSPECTION
   WORK_ORDER
+  // The customer's acceptance of a priced offer, and the company's issue of it.
+  QUOTE
 }
 
 // What drew it, from the pointer type of the first stroke.
@@ -956,9 +959,9 @@ enum SignatureMethod {
 // One captured signature: a simple electronic signature (an image plus the
 // evidence around it), not a certified digital one. Explicit nullable FKs
 // rather than a polymorphic (type, id) pair, so every parent keeps a real
-// foreign key; exactly one of contractId / inspectionId / workOrderId is set,
-// matching `subject` (SignaturesService enforces it). Never edited: a wrong
-// one is voided and captured again.
+// foreign key; exactly one of contractId / inspectionId / workOrderId / quoteId
+// is set, matching `subject` (SignaturesService enforces it). Never edited: a
+// wrong one is voided and captured again.
 model Signature {
   id      String           @id @default(uuid())
   subject SignatureSubject
@@ -970,6 +973,8 @@ model Signature {
   inspectionId String?
   workOrder    WorkOrder?  @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
   workOrderId  String?
+  quote        Quote?      @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  quoteId      String?
 
   // Storage key under "signatures/", never a URL.
   imageKey    String
@@ -999,6 +1004,7 @@ model Signature {
   @@index([contractId, party])
   @@index([inspectionId, party])
   @@index([workOrderId, party])
+  @@index([quoteId, party])
   @@index([signerUserId])
   @@index([capturedById])
   @@index([voidedById])

@@ -1,0 +1,21 @@
+const L=require('./lib.cjs');
+L.run(async()=>{const {b,p}=await L.launch();await L.login(p,'supervisor@ipcms.dev');
+await L.nav(p,'/work-orders');
+await L.shot(p,'13-wo-01-list',[{text:'المراجعة',sel:'th',n:1},{text:'مراجعة',sel:'tbody button',n:2},{text:'قائمة الفحص',sel:'tbody button',n:3},{text:'تصدير PDF',sel:'button',n:4},{text:'الخامات',sel:'th',n:5}]);
+const row=p.locator('tbody tr').filter({hasText:'الواحة'}).first();
+await row.locator('button').filter({hasText:'قائمة الفحص'}).first().click();await p.waitForTimeout(1000);
+await L.pick(p,'القائمة','فحص خدمة المنشآت الغذائية');await p.waitForTimeout(600);
+const d=p.locator('[role=dialog]').last();
+const cbs=d.locator('[role=combobox]');console.log('n',await cbs.count());
+await cbs.nth(5).click();await p.waitForTimeout(300);await p.locator('[role=option]').filter({hasText:'غير مطابق'}).first().click();await p.waitForTimeout(300);
+await d.locator('input[placeholder*="ملاحظة"]').nth(4).fill('بقيت عبوتان فارغتان في المخزن الخلفي');
+await L.shot(p,'13-wo-02-checklist',[{field:'القائمة',n:1,side:'r'},{sel:'[role=combobox]',i:1,n:2},{sel:'input[placeholder*="ملاحظة"]',i:4,n:3},{text:'تسجيل القائمة',sel:'button',n:4}]);
+await L.dclick(p,'تسجيل القائمة');await p.waitForTimeout(1500);console.log('chk',await L.toast(p),(await L.txt(p)).slice(0,100));
+await p.keyboard.press('Escape').catch(()=>{});await p.waitForTimeout(500);
+await row.locator('button').filter({hasText:'مراجعة'}).first().click();await p.waitForTimeout(1200);
+await L.fill(p,'ملاحظات المراجعة','أُنجز العمل حسب الخطة. يُنصح بزيارة متابعة بعد أسبوعين.');
+await L.shot(p,'13-wo-03-review',[{text:'المعالجة المنفذة',sel:'h3,h4,div,span,p',n:1,side:'r'},{text:'الخامات المستخدمة',sel:'h3,h4,div,span,p',n:2,side:'r'},{text:'الآفات المرصودة',sel:'h3,h4,div,span,p',n:3,side:'r'},{field:'ملاحظات المراجعة',n:4,side:'r'},{text:'رفض',sel:'button',n:5},{text:'اعتماد الخدمة',sel:'button',n:6}]);
+await L.dclick(p,'اعتماد الخدمة');await p.waitForTimeout(2000);console.log('approve',await L.toast(p));
+await L.shot(p,'13-wo-04-approved');
+console.log(await row.innerText());
+await b.close()})

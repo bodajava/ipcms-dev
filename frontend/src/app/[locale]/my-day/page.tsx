@@ -1,12 +1,14 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Navigation, Clock, MapPin, Play, ClipboardCheck, Radar } from "lucide-react";
+import { Navigation, Clock, MapPin, Play, ClipboardCheck, Radar, Receipt } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { getMyDay, startWorkOrder, type MyDayVisit } from "@/lib/api";
 import { useToday } from "@/lib/use-today";
 import { useAuth } from "@/components/auth-provider";
+import { Link } from "@/i18n/navigation";
+import { can } from "@/lib/permissions";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -39,6 +41,16 @@ export default function MyDayPage() {
             <TodayLabel />
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            {can(user, "expenses.submit") ? (
+              <Link
+                href="/expenses"
+                className="inline-flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label={t("expenses")}
+                title={t("expenses")}
+              >
+                <Receipt className="size-5" />
+              </Link>
+            ) : null}
             <LocaleSwitcher />
             <ThemeToggle />
             <UserMenu />

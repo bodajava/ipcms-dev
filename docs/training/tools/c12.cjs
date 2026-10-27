@@ -1,0 +1,28 @@
+const L=require('./lib.cjs');
+L.run(async()=>{const {b,p}=await L.launch(true);await L.login(p,'technician@ipcms.dev');
+await p.waitForTimeout(1200);
+await L.shot(p,'12-field-01-myday',[{text:'3 زيارات اليوم',sel:'p,span,div',n:1,dlg:false},{text:'الاتجاهات',sel:'a',n:2},{text:'بدء الزيارة',sel:'button',n:3},{text:'تصدير PDF',sel:'button',n:4}]);
+await p.locator('button').filter({hasText:'تسجيل العمل'}).first().click();await p.waitForTimeout(1500);
+const d=p.locator('[role=dialog]').last();
+await d.locator('button').filter({hasText:'إضافة رصد'}).click();await p.waitForTimeout(500);
+const pick=async(idx,opt)=>{await d.locator('[role=combobox]').nth(idx).click();await p.waitForTimeout(400);await p.locator('[role=option]').filter({hasText:opt}).first().click();await p.waitForTimeout(400)};
+await pick(0,'صراصير');await pick(1,'عالية');
+await d.locator('input[placeholder="مكان الرصد"]').fill('المطبخ خلف الثلاجات');await d.locator('input[placeholder="ملاحظات الرصد"]').fill('نشاط كثيف للصراصير الألمانية');
+await d.locator('button').filter({hasText:'إضافة رصد'}).click();await p.waitForTimeout(500);
+await pick(2,'قوارض');await pick(3,'متوسطة');
+await d.locator('input[placeholder="مكان الرصد"]').nth(1).fill('المخزن الجاف');
+await d.locator('textarea').first().fill('رش مبيد على المطبخ والمخزن، وضع جل صراصير في 12 نقطة، وتركيب 6 محطات طعوم للقوارض');
+await L.shot(p,'12-field-03-observations',[{text:'إضافة رصد',sel:'button',n:1},{sel:'input[placeholder="مكان الرصد"]',n:2},{field:'ما تم تنفيذه',n:3,side:'r'}]);
+await d.locator('button').filter({hasText:'إضافة خامة'}).click();await p.waitForTimeout(500);
+await d.locator('[role=combobox]').nth(4).click();await p.waitForTimeout(400);await p.locator('[role=option]').filter({hasText:'DL-2588'}).first().click();await p.waitForTimeout(400);
+await d.locator('input[type=number]').first().fill('2');await d.locator('input[placeholder*="مل/لتر"]').fill('25 مل/لتر');
+await d.locator('textarea').last().fill('تنظيف خلف الأجهزة يوميًا وإغلاق الفتحات قبل الزيارة القادمة');
+await L.dscroll(p,0.45);
+await L.shot(p,'12-field-04-materials',[{text:'إضافة خامة',sel:'button',n:1},{sel:'input[type=number]',n:2},{field:'توصيات ما بعد الخدمة',n:3,side:'r'}]);
+await L.dscroll(p,'end');
+await d.locator('input[placeholder="اسم الموقّع"]').fill('أ. هاني منصور');await d.locator('input[placeholder*="الصفة"]').fill('مدير المطعم');await L.draw(p);
+await L.shot(p,'12-field-05-signature',[{sel:'canvas',n:1},{text:'مسح',sel:'button',n:2},{text:'إرسال للمراجعة',sel:'button',n:3}]);
+await d.locator('button').filter({hasText:'إرسال للمراجعة'}).click();await p.waitForTimeout(2500);
+console.log('toast',await L.toast(p),(await L.txt(p)).slice(0,200));
+await L.shot(p,'12-field-06-submitted');
+await b.close()})

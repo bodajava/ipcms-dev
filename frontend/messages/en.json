@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "IPCMS",
-    "tagline": "Integrated Pest Control Management System"
+    "tagline": "Integrated Pest Control Management System",
+    "loading": "Loading…"
   },
   "nav": {
     "menu": "Main navigation",
@@ -63,7 +64,11 @@
       "validation": {
         "emailRequired": "Enter a valid email address.",
         "passwordRequired": "Enter your password."
-      }
+      },
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "capsLock": "Caps Lock is on.",
+      "forgot": "Forgot password?"
     },
     "logout": "Sign out",
     "loading": "Loading…",
@@ -94,7 +99,23 @@
         "mismatch": "The two new passwords do not match."
       }
     },
-    "myHr": "My HR"
+    "myHr": "My HR",
+    "forgot": {
+      "title": "Reset your password",
+      "requestHelp": "Enter your email and we will send you a 6-digit code.",
+      "confirmHelp": "Enter the code we emailed you and choose a new password.",
+      "doneHelp": "Your password was changed. Sign in with the new one.",
+      "email": "Email",
+      "code": "6-digit code",
+      "newPassword": "New password",
+      "sendCode": "Send code",
+      "reset": "Change password",
+      "close": "Close",
+      "rateLimited": "Too many attempts. Please wait a few minutes.",
+      "badCode": "The code is wrong or has expired.",
+      "tooShort": "Use at least {count} characters.",
+      "error": "Something went wrong. Please try again."
+    }
   },
   "setup": {
     "title": "First-time setup",
@@ -521,6 +542,13 @@
     "findings": {
       "title": "Record findings",
       "findingsLabel": "What was found",
+      "pestPicker": {
+        "title": "Pests found",
+        "hint": "Tick every pest you saw. Each one gets its own finding below to rate and place.",
+        "count": "{count, plural, =0 {None selected} one {1 selected} other {# selected}}",
+        "search": "Search pests…",
+        "empty": "No pest matches your search."
+      },
       "pestType": "Pest",
       "severity": "Severity",
       "area": "Area",
@@ -1085,6 +1113,18 @@
       "validation": {
         "reason": "Say why, in a few words."
       }
+    },
+    "issueAction": "Issue",
+    "reverseAction": "Reverse payment",
+    "reverse": {
+      "title": "Reverse payments on {reference}",
+      "description": "Choose the payment to take back and say why. Its journal entry is reversed; afterwards the invoice can be cancelled if nothing is left paid.",
+      "reason": "Reason",
+      "action": "Reverse this payment",
+      "none": "No payments to reverse.",
+      "validation": {
+        "reason": "Say why, in a few words."
+      }
     }
   },
   "forms": {
@@ -1092,7 +1132,8 @@
     "saving": "Saving…",
     "cancel": "Cancel",
     "error": "Could not save. Please check the fields and try again.",
-    "close": "Close"
+    "close": "Close",
+    "duplicate": "That code is already used by another record."
   },
   "field": {
     "myDay": {
@@ -1117,7 +1158,8 @@
         "status": "Status"
       },
       "devicesCount": "{count, plural, one {# monitoring device} other {# monitoring devices}} at this site",
-      "checkDevices": "Check devices ({checked}/{total})"
+      "checkDevices": "Check devices ({checked}/{total})",
+      "expenses": "Expenses"
     },
     "signature": {
       "label": "Customer signature",
@@ -2755,6 +2797,7 @@
       "signatures": {
         "signContract": "Sign contracts",
         "signInspection": "Sign inspection reports",
+        "signQuote": "Sign quotes",
         "signWorkOrder": "Sign visit reports",
         "void": "Void signatures"
       },
@@ -3706,7 +3749,8 @@
     "consent": {
       "CONTRACT": "I have read the contract terms above and agree to them.",
       "INSPECTION": "I acknowledge the inspection findings and recommendations above.",
-      "WORK_ORDER": "I confirm the service described above was carried out."
+      "WORK_ORDER": "I confirm the service described above was carried out.",
+      "QUOTE": "I have read this quotation, its prices and its terms, and I accept it."
     },
     "consentLabel": "Acknowledgement",
     "staffSigner": "Signing as {name}",
@@ -3744,7 +3788,11 @@
       "EXPIRED": "{product} batch {batch} in {warehouse} expired on {date} — do not use",
       "NEGATIVE_STOCK": "{product} batch {batch} in {warehouse} shows a negative balance ({quantity} {unit})",
       "LEDGER_DRIFT": "{product} batch {batch} in {warehouse}: balance {quantity} differs from the ledger ({threshold})"
-    }
+    },
+    "open": "Open",
+    "enable": "Enable",
+    "enableHint": "Get alerts on this device.",
+    "pushEnabled": "Push alerts are on for this device."
   },
   "stockAlerts": {
     "title": "Stock alerts",
@@ -4469,5 +4517,9 @@
   "checklistPurpose": {
     "SERVICE": "Job review",
     "QA_AUDIT": "QA audit"
+  },
+  "pwa": {
+    "install": "Install the app",
+    "iosHint": "To install: tap Share, then Add to Home Screen."
   }
 }

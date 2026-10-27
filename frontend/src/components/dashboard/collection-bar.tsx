@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 import { useLocale, useTranslations } from "next-intl";
 import { getRevenue } from "@/lib/api";
 import { Card } from "@/components/ui/card";
@@ -13,12 +15,14 @@ import { Card } from "@/components/ui/card";
  * invoiced amount, so the gap is the money still out.
  */
 export function CollectionBar() {
+  const { user } = useAuth();
   const t = useTranslations("dashboard.collection");
   const locale = useLocale();
 
   const { data } = useQuery({
     queryKey: ["dashboard", "revenue"],
     queryFn: () => getRevenue(30),
+    enabled: can(user, "dashboard.revenue"),
   });
 
   if (!data) return null;
