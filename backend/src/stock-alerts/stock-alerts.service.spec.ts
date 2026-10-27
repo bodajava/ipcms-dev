@@ -170,14 +170,31 @@ function setup(opts: Setup = {}) {
             branchId: 'branch-a',
             role: { name: RoleName.TECHNICIAN },
           },
+          // Does purchasing but is not subscribed to stock alerts as such.
+          {
+            id: 'buyer',
+            branchId: null,
+            role: { name: RoleName.FINANCE },
+          },
+          // Neither subscribed nor a buyer.
+          {
+            id: 'sales',
+            branchId: null,
+            role: { name: RoleName.SALES },
+          },
         ]),
       ),
     },
   };
   const permissions = {
-    has: jest.fn((u: { role: RoleName }) =>
-      Promise.resolve(u.role !== RoleName.TECHNICIAN),
-    ),
+    has: jest.fn((u: { role: RoleName }, key: string) => {
+      if (u.role === RoleName.TECHNICIAN || u.role === RoleName.SALES)
+        return Promise.resolve(false);
+      // Finance holds only the purchasing key here.
+      if (u.role === RoleName.FINANCE)
+        return Promise.resolve(key === 'procurement.write');
+      return Promise.resolve(true);
+    }),
   };
   const notifications = {
     notify: jest.fn(() => Promise.resolve(1)),
@@ -215,9 +232,44 @@ describe('StockAlertsService.refresh', () => {
     const [userIds] = notifications.notify.mock.calls[0] as unknown as [
       string[],
     ];
-    // branch-b's storekeeper is elsewhere, the technician lacks the key, and
-    // senior management is spared a MEDIUM alert.
-    expect(userIds.sort()).toEqual(['om', 'wh-a']);
+    // branch-b's storekeeper is elsewhere and the technician and sales lack
+    // the keys. Senior management hears of even a MEDIUM alert, and so does
+    // someone who only does purchasing.
+    expect(userIds.sort()).toEqual(['boss', 'buyer', 'om', 'wh-a']);
+  });
+
+  it('reports a product that ran out even when it has no reorder level', async () => {
+    const { service, created } = setup({
+      // Stocked once (a batch row exists) and now empty.
+      balances: [{ productId: 'p1', warehouseId: 'w1', qty: 0 }],
+      products: [{ id: 'p1', reorderLevel: 0 }],
+    });
+    const r = await service.refresh({}, NOW);
+    expect(r.created).toBe(1);
+    expect(created[0]).toMatchObject({
+      kind: StockAlertKind.LOW_STOCK,
+      severity: SeverityLevel.HIGH,
+      dedupeKey: 'low:p1',
+    });
+  });
+
+  it('does not report a product that was never stocked', async () => {
+    const { service, created } = setup({
+      balances: [],
+      products: [{ id: 'p1', reorderLevel: 0 }],
+    });
+    const r = await service.refresh({}, NOW);
+    expect(r.created).toBe(0);
+    expect(created).toEqual([]);
+  });
+
+  it('stays quiet about a product without a reorder level while it still has stock', async () => {
+    const { service, created } = setup({
+      balances: [{ productId: 'p1', warehouseId: 'w1', qty: 3 }],
+      products: [{ id: 'p1', reorderLevel: 0 }],
+    });
+    await service.refresh({}, NOW);
+    expect(created).toEqual([]);
   });
 
   it('checks each warehouse against its own level, counting a missing balance as zero', async () => {

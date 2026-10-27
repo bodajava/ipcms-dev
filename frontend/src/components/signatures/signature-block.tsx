@@ -30,6 +30,7 @@ const SIGN_KEY: Record<SignatureSubject, PermissionKey> = {
   CONTRACT: "signatures.signContract",
   INSPECTION: "signatures.signInspection",
   WORK_ORDER: "signatures.signWorkOrder",
+  QUOTE: "signatures.signQuote",
 };
 
 /**

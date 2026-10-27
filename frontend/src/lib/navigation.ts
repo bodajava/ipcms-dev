@@ -84,7 +84,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "schedule", href: "/schedule", icon: CalendarClock, anyOf: ["visits.list"] },
   { key: "workOrders", href: "/work-orders", icon: Wrench, anyOf: ["workOrders.list"] },
   { key: "projects", href: "/projects", icon: Briefcase, anyOf: ["projects.read"] },
-  { key: "branches", href: "/branches", icon: Building2, anyOf: ["branches.read"] },
+  { key: "branches", href: "/branches", icon: Building2, anyOf: ["branches.read"], landing: false },
   { key: "inventory", href: "/inventory", icon: Package, anyOf: ["inventory.read"] },
   { key: "stockAlerts", href: "/stock-alerts", icon: BellRing, anyOf: ["stockAlerts.read"] },
   { key: "purchases", href: "/purchases", icon: ShoppingCart, anyOf: ["procurement.read"] },

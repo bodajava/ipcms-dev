@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 import { CalendarCheck, HardHat, TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -73,6 +75,7 @@ function Stat({
 }
 
 export function HeroBand() {
+  const { user } = useAuth();
   const t = useTranslations("dashboard.hero");
   const tKpi = useTranslations("dashboard.kpi");
   const locale = useLocale();
@@ -85,6 +88,7 @@ export function HeroBand() {
   const { data: revenue } = useQuery({
     queryKey: ["dashboard", "revenue"],
     queryFn: () => getRevenue(30),
+    enabled: can(user, "dashboard.revenue"),
   });
 
   const summary = data as DashboardSummary | undefined;

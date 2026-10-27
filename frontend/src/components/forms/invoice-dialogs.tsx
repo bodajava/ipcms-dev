@@ -12,7 +12,9 @@ import {
   getVisits,
   getTreasuryOptions,
   cancelInvoice,
+  getInvoice,
   issueInvoice,
+  reverseInvoicePayment,
   recordPayment,
   type InvoiceRow,
 } from "@/lib/api";
@@ -461,6 +463,95 @@ export function CancelInvoiceDialog({
       <Field label={t("reason")}>
         <Input value={reason} maxLength={191} onChange={(e) => setReason(e.target.value)} />
       </Field>
+    </FormDialog>
+  );
+}
+
+/**
+ * Takes a payment back (a bounced cheque, a wrong amount). The server reverses the journal entry and
+ * the invoice goes back to issued or partially paid; only then can an invoice that was paid be cancelled.
+ */
+export function ReversePaymentsDialog({
+  invoice,
+  onClose,
+}: {
+  invoice: InvoiceRow;
+  onClose: () => void;
+}) {
+  const t = useTranslations("invoices.reverse");
+  const tApp = useTranslations("app");
+  const tForms = useTranslations("forms");
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const { data, isLoading } = useQuery({
+    queryKey: ["invoices", "detail", invoice.id],
+    queryFn: () => getInvoice(invoice.id),
+  });
+  const mutation = useMutation({
+    mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) =>
+      reverseInvoicePayment(invoice.id, paymentId, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["finance"] });
+      onClose();
+    },
+    onError: () => setError(tForms("error")),
+  });
+  const money = (v: string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(Number(v));
+  const live = (data?.payments ?? []).filter((p) => !p.reversedAt);
+
+  return (
+    <FormDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      triggerLabel=""
+      title={t("title", { reference: invoice.reference })}
+      description={t("description")}
+      isPending={mutation.isPending}
+      errorMessage={error}
+      onSubmit={() => undefined}
+    >
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground">{tApp("loading")}</p>
+      ) : live.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("none")}</p>
+      ) : (
+        <ul className="grid gap-3">
+          {live.map((p) => (
+            <li key={p.id} className="grid gap-2 rounded-lg border p-3">
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span className="font-medium tabular-nums">{money(p.amount)}</span>
+                <span className="text-muted-foreground">
+                  {new Date(p.paidAt).toLocaleDateString(locale)} · {p.method}
+                </span>
+              </div>
+              <Input
+                placeholder={t("reason")}
+                maxLength={191}
+                value={reasons[p.id] ?? ""}
+                onChange={(e) => setReasons((r) => ({ ...r, [p.id]: e.target.value }))}
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={mutation.isPending}
+                onClick={() => {
+                  const reason = (reasons[p.id] ?? "").trim();
+                  if (reason.length < 3) return setError(t("validation.reason"));
+                  setError(null);
+                  mutation.mutate({ paymentId: p.id, reason });
+                }}
+              >
+                {t("action")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
     </FormDialog>
   );
 }

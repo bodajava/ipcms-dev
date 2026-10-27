@@ -1,3 +1,5 @@
+import type { OfficialReportPdfDto } from "@/lib/pdf-render/pdf-types";
+
 /**
  * Same origin, always — see the rewrite in next.config.ts.
  *
@@ -11,6 +13,31 @@
  * back at a cross-site URL and reintroduce the bug.
  */
 const API_URL = "/api/backend";
+
+/**
+ * Where PDFs are drawn. The Node API builds them itself (pdfkit) and returns
+ * the file; a PHP-only host has no PDF engine, so its API answers the same PDF
+ * routes with `?format=json` (the data its Node twin hands to its renderer) and
+ * the browser draws the document with the same layout code
+ * (lib/pdf-render). scripts/build-static.mjs sets NEXT_PUBLIC_CLIENT_PDF=1 for
+ * that build; everywhere else the flag is off and nothing here changes.
+ */
+const CLIENT_PDF = process.env.NEXT_PUBLIC_CLIENT_PDF === "1";
+
+/** The same route, asking the API for the document's data instead of the file. */
+function asPdfJson(path: string) {
+  return `${path}${path.includes("?") ? "&" : "?"}format=json`;
+}
+
+/**
+ * Turns a PDF route's `?format=json` answer into the PDF, in the browser. The
+ * renderer (and ~2 MB of PDFKit) is loaded only now, on the first download.
+ */
+async function drawPdf(response: Response, report?: OfficialReportPdfDto): Promise<Blob> {
+  const source = await response.json();
+  const { renderFromApiSource } = await import("@/lib/pdf-render/client-pdf");
+  return renderFromApiSource(source, report);
+}
 
 export interface AuthUser {
   id: string;
@@ -97,6 +124,29 @@ export async function login(email: string, password: string): Promise<SessionRes
   const session: SessionResponse = await res.json();
   setAccessToken(session.accessToken);
   return session;
+}
+
+/** Sends a 6-digit code to the address. The answer is the same whether or not the account exists. */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const res = await apiFetch(
+    "/auth/password-reset/request",
+    { method: "POST", body: JSON.stringify({ email }) },
+    false,
+  );
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
+}
+
+export async function confirmPasswordReset(input: {
+  email: string;
+  code: string;
+  newPassword: string;
+}): Promise<void> {
+  const res = await apiFetch(
+    "/auth/password-reset/confirm",
+    { method: "POST", body: JSON.stringify(input) },
+    false,
+  );
+  if (!res.ok) throw new ApiError(await parseError(res), res.status);
 }
 
 // Concurrent callers must share one refresh. The server rotates the refresh
@@ -486,6 +536,18 @@ export interface InvoiceRow {
   cancelReason?: string | null;
 }
 
+export interface InvoicePaymentRow {
+  id: string;
+  amount: string;
+  method: string;
+  reference: string | null;
+  paidAt: string;
+  reversedAt: string | null;
+}
+
+export const getInvoice = (id: string) =>
+  getJson<InvoiceRow & { payments: InvoicePaymentRow[] }>(`/invoices/${id}`);
+
 export const getInvoices = (page = 1, status = '', pageSize = 25) =>
   getJson<Paginated<InvoiceRow>>(
     `/invoices?page=${page}&pageSize=${pageSize}${status ? `&status=${status}` : ''}`,
@@ -852,6 +914,9 @@ export interface QuoteDetail extends Omit<QuoteRow, 'customer' | 'site' | 'contr
     overallSeverity: string | null;
   } | null;
   lines: QuoteLineDetail[];
+  // The customer's primary contact, offered as the default signer.
+  defaultSigner: { name: string; title: string | null } | null;
+  signatures: SignatureView[];
   contracts: ContractRow[];
   events: QuoteEvent[];
   revisedFrom: { id: string; reference: string; status: QuoteStatus } | null;
@@ -1557,21 +1622,27 @@ export async function fetchAllPages<T>(
   return { items: items.slice(0, max), total, truncated: total > max };
 }
 
-/** A customer-facing document rendered by the server from its own data. */
+/**
+ * A customer-facing document rendered from the server's own data: by the Node
+ * API, or in the browser from the PHP API's `?format=json` (see CLIENT_PDF).
+ */
 export async function downloadDocumentPdf(kind: 'invoice' | 'quote', id: string, locale: 'ar' | 'en') {
   const path = kind === 'invoice' ? `/invoices/${id}/pdf` : `/quotes/${id}/pdf`;
-  const response = await apiFetch(`${path}?locale=${locale}`);
+  const url = `${path}?locale=${locale}`;
+  const response = await apiFetch(CLIENT_PDF ? asPdfJson(url) : url);
   if (!response.ok) throw new ApiError(await parseError(response), response.status);
-  return response.blob();
+  return CLIENT_PDF ? drawPdf(response) : response.blob();
 }
 
 export async function createOfficialReportPdf(payload: OfficialReportPdfPayload) {
-  const response = await apiFetch('/reports/pdf', {
+  const response = await apiFetch(CLIENT_PDF ? asPdfJson('/reports/pdf') : '/reports/pdf', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
   if (!response.ok) throw new ApiError(await parseError(response), response.status);
-  return response.blob();
+  // The API still takes the payload (permission, audit, signatures); the rows
+  // it was built from never need to come back.
+  return CLIENT_PDF ? drawPdf(response, payload) : response.blob();
 }
 
 // --- re-treatment and costing (§14, §17) ------------------------------------
@@ -2697,9 +2768,9 @@ async function deleteJson<T>(path: string): Promise<T> {
 
 /** A server-built PDF (payslip, register), fetched with the session. */
 export async function downloadPdf(path: string): Promise<Blob> {
-  const res = await apiFetch(path);
+  const res = await apiFetch(CLIENT_PDF ? asPdfJson(path) : path);
   if (!res.ok) throw new ApiError(await parseError(res), res.status);
-  return res.blob();
+  return CLIENT_PDF ? drawPdf(res) : res.blob();
 }
 
 export interface DepartmentRow {
@@ -3042,7 +3113,7 @@ export const deletePayrollRun = (id: string) => deleteJson<{ success: boolean }>
 
 // --- signatures (§9) ---------------------------------------------------------
 
-export type SignatureSubject = 'CONTRACT' | 'INSPECTION' | 'WORK_ORDER';
+export type SignatureSubject = 'CONTRACT' | 'INSPECTION' | 'WORK_ORDER' | 'QUOTE';
 export type SignatureParty = 'CUSTOMER' | 'COMPANY' | 'INSPECTOR' | 'TECHNICIAN';
 export type SignatureMethod = 'PEN' | 'TOUCH' | 'MOUSE';
 
@@ -3332,12 +3403,13 @@ export async function downloadDeviceLabels(
   siteId: string,
   input: { locale: 'ar' | 'en'; deviceIds?: string[] },
 ) {
-  const res = await apiFetch(`/sites/${siteId}/devices/labels`, {
+  const url = `/sites/${siteId}/devices/labels`;
+  const res = await apiFetch(CLIENT_PDF ? asPdfJson(url) : url, {
     method: 'POST',
     body: JSON.stringify(input),
   });
   if (!res.ok) throw new ApiError(await parseError(res), res.status);
-  return res.blob();
+  return CLIENT_PDF ? drawPdf(res) : res.blob();
 }
 
 export interface WorkOrderDeviceChecks {
@@ -4166,3 +4238,12 @@ export const getQualityOwners = () => getJson<QualityOwner[]>('/reference-data/q
 export async function uploadQualityEvidence(file: File): Promise<UploadedPhoto> {
   return uploadPhoto(file, '/uploads/quality-evidence');
 }
+
+export const getPushKey = () => getJson<{ publicKey: string }>('/notifications/push/key');
+export const subscribePush = (input: {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  locale: string;
+}) => postJson<{ subscribed: boolean }>('/notifications/push/subscribe', input);
+export const unsubscribePush = (endpoint: string) =>
+  postJson<{ subscribed: boolean }>('/notifications/push/unsubscribe', { endpoint });

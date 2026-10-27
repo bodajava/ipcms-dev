@@ -10,8 +10,10 @@ import {
   LeadStatus,
   QuoteEventKind,
   QuoteStatus,
+  SignatureSubject,
 } from '../../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
+import { SignaturesService } from '../signatures/signatures.module';
 import { ReferenceService } from '../common/reference.service';
 import { paginated } from '../common/dto/pagination.dto';
 import { PdfRendererService } from '../pdf/pdf-renderer.service';
@@ -153,9 +155,14 @@ export class QuotesService {
     private readonly reference: ReferenceService,
     private readonly pdf: PdfRendererService,
     private readonly company: CompanyProfileService,
+    private readonly signatures: SignaturesService,
   ) {}
 
-  /** The quotation as the customer receives it, rendered from the database. */
+  /**
+   * The quotation as the customer receives it, rendered from the database,
+   * with the signatures captured on it (read here, after the permission check,
+   * never sent by the client).
+   */
   async documentPdf(id: string, locale: 'ar' | 'en', user: JwtPayload) {
     const quote = await this.findOne(id);
     const profile = await this.company.get();
@@ -165,6 +172,11 @@ export class QuotesService {
     });
     const buffer = await this.pdf.render(dto, {
       generatedBy: await this.company.userName(user.sub),
+      signatures: await this.signatures.forPdf(
+        SignatureSubject.QUOTE,
+        id,
+        user,
+      ),
     });
     return { buffer, title: dto.title };
   }
@@ -350,6 +362,7 @@ export class QuotesService {
         select: { id: true, reference: true, status: true, createdAt: true },
       }),
     ]);
+    const contact = quote.customer.contacts[0] ?? null;
     return {
       ...quote,
       ...expiryFacts(quote, new Date()),
@@ -357,6 +370,11 @@ export class QuotesService {
       lineDiscounts: quote.discountTotal.sub(quote.discountAmount).toString(),
       revisedFrom,
       revisions,
+      // The customer's primary contact, offered as the signer's name.
+      defaultSigner: contact
+        ? { name: contact.name, title: contact.role }
+        : null,
+      signatures: await this.signatures.forSubject(SignatureSubject.QUOTE, id),
     };
   }
 

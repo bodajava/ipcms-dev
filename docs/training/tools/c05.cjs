@@ -1,0 +1,27 @@
+const L=require('./lib.cjs');
+L.run(async()=>{const {b,p}=await L.launch();await L.login(p,'sales@ipcms.dev');
+await L.nav(p,'/leads');await p.waitForTimeout(500);
+await L.shot(p,'05-leads-01-list',[{text:'عميل محتمل جديد',n:1,dlg:false,sel:'button'},{text:'ابحث بالاسم',n:2,sel:'input'},{text:'جديد 2',n:3,sel:'button'},{text:'عرض المتأخرة',n:4,sel:'button'},{text:'تصدير PDF',n:5,sel:'button'},{sel:'tbody button',n:6}]);
+await L.click(p,'عميل محتمل جديد');
+await L.fill(p,'اسم جهة الاتصال','م. سامح رشدي');await L.fill(p,'الشركة','فندق النخيل');await L.fill(p,'الهاتف','01155550123');
+await L.pick(p,'المصدر','الموقع الإلكتروني');await L.fill(p,'المدينة','القاهرة');await L.pick(p,'نوع العميل','فندقي');await L.fill(p,'القيمة التقديرية','24000');
+await L.fill(p,'ما الذي يسأل عنه','مكافحة صراصير وقوارض لفندق 60 غرفة، يريد عرض سعر برنامج شهري');
+await L.shot(p,'05-leads-02-new',[{field:'اسم جهة الاتصال',n:1,side:'r'},{field:'الهاتف',n:2,side:'r'},{field:'المصدر',n:3,side:'r'},{field:'القيمة التقديرية',n:4,side:'r'},{field:'ما الذي يسأل عنه',n:5,side:'r'},{sel:'button[type=submit]',n:6}]);
+await p.keyboard.press('Escape');await p.waitForTimeout(500);
+await L.click(p,'فتح',{sel:'tbody button',i:0});
+await L.shot(p,'05-leads-03-sheet',[{text:'تسجيل نشاط',sel:'button',n:1},{text:'تغيير الحالة',sel:'button',n:2},{text:'تحويل إلى عميل',sel:'button',n:3},{text:'إسناد',sel:'button',n:4}]);
+await L.dclick(p,'تسجيل نشاط');
+await L.pick(p,'نوع النشاط','مكالمة');await L.fill(p,'المدة','10');await L.fill(p,'النتيجة','العميل مهتم ويطلب معاينة');await L.fill(p,'ملاحظات','اتفقنا على زيارة المعاينة الأسبوع القادم');
+await L.shot(p,'05-leads-04-activity',[{field:'نوع النشاط',n:1,side:'r'},{field:'النتيجة',n:2,side:'r'},{sel:'button[type=submit]',n:3}]);
+await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1200);
+console.log('after activity',(await L.txt(p)).slice(0,200));
+await L.dclick(p,'تغيير الحالة');console.log(await L.dlg(p));
+await L.pick(p,'إلى','مؤهل').catch(async e=>console.log('pick fail',e.message.split(String.fromCharCode(10))[0]));
+await L.shot(p,'05-leads-05-status',[{sel:'[role=combobox]',n:1},{sel:'button[type=submit]',n:2}]);
+await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1200);
+await L.dclick(p,'تحويل إلى عميل');
+await L.shot(p,'05-leads-06-convert',[{text:'عميل جديد',sel:'button',n:1},{text:'عميل حالي',sel:'button',n:2},{field:'اسم العميل',n:3,side:'r'},{text:'إنشاء أول موقع',n:4,sel:'label'},{sel:'button[type=submit]',n:5}]);
+await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1800);
+console.log('convert result',(await L.txt(p)).slice(0,300),await L.toast(p));
+await L.shot(p,'05-leads-07-converted');
+await b.close()})

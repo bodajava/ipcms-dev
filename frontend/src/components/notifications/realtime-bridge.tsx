@@ -20,7 +20,8 @@ export function RealtimeBridge() {
   const userId = user?.id;
 
   useEffect(() => {
-    if (!userId) return;
+    // The PHP host has no socket server; the bell's polling is the channel.
+    if (!userId || process.env.NEXT_PUBLIC_REALTIME_DISABLED === "1") return;
     const socket = connectRealtime();
     const onNotification = (n: Pick<NotificationRow, "kind" | "params">) => {
       void queryClient.invalidateQueries({ queryKey: ["notifications"] });

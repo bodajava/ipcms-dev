@@ -1,0 +1,10 @@
+# Output of `node frontend/scripts/build-static.mjs`; rebuilt on every deploy.
+/public/_next/
+/public/en/
+/public/ar/
+/public/404/
+/public/404.html
+/public/_not-found/
+/public/fonts/
+/public/*.svg
+/public/uploads/

@@ -13,6 +13,7 @@ import {
   type UploadedPhoto,
 } from "@/lib/api";
 import { Field } from "@/components/forms/form-dialog";
+import { PestMultiPicker } from "@/components/forms/pest-multi-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -157,6 +158,27 @@ export function InspectionFindingsDialog({
 
   const incomplete = findings.some((f) => !f.pestTypeId || !f.severity);
 
+  const selectedPests = new Set(findings.map((f) => f.pestTypeId).filter(Boolean));
+
+  // A row nobody has filled in beyond picking the pest: safe to drop when the
+  // pest is unticked. A row with a note, area or photo is kept so an
+  // accidental click cannot throw an inspector's work away.
+  const isPristine = (f: Finding) =>
+    !f.evidence && !f.locationNote && !f.areaId && !f.photo;
+
+  const togglePest = (pestTypeId: string, checked: boolean) =>
+    setFindings((rows) => {
+      if (checked) {
+        if (rows.some((r) => r.pestTypeId === pestTypeId)) return rows;
+        // Reuse the blank starter row rather than leaving an empty one behind.
+        const blank = rows.findIndex((r) => !r.pestTypeId && isPristine(r));
+        if (blank >= 0) return rows.map((r, n) => (n === blank ? { ...r, pestTypeId } : r));
+        return [...rows, { ...emptyFinding, pestTypeId }];
+      }
+      const kept = rows.filter((r) => r.pestTypeId !== pestTypeId || !isPristine(r));
+      return kept.length ? kept : [{ ...emptyFinding }];
+    });
+
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
@@ -189,6 +211,7 @@ export function InspectionFindingsDialog({
           <div className="grid gap-4 py-4">
             <div className="grid gap-3">
               <span className="text-sm font-medium">{t("findingsLabel")}</span>
+              <PestMultiPicker pests={pestTypes} selected={selectedPests} onToggle={togglePest} />
               {findings.map((f, i) => (
                 <div key={i} className="grid gap-2 rounded-md border p-3">
                   <div className="grid gap-2 sm:grid-cols-2">

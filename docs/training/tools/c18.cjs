@@ -1,0 +1,23 @@
+const L=require('./lib.cjs');const st=L.step;
+L.run(async()=>{const {b,p}=await L.launch();await L.login(p,'warehouse@ipcms.dev');
+console.log('landing',p.url());
+await L.nav(p,'/inventory');await p.waitForTimeout(800);
+await L.shot(p,'18-inv-01-list',[{text:'منتج جديد',sel:'button',n:1},{text:'استلام بضاعة',sel:'button',n:2},{text:'تحويل',sel:'button',n:3},{text:'تسوية',sel:'button',n:4},{text:'العهد',sel:'button',n:5},{text:'المخازن',sel:'button',n:6},{text:'ابحث في المنتجات',sel:'input',n:7},{text:'الحدود',sel:'tbody button',n:8}]);
+if(0)await st('newprod',async()=>{await L.click(p,'منتج جديد');await L.fill(p,'الكود','PRD-PERM');await L.pick(p,'نوع المنتج','مبيد');await L.fill(p,'الاسم بالإنجليزية','Permethrin 10% EC');await L.fill(p,'الاسم بالعربية','بيرمethrin 10%'.replace('ethrin','يثرين'));await L.pick(p,'وحدة المخزون','لتر');await L.fill(p,'المادة الفعالة','Permethrin');await L.fill(p,'رقم التسجيل','REG-3301');await L.fill(p,'المورد','شركة الدلتا للمبيدات');await L.fill(p,'حد إعادة الطلب','12');
+ await L.shot(p,'18-inv-02-new-product',[{field:'الكود',n:1,side:'r'},{field:'نوع المنتج',n:2,side:'r'},{field:'الاسم بالعربية',n:3,side:'r'},{field:'وحدة المخزون',n:4,side:'r'},{field:'المادة الفعالة',n:5,side:'r'},{field:'رقم التسجيل',n:6,side:'r'},{field:'حد إعادة الطلب',n:7,side:'r'},{sel:'button[type=submit]',n:8}]);
+ await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1500)});
+await st('receive',async()=>{await L.click(p,'استلام بضاعة');await L.pick(p,'المنتج','10%');await L.pick(p,'المخزن','Main warehouse');await L.fill(p,'رقم التشغيلة','PM-2611');await L.fill(p,'الكمية','40');await L.fill(p,'تاريخ الانتهاء','2028-06-30');await L.fill(p,'المورد','شركة الدلتا للمبيدات');
+ await L.shot(p,'18-inv-03-receive',[{field:'المنتج',n:1,side:'r'},{field:'المخزن',n:2,side:'r'},{field:'رقم التشغيلة',n:3,side:'r'},{field:'الكمية',n:4,side:'r'},{field:'تاريخ الانتهاء',n:5,side:'r'},{sel:'button[type=submit]',n:6}]);
+ await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1800)});
+await st('transfer',async()=>{await L.click(p,'تحويل',{sel:'main button'});await L.pick(p,'التشغيلة','PM-2611');await L.pick(p,'إلى مخزن','Van 1');await L.fill(p,'الكمية','10');await L.fill(p,'السبب','تحميل السيارة 1 لأعمال الأسبوع');
+ await L.shot(p,'18-inv-04-transfer',[{field:'التشغيلة',n:1,side:'r'},{field:'إلى مخزن',n:2,side:'r'},{field:'الكمية',n:3,side:'r'},{field:'السبب',n:4,side:'r'},{sel:'button[type=submit]',n:5}]);
+ await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1800)});
+await st('adjust',async()=>{await L.click(p,'تسوية',{sel:'main button'});await L.pick(p,'التشغيلة','PM-2611');await L.pick(p,'نوع الحركة','صرف لأمر عمل');await L.fill(p,'الكمية','3');await L.pick(p,'العهدة إلى','Technician');await L.fill(p,'السبب','عهدة الفني لأعمال الأسبوع');
+ await L.shot(p,'18-inv-05-adjust',[{field:'التشغيلة',n:1,side:'r'},{field:'نوع الحركة',n:2,side:'r'},{field:'الكمية',n:3,side:'r'},{field:'العهدة إلى',n:4,side:'r'},{field:'السبب',n:5,side:'r'},{sel:'button[type=submit]',n:6}]);
+ await p.locator('[role=dialog]').last().locator('[role=combobox]').nth(1).click();await p.waitForTimeout(400);console.log('KINDS',await p.evaluate(()=>[...document.querySelectorAll('[role=option]')].map(o=>o.innerText).join(' | ')));await L.esc(p);
+ await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1800);console.log('adj',await L.toast(p),(await L.txt(p)).slice(0,200))});
+await st('custody',async()=>{await L.esc(p);await L.click(p,'العهد',{sel:'main button'});await p.waitForTimeout(800);await L.shot(p,'18-inv-06-custody');await L.esc(p)});
+await st('limits',async()=>{await p.locator('tbody tr').filter({hasText:'PRD-PERM'}).locator('button').filter({hasText:'الحدود'}).click();await p.waitForTimeout(800);await L.shot(p,'18-inv-07-limits');await L.esc(p)});
+await st('wh',async()=>{await L.click(p,'المخازن',{sel:'main button'});await p.waitForTimeout(800);await L.shot(p,'18-inv-08-warehouses',[{field:'الكود',n:1,side:'r'},{text:'إضافة مخزن',sel:'button',n:2}]);await L.esc(p)});
+await st('list2',async()=>{await L.shot(p,'18-inv-09-after',null,{})});
+await b.close()})

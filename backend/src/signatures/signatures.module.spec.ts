@@ -14,6 +14,7 @@ import { Prisma } from '../../generated/prisma/client';
 import {
   ContractStatus,
   InspectionStatus,
+  QuoteStatus,
   SignatureParty,
   SignatureSubject,
   WorkOrderStatus,
@@ -22,6 +23,7 @@ import {
   SignaturesService,
   contractContentHash,
   inspectionContentHash,
+  quoteContentHash,
   stableStringify,
 } from './signatures.module';
 import { pngDataUrl } from '../../test/png-fixture';
@@ -29,6 +31,43 @@ import { pngDataUrl } from '../../test/png-fixture';
 const CONTRACT_ID = '6f1c1b1e-8a38-4f5e-9d59-0c1b2d3e4f50';
 const INSPECTION_ID = '7a2d2c2f-9b49-4a6f-8e6a-1d2c3e4f5a61';
 const WO_ID = '8b3e3d30-ac5a-4b70-9f7b-2e3d4f5a6b72';
+const QUOTE_ID = '9c4f4e41-bd6b-4c81-a08c-3f4e5a6b7c83';
+
+const quote = {
+  id: QUOTE_ID,
+  reference: 'QT-2026-000001',
+  status: QuoteStatus.SENT as QuoteStatus,
+  customerId: 'c1',
+  siteId: 's1',
+  title: 'Annual programme',
+  validUntil: new Date('2026-12-31'),
+  terms: 'Payment within 30 days.',
+  notes: null,
+  discountAmount: new Prisma.Decimal('0'),
+  taxRate: new Prisma.Decimal('14'),
+  subtotal: new Prisma.Decimal('10000.00'),
+  total: new Prisma.Decimal('11400.00'),
+  lines: [
+    {
+      serviceTypeId: 'svc-b',
+      description: 'Rodent control',
+      areaSqm: null,
+      quantity: new Prisma.Decimal('1'),
+      unitPrice: new Prisma.Decimal('6000.00'),
+      discountRate: new Prisma.Decimal('0'),
+      lineTotal: new Prisma.Decimal('6000.00'),
+    },
+    {
+      serviceTypeId: 'svc-a',
+      description: 'Insect control',
+      areaSqm: new Prisma.Decimal('120'),
+      quantity: new Prisma.Decimal('1'),
+      unitPrice: new Prisma.Decimal('4000.00'),
+      discountRate: new Prisma.Decimal('0'),
+      lineTotal: new Prisma.Decimal('4000.00'),
+    },
+  ],
+};
 
 const contract = {
   id: CONTRACT_ID,
@@ -53,6 +92,7 @@ function setup(
     contractOverride?: Partial<typeof contract>;
     inspection?: Record<string, unknown>;
     workOrder?: Record<string, unknown>;
+    quoteOverride?: Partial<typeof quote>;
   } = {},
 ) {
   const created: Record<string, unknown>[] = [];
@@ -92,6 +132,11 @@ function setup(
     workOrder: {
       findUnique: jest.fn(() => Promise.resolve(opts.workOrder ?? null)),
     },
+    quote: {
+      findUnique: jest.fn(() =>
+        Promise.resolve({ ...quote, ...opts.quoteOverride }),
+      ),
+    },
     user: {
       findUnique: jest.fn(() => Promise.resolve({ fullName: 'Sara Sales' })),
     },
@@ -121,6 +166,8 @@ function setup(
       'signatures.signInspection',
       'workOrders.view',
       'signatures.signWorkOrder',
+      'quotes.read',
+      'signatures.signQuote',
     ],
   );
   const permissions = {
@@ -279,6 +326,110 @@ describe('SignaturesService — capture', () => {
   });
 });
 
+describe('SignaturesService — quotes', () => {
+  const quoteBase = {
+    ...base,
+    subject: SignatureSubject.QUOTE,
+    subjectId: QUOTE_ID,
+  };
+
+  it('records the customer on a sent quote with the quote hash', async () => {
+    const { service, created } = setup();
+    await service.create(
+      {
+        ...quoteBase,
+        party: SignatureParty.CUSTOMER,
+        signerName: 'Omar Nabil',
+      },
+      user,
+      {},
+    );
+    expect(created[0]).toMatchObject({
+      subject: SignatureSubject.QUOTE,
+      quoteId: QUOTE_ID,
+      party: SignatureParty.CUSTOMER,
+      signerName: 'Omar Nabil',
+      contentHash: quoteContentHash(quote),
+    });
+    // Exactly one parent key is set.
+    expect(created[0]).not.toHaveProperty('contractId');
+  });
+
+  it('lets the company sign a quote, named from the account', async () => {
+    const { service, created } = setup();
+    await service.create(
+      { ...quoteBase, party: SignatureParty.COMPANY, signerName: 'Ignored' },
+      user,
+      {},
+    );
+    expect(created[0]).toMatchObject({
+      quoteId: QUOTE_ID,
+      signerName: 'Sara Sales',
+      signerUserId: 'u1',
+    });
+  });
+
+  it('refuses a party that does not sign a quote', async () => {
+    const { service, storage } = setup();
+    await expect(
+      service.create(
+        { ...quoteBase, party: SignatureParty.INSPECTOR },
+        user,
+        {},
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(storage.saveDataUrl).not.toHaveBeenCalled();
+  });
+
+  it('refuses a rejected or expired quote', async () => {
+    for (const status of [QuoteStatus.REJECTED, QuoteStatus.EXPIRED]) {
+      const { service, storage } = setup({ quoteOverride: { status } });
+      await expect(
+        service.create(
+          { ...quoteBase, party: SignatureParty.CUSTOMER, signerName: 'Omar' },
+          user,
+          {},
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(storage.saveDataUrl).not.toHaveBeenCalled();
+    }
+  });
+
+  it('accepts a signature on a draft and on an accepted quote', async () => {
+    for (const status of [QuoteStatus.DRAFT, QuoteStatus.ACCEPTED]) {
+      const { service, created } = setup({ quoteOverride: { status } });
+      await service.create(
+        { ...quoteBase, party: SignatureParty.COMPANY },
+        user,
+        {},
+      );
+      expect(created).toHaveLength(1);
+    }
+  });
+
+  it('refuses without the quote sign permission', async () => {
+    const { service } = setup({ granted: ['quotes.read'] });
+    await expect(
+      service.create(
+        { ...quoteBase, party: SignatureParty.CUSTOMER, signerName: 'Omar' },
+        user,
+        {},
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('refuses a user who cannot read quotes', async () => {
+    const { service } = setup({ granted: ['signatures.signQuote'] });
+    await expect(
+      service.create(
+        { ...quoteBase, party: SignatureParty.CUSTOMER, signerName: 'Omar' },
+        user,
+        {},
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});
+
 describe('SignaturesService — recordInTx', () => {
   it('voids the previous signature when completing again', async () => {
     const { service, prisma, voided, created } = setup({
@@ -329,6 +480,23 @@ describe('content hashes', () => {
     expect(
       contractContentHash({ ...contract, terms: 'Weekly visits.' }),
     ).not.toBe(contractContentHash(contract));
+  });
+
+  it('changes when a quote price changes but not when its lines are reordered', () => {
+    const reordered = { ...quote, lines: [...quote.lines].reverse() };
+    expect(quoteContentHash(reordered)).toBe(quoteContentHash(quote));
+    expect(
+      quoteContentHash({ ...quote, total: new Prisma.Decimal('12000.00') }),
+    ).not.toBe(quoteContentHash(quote));
+    expect(
+      quoteContentHash({
+        ...quote,
+        lines: [
+          { ...quote.lines[0], unitPrice: new Prisma.Decimal('6500.00') },
+          quote.lines[1],
+        ],
+      }),
+    ).not.toBe(quoteContentHash(quote));
   });
 
   it('changes when a finding changes but not when findings are reordered', () => {

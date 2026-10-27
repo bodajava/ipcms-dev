@@ -3,14 +3,30 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
+/**
+ * STATIC_EXPORT=1 builds the app as plain files (see scripts/build-static.mjs)
+ * for a host that serves PHP and static files but cannot run Node: the PHP API
+ * in php/ answers /api/backend/* from the same origin, which is exactly the
+ * arrangement the rewrite below creates in the Node deployment.
+ */
+const staticExport = process.env.STATIC_EXPORT === "1";
+
 const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  ...(staticExport
+    ? {
+        output: "export" as const,
+        distDir: ".next-export",
+        trailingSlash: true,
+        images: { unoptimized: true },
+      }
+    : {}),
   // Cache Components: routes prerender a static shell that commits
   // immediately, and only genuinely per-request data streams in behind its
-  // Suspense boundary.
-  cacheComponents: true,
+  // Suspense boundary. (Not available to a fully static export.)
+  cacheComponents: !staticExport,
   experimental: {
     // instant() silently no-ops unless the build exposes the testing API, so
     // the e2e would pass vacuously. Opt in explicitly for measured builds
@@ -36,6 +52,9 @@ const nextConfig: NextConfig = {
    * browser, which is why the API's address is no longer a NEXT_PUBLIC_ value.
    */
   async rewrites() {
+    // A static export has no server to rewrite on; the PHP host answers the
+    // API path itself.
+    if (staticExport) return [];
     const backend = process.env.BACKEND_ORIGIN ?? "http://localhost:4000";
 
     // Falling back to localhost is right in development and useless in a

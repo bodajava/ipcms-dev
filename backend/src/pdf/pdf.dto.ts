@@ -53,6 +53,7 @@ export const SIGNATURE_SUBJECTS = [
   'CONTRACT',
   'INSPECTION',
   'WORK_ORDER',
+  'QUOTE',
 ] as const;
 export type PdfSignatureSubject = (typeof SIGNATURE_SUBJECTS)[number];
 

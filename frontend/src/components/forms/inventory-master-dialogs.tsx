@@ -89,7 +89,7 @@ export function ProductDialog({ product }: { product?: ProductRow }) {
       triggerLabel={product ? t("editTrigger") : t("trigger")}
       title={product ? t("editTitle") : t("title")}
       isPending={save.isPending}
-      errorMessage={save.isError ? tForms("error") : null}
+      errorMessage={save.isError ? ((save.error as { status?: number }).status === 409 ? tForms("duplicate") : tForms("error")) : null}
       onSubmit={() => code.trim() && nameEn.trim() && nameAr.trim() && save.mutate()}
     >
       <div className="grid gap-3 sm:grid-cols-2">

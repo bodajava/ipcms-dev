@@ -1,0 +1,21 @@
+const L=require('./lib.cjs');const st=L.step;
+const tabs=[{text:'الموظفون',sel:'main a',n:1},{text:'الأقسام',sel:'main a',n:2},{text:'الإجازات',sel:'main a',n:3},{text:'الرواتب',sel:'main a',n:4}];
+L.run(async()=>{const {b,p}=await L.launch();await L.login(p,'admin@ipcms.dev');
+await L.nav(p,'/hr');await p.waitForTimeout(800);
+await L.shot(p,'23-hr-01-employees',[...tabs,{text:'ملف موظف جديد',sel:'button',n:5},{text:'كل الأقسام',sel:'button',n:6},{text:'فتح الملف',sel:'tbody button',n:7}]);
+await st('new',async()=>{await L.click(p,'ملف موظف جديد',{sel:'main button'});await L.pick(p,'الشخص','محمود');await L.fill(p,'المسمى الوظيفي','فني مكافحة ميداني');await L.fill(p,'تاريخ التعيين','2026-10-01');await L.pick(p,'القسم','العمليات');await L.pick(p,'المدير المباشر','Supervisor');await L.fill(p,'الهاتف','01011112222');
+ await L.shot(p,'23-hr-02-new-file',[{field:'الشخص',n:1,side:'r'},{field:'المسمى الوظيفي',n:2,side:'r'},{field:'تاريخ التعيين',n:3,side:'r'},{field:'القسم',n:4,side:'r'},{field:'المدير المباشر',n:5,side:'r'},{field:'نوع التعاقد',n:6,side:'r'},{sel:'button[type=submit]',n:7}]);await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1500)});
+await st('file',async()=>{await p.locator('tbody tr').first().locator('button').filter({hasText:'فتح الملف'}).click();await p.waitForTimeout(1200);
+ await L.shot(p,'23-hr-03-file',[{text:'تعديل البيانات',sel:'button',n:1},{text:'الراتب والبنك',sel:'button',n:2},{text:'إنهاء الخدمة',sel:'button',n:3},{text:'إجازات هذا العام',sel:'h3,h4,div,span',n:4},{text:'إضافة بند راتب',sel:'button',n:5}]);
+ await L.dclick(p,'الراتب والبنك');await p.waitForTimeout(800);console.log('SAL',await L.txt(p).then(t=>t.slice(0,500)));await L.shot(p,'23-hr-04-salary');await L.esc(p);
+ await L.dclick(p,'إضافة بند راتب');await p.waitForTimeout(800);console.log('ITEM',await L.dlg(p));await L.shot(p,'23-hr-05-pay-item');await L.esc(p);await L.esc(p)});
+await st('dept',async()=>{await L.click(p,'الأقسام',{sel:'main a'});await p.waitForTimeout(1000);await L.click(p,'إضافة قسم',{sel:'main button'});console.log('DEPT',await L.dlg(p));await L.shot(p,'23-hr-06-departments',[{text:'إضافة قسم',sel:'button',n:1}]);await L.esc(p)});
+await st('leave',async()=>{await L.click(p,'الإجازات',{sel:'main a'});await p.waitForTimeout(1200);
+ await L.shot(p,'23-hr-07-leave',[{text:'اعتماد',sel:'main button',n:1},{text:'رفض',sel:'main button',n:2},{text:'تسجيل إجازة لموظف',sel:'main button',n:3},{text:'إنشاء أرصدة 2026',sel:'main button',n:4}]);
+ await L.click(p,'تسجيل إجازة لموظف',{sel:'main button'});console.log('LEAVEREQ',await L.dlg(p));await L.shot(p,'23-hr-08-leave-request');await L.esc(p);
+ await p.locator('main button').filter({hasText:/^اعتماد$/}).first().click();await p.waitForTimeout(1500);await L.shot(p,'23-hr-09-leave-approved')});
+await st('payroll',async()=>{await L.click(p,'الرواتب',{sel:'main a'});await p.waitForTimeout(1000);
+ await L.shot(p,'23-hr-10-payroll',[{text:'مسير شهر جديد',sel:'main button',n:1},{text:'فتح',sel:'tbody button',n:2}]);
+ await L.click(p,'مسير شهر جديد',{sel:'main button'});await L.fill(p,'الشهر','2026-10');await L.shot(p,'23-hr-11-new-run');await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(2000);console.log('RUN',(await L.txt(p)).slice(0,500));
+ await L.shot(p,'23-hr-12-run-draft',[{sel:'button',text:'اعتماد',n:1},{sel:'button',text:'صرف',n:2},{text:'مسير الرواتب PDF',sel:'button',n:3}])});
+await b.close()})

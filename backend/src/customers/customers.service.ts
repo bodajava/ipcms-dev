@@ -47,7 +47,11 @@ export class CustomersService {
         contacts: true,
         sites: true,
         contracts: { orderBy: { createdAt: 'desc' }, take: 10 },
-        inspections: { orderBy: { scheduledAt: 'desc' }, take: 10 },
+        inspections: {
+        include: { site: { select: { id: true, name: true } } },
+        orderBy: { scheduledAt: 'desc' },
+        take: 10,
+      },
         invoices: { orderBy: { issueDate: 'desc' }, take: 10 },
         complaints: { orderBy: { createdAt: 'desc' }, take: 10 },
       },

@@ -1,9 +1,9 @@
 "use client";
 
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { getInvoices, type InvoiceRow } from "@/lib/api";
+import { getInvoices, issueInvoice, type InvoiceRow } from "@/lib/api";
 import { DocumentPdfButton } from "@/components/reports/document-pdf-button";
 import { DashboardShell } from "@/components/dashboard/shell";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
@@ -12,6 +12,7 @@ import {
   CancelInvoiceDialog,
   NewInvoiceDialog,
   RecordPaymentDialog,
+  ReversePaymentsDialog,
 } from "@/components/forms/invoice-dialogs";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,9 +34,20 @@ export default function InvoicesPage() {
   const [status, setStatus] = useState("ALL");
   const [paying, setPaying] = useState<InvoiceRow | null>(null);
   const [cancelling, setCancelling] = useState<InvoiceRow | null>(null);
+  const [reversing, setReversing] = useState<InvoiceRow | null>(null);
+  const queryClient = useQueryClient();
+  const issue = useMutation({
+    mutationFn: (id: string) => issueInvoice(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["finance"] });
+    },
+  });
   const { user } = useAuth();
   const mayRecordPayment = can(user, "invoices.recordPayment");
   const mayCancel = can(user, "invoices.cancel");
+  const mayIssue = can(user, "invoices.write");
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["invoices", page, status],
@@ -100,11 +112,23 @@ export default function InvoicesPage() {
       cell: (r) => {
         const payable =
           mayRecordPayment && !["PAID", "DRAFT", "CANCELLED"].includes(r.status);
+        const issuable = mayIssue && r.status === "DRAFT";
+        const reversible = mayCancel && Number(r.amountPaid) > 0 && r.status !== "CANCELLED";
         const cancellable =
           mayCancel && r.status !== "CANCELLED" && Number(r.amountPaid) === 0;
         return (
           <div className="flex min-w-max justify-end gap-1">
             <DocumentPdfButton kind="invoice" id={r.id} reference={r.reference} />
+            {issuable ? (
+              <Button size="sm" variant="outline" disabled={issue.isPending} onClick={() => issue.mutate(r.id)}>
+                {t("issueAction")}
+              </Button>
+            ) : null}
+            {reversible ? (
+              <Button size="sm" variant="ghost" onClick={() => setReversing(r)}>
+                {t("reverseAction")}
+              </Button>
+            ) : null}
             {payable ? (
               <Button size="sm" variant="outline" onClick={() => setPaying(r)}>
                 {t("payAction")}
@@ -158,6 +182,7 @@ export default function InvoicesPage() {
       {paying && (
         <RecordPaymentDialog invoice={paying} onClose={() => setPaying(null)} />
       )}
+      {reversing && <ReversePaymentsDialog invoice={reversing} onClose={() => setReversing(null)} />}
       {cancelling && (
         <CancelInvoiceDialog invoice={cancelling} onClose={() => setCancelling(null)} />
       )}

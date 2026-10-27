@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/components/auth-provider";
+import { can } from "@/lib/permissions";
 import { useTranslations } from "next-intl";
 import { getTechnicianPerformance } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,11 +15,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
  * was.
  */
 export function TechnicianBoard() {
+  const { user } = useAuth();
   const t = useTranslations("dashboard.technicians");
 
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard", "technician-performance"],
     queryFn: () => getTechnicianPerformance(30),
+    enabled: can(user, "dashboard.technicianPerformance"),
   });
 
   const rows = data ?? [];

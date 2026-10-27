@@ -125,6 +125,7 @@ export const PERMISSION_KEYS = [
   "finance.closeBooks",
   "signatures.signContract",
   "signatures.signInspection",
+  "signatures.signQuote",
   "signatures.signWorkOrder",
   "signatures.void",
   "staff.read",

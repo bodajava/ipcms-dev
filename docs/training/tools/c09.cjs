@@ -1,0 +1,32 @@
+const L=require('./lib.cjs');
+const S=String.fromCharCode(10);
+L.run(async()=>{const {b,p}=await L.launch();await L.login(p,'sales@ipcms.dev');
+await L.nav(p,'/quotes');
+await L.shot(p,'09-quotes-01-list',[{text:'عرض سعر جديد',sel:'button',n:1},{text:'ابحث بالرقم',sel:'input',n:2},{text:'كل الحالات',sel:'button',n:3},{text:'تنتهي خلال 7 أيام',sel:'button',n:4},{text:'PDF',sel:'tbody button',n:5},{text:'قبول',sel:'tbody button',n:6}]);
+await L.click(p,'عرض سعر جديد');
+await L.pick(p,'العميل','شركة الواحة');await p.waitForTimeout(800);
+await L.fill(p,'الموضوع','برنامج مكافحة شهري — مطعم الواحة');
+await L.pick(p,'الموقع','مطعم الواحة');
+const d=p.locator('[role=dialog]').last();
+// line 1
+await d.locator('section [role=combobox]').first().click();await p.waitForTimeout(300);await p.locator('[role=option]').filter({hasText:'مكافحة آفات عامة'}).first().click();await p.waitForTimeout(300);
+await d.locator('section textarea').first().fill('زيارة شهرية: رش وجل صراصير + طعوم قوارض');
+await L.fill(p,'الكمية','12');await L.fill(p,'سعر الوحدة','1200');
+await d.locator('section button').filter({hasText:'إضافة بند'}).click();await p.waitForTimeout(500);
+await d.locator('section [role=combobox]').nth(1).click();await p.waitForTimeout(300);await p.locator('[role=option]').filter({hasText:'برنامج مراقبة'}).first().click();await p.waitForTimeout(300);
+const qty=d.locator('input[type=number]');console.log('numinputs',await qty.count());
+await d.locator('section').locator('label:has-text("الكمية") + input').nth(1).fill('4');
+await d.locator('section').locator('label:has-text("سعر الوحدة") + input').nth(1).fill('900');
+await d.locator('section').locator('label:has-text("خصم %") + input').nth(1).fill('10');
+await L.fill(p,'خصم إضافي','500');
+await L.fill(p,'صالح حتى','2026-11-30');
+await L.fill(p,'الشروط','الدفع 50% عند التعاقد والباقي شهريًا. الأسعار شاملة المواد الفعالة.');
+await L.dscroll(p,0);await L.shot(p,'09-quotes-02-new-top',[{field:'العميل',n:1,side:'r'},{field:'الموضوع',n:2,side:'r'},{field:'الموقع',n:3,side:'r'},{field:'المعاينة',n:4,side:'l'},{text:'إضافة بند',sel:'button',n:5}]);
+await L.dscroll(p,0.5);
+await L.shot(p,'09-quotes-03-new-lines',[{field:'الكمية',i:1,n:1},{field:'سعر الوحدة',i:1,n:2},{field:'خصم %',i:1,n:3},{text:'إضافة بند',sel:'button',n:4},{field:'خصم إضافي',n:5},{field:'نسبة الضريبة',n:6},{field:'صالح حتى',n:7}]);
+await L.dscroll(p,'end');
+await L.shot(p,'09-quotes-04-new-totals',[{field:'الشروط',n:1,side:'r'},{text:'الإجمالي قبل الضريبة',sel:'div',n:2},{sel:'button[type=submit]',n:3}]);
+await p.keyboard.press('Escape');await p.waitForTimeout(800);
+console.log('saved',await L.toast(p),p.url());
+await L.shot(p,'09-quotes-05-saved');
+await b.close()})

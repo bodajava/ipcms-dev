@@ -38,6 +38,7 @@ import { Prisma } from '../../generated/prisma/client';
 import {
   ContractStatus,
   InspectionStatus,
+  QuoteStatus,
   SignatureMethod,
   SignatureParty,
   SignatureSubject,
@@ -55,8 +56,8 @@ import type { PdfSignature } from '../pdf/pdf.dto';
 
 /**
  * Signatures (manual §9: "توقيع العميل على تقرير الزيارة"), extended to the
- * two other documents a customer puts their name to: the contract and the
- * inspection report.
+ * other documents a customer puts their name to: the contract, the
+ * inspection report and the price quotation.
  *
  * What is captured is a simple electronic signature: a drawn image plus the
  * evidence around it (who signed, in what capacity, when by the server clock,
@@ -126,18 +127,21 @@ export const ALLOWED_PARTIES: Record<SignatureSubject, SignatureParty[]> = {
   CONTRACT: [SignatureParty.CUSTOMER, SignatureParty.COMPANY],
   INSPECTION: [SignatureParty.CUSTOMER, SignatureParty.INSPECTOR],
   WORK_ORDER: [SignatureParty.CUSTOMER, SignatureParty.TECHNICIAN],
+  QUOTE: [SignatureParty.CUSTOMER, SignatureParty.COMPANY],
 };
 
 const READ_KEY: Record<SignatureSubject, PermissionKey> = {
   CONTRACT: 'contracts.read',
   INSPECTION: 'inspections.read',
   WORK_ORDER: 'workOrders.view',
+  QUOTE: 'quotes.read',
 };
 
 const SIGN_KEY: Record<SignatureSubject, PermissionKey> = {
   CONTRACT: 'signatures.signContract',
   INSPECTION: 'signatures.signInspection',
   WORK_ORDER: 'signatures.signWorkOrder',
+  QUOTE: 'signatures.signQuote',
 };
 
 const STAFF_PARTIES = new Set<SignatureParty>([
@@ -148,11 +152,12 @@ const STAFF_PARTIES = new Set<SignatureParty>([
 
 const FK: Record<
   SignatureSubject,
-  'contractId' | 'inspectionId' | 'workOrderId'
+  'contractId' | 'inspectionId' | 'workOrderId' | 'quoteId'
 > = {
   CONTRACT: 'contractId',
   INSPECTION: 'inspectionId',
   WORK_ORDER: 'workOrderId',
+  QUOTE: 'quoteId',
 };
 
 type Tx = Prisma.TransactionClient;
@@ -161,8 +166,9 @@ type SubjectRef = {
   contractId?: string;
   inspectionId?: string;
   workOrderId?: string;
+  quoteId?: string;
 };
-/** `{ contractId: id }` or its inspection / work-order equivalent. */
+/** `{ contractId: id }` or its inspection / work-order / quote equivalent. */
 function subjectRef(subject: SignatureSubject, id: string): SubjectRef {
   const ref: SubjectRef = { [FK[subject]]: id };
   return ref;
@@ -297,6 +303,64 @@ export function inspectionContentHash(i: InspectionContent) {
             severity: f.severity,
             evidence: f.evidence,
             locationNote: f.locationNote,
+          }),
+        )
+        .sort(),
+    }),
+  );
+}
+
+export interface QuoteContent {
+  reference: string;
+  customerId: string;
+  siteId: string | null;
+  title: string | null;
+  validUntil: Date | null;
+  terms: string | null;
+  notes: string | null;
+  discountAmount: { toString(): string };
+  taxRate: { toString(): string };
+  subtotal: { toString(): string };
+  total: { toString(): string };
+  lines: {
+    serviceTypeId: string;
+    description: string | null;
+    areaSqm: { toString(): string } | null;
+    quantity: { toString(): string };
+    unitPrice: { toString(): string };
+    discountRate: { toString(): string };
+    lineTotal: { toString(): string };
+  }[];
+}
+
+/**
+ * What a quote signature vouches for: the scope, the prices and the terms, so
+ * an edit after it was signed shows as "changed after signing".
+ */
+export function quoteContentHash(q: QuoteContent) {
+  return sha256(
+    stableStringify({
+      reference: q.reference,
+      customerId: q.customerId,
+      siteId: q.siteId,
+      title: q.title,
+      validUntil: q.validUntil,
+      terms: q.terms ?? null,
+      notes: q.notes ?? null,
+      discountAmount: q.discountAmount.toString(),
+      taxRate: q.taxRate.toString(),
+      subtotal: q.subtotal.toString(),
+      total: q.total.toString(),
+      lines: q.lines
+        .map((l) =>
+          stableStringify({
+            serviceTypeId: l.serviceTypeId,
+            description: l.description ?? null,
+            areaSqm: l.areaSqm?.toString() ?? null,
+            quantity: l.quantity.toString(),
+            unitPrice: l.unitPrice.toString(),
+            discountRate: l.discountRate.toString(),
+            lineTotal: l.lineTotal.toString(),
           }),
         )
         .sort(),
@@ -659,6 +723,26 @@ export class SignaturesService {
         contentHash: inspectionContentHash(i),
       };
     }
+    if (subject === SignatureSubject.QUOTE) {
+      const q = await db.quote.findUnique({
+        where: { id },
+        include: { lines: true },
+      });
+      if (!q) throw new NotFoundException('Quote not found');
+      // A quote is signed to issue it, to accept it, and once accepted; a
+      // rejected or expired one is history.
+      const open: QuoteStatus[] = [
+        QuoteStatus.DRAFT,
+        QuoteStatus.SENT,
+        QuoteStatus.ACCEPTED,
+      ];
+      return {
+        closedReason: open.includes(q.status)
+          ? null
+          : `A ${q.status.toLowerCase()} quote cannot be signed`,
+        contentHash: quoteContentHash(q),
+      };
+    }
     const wo = await db.workOrder.findUnique({
       where: { id },
       include: { visit: { select: { technicianId: true } } },
@@ -691,7 +775,8 @@ export class SignaturesController {
   @RateLimit(30, 60)
   @Post()
   @ApiOperation({
-    summary: 'Capture a signature on a contract, inspection or work order (§9)',
+    summary:
+      'Capture a signature on a contract, quote, inspection or work order (§9)',
   })
   create(
     @Body() dto: CreateSignatureDto,

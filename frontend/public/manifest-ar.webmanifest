@@ -1,0 +1,24 @@
+{
+  "id": "/ar/",
+  "name": "IPCMS — إدارة مكافحة الآفات",
+  "short_name": "IPCMS",
+  "description": "منصة تشغيل مكافحة الآفات: المعاينات والعقود والزيارات وأوامر العمل والمخزون والمالية.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/ar/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1c1917",
+  "theme_color": "#f59e0b",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "زيارات اليوم", "url": "/ar/field/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "عروض الأسعار", "url": "/ar/quotes/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

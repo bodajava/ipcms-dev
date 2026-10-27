@@ -1,0 +1,52 @@
+# Apache: the API, the locale redirect and the exported frontend.
+Options -Indexes
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # PHP often does not see the Authorization header unless it is forwarded.
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+  # Signature images leave the API only inline, after a permission check.
+  RewriteRule ^uploads/signatures - [F,L]
+
+  # The API.
+  RewriteRule ^api/backend(/.*)?$ index.php [L,QSA]
+
+  # Next.js prefetches a page's data as /<page>/__next.$d$locale.<page>.__PAGE__.txt, but the static
+  # export stores it as __next.$d$locale/<page>/__PAGE__.txt. Map one to the other (1 or 2 segments).
+  RewriteRule ^(.*/)__next\.\$d\$locale\.([^/.]+)\.([^/.]+)\.__PAGE__\.txt$ $1__next.\$d\$locale/$2/$3/__PAGE__.txt [L]
+  RewriteRule ^(.*/)__next\.\$d\$locale\.([^/.]+)\.__PAGE__\.txt$ $1__next.\$d\$locale/$2/__PAGE__.txt [L]
+
+  # "/" has no page of its own: send it to a locale.
+  RewriteRule ^$ /en/ [R=302,L]
+
+  # Exported pages are /<locale>/<page>/index.html; real files and folders are served as they are.
+</IfModule>
+
+# Anything else is a real 404 (with the app's own page), not a 200.
+ErrorDocument 404 /404.html
+
+# Never serve the PHP sources or configuration from the web root.
+<FilesMatch "^\.(env|git)">
+  Require all denied
+</FilesMatch>
+
+AddType application/manifest+json .webmanifest
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "same-origin"
+  # The exported assets are content-hashed.
+  <FilesMatch "\.(js|css|woff2?|svg|png|jpg|webp)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # Declared after the rule above so it wins: the service worker, offline page and manifests must be
+  # re-checked on every visit, or an update never arrives.
+  <FilesMatch "^(sw\.js|offline\.html|manifest-.*\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+    Header set Service-Worker-Allowed "/"
+  </FilesMatch>
+</IfModule>

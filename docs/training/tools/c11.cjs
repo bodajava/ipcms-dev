@@ -1,0 +1,21 @@
+const L=require('./lib.cjs');
+L.run(async()=>{const {b,p}=await L.launch();await L.login(p,'ops@ipcms.dev');
+await L.nav(p,'/calendar');await p.waitForTimeout(800);
+await L.shot(p,'11-calendar-01-month',[{text:'السابق',sel:'button',n:1},{text:'اليوم',sel:'button',n:2},{text:'التالي',sel:'button',n:3},{text:'أسبوع',sel:'button',n:4},{text:'جديد',sel:'button',n:5},{text:'كل الفروع',sel:'button',n:6}]);
+await L.click(p,'أسبوع',{sel:'button'});await p.waitForTimeout(800);await L.shot(p,'11-calendar-02-week');
+await L.click(p,'جديد',{sel:'button'});await p.waitForTimeout(500);await L.shot(p,'11-calendar-03-new-menu');
+const items=await p.evaluate(()=>[...document.querySelectorAll('[role=menuitem]')].map(e=>e.innerText));console.log(items);
+await p.keyboard.press('Escape');
+await L.nav(p,'/schedule');
+await L.shot(p,'11-schedule-01-list',[{text:'زيارة جديدة',sel:'button',n:1},{text:'عرض التقويم',sel:'button',n:2},{text:'تصدير PDF',sel:'button',n:3},{text:'الحالة',sel:'th',n:4},{text:'إدارة',sel:'tbody button',n:5}]);
+await L.click(p,'زيارة جديدة');
+await L.pick(p,'الموقع','مطعم الواحة');await L.fill(p,'التاريخ والوقت','2026-10-26T17:30');await L.pick(p,'المدة','ساعتان');await L.pick(p,'نوع الزيارة','معاينة').catch(()=>{});
+await L.pick(p,'الخدمة','مكافحة آفات عامة');await L.pick(p,'الفني','Technician');await L.pick(p,'الفريق','Cairo');await L.fill(p,'نطاق العمل','زيارة اليوم: رش المطبخ والمخزن وتركيب طعوم القوارض');
+await L.shot(p,'11-schedule-02-new',[{field:'الموقع',n:1,side:'r'},{field:'التاريخ والوقت',n:2,side:'r'},{field:'المدة',n:3,side:'r'},{field:'نوع الزيارة',n:4,side:'r'},{field:'الأولوية',n:5,side:'r'},{field:'الفني',n:6,side:'r'},{field:'الفريق',n:7,side:'r'},{sel:'button[type=submit]',n:8}]);
+await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1800);
+console.log('saved',await L.toast(p));
+await L.shot(p,'11-schedule-03-saved');
+const row=p.locator('tbody tr').filter({hasText:'الواحة'}).first();
+await row.locator('button').filter({hasText:'إدارة'}).first().click();await p.waitForTimeout(900);
+await L.shot(p,'11-schedule-04-manage',[{field:'التاريخ والوقت',n:1,side:'r'},{field:'الفني',n:2,side:'r'},{field:'الفريق',n:3,side:'r'},{field:'الحالة',n:4,side:'r'},{text:'حفظ',sel:'button',n:5}]);
+await b.close()})

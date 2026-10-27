@@ -3,10 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   completeWorkOrder,
   getBatches,
+  getCustody,
   getPestTypes,
   getWorkOrderDeviceChecks,
   type MyDayVisit,
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/components/auth-provider";
 import {
   Select,
   SelectContent,
@@ -81,6 +83,21 @@ export function CompleteVisitDialog({
     queryFn: getBatches,
     enabled: open,
   });
+  // Stock issued to this technician (custody) is what they actually carry: list those products first.
+  const { user: me } = useAuth();
+  const { data: custody } = useQuery({
+    queryKey: ["custody"],
+    queryFn: getCustody,
+    enabled: open,
+  });
+  const carried = useMemo(
+    () => new Set((custody ?? []).filter((h) => h.holderId === me?.id).flatMap((h) => h.items.map((i) => i.nameEn))),
+    [custody, me?.id],
+  );
+  const orderedBatches = useMemo(
+    () => [...(batches ?? [])].sort((a, b) => Number(carried.has(b.product.nameEn)) - Number(carried.has(a.product.nameEn))),
+    [batches, carried],
+  );
   const { data: pestTypes } = useQuery({
     queryKey: ["pest-types"],
     queryFn: getPestTypes,
@@ -344,9 +361,9 @@ export function CompleteVisitDialog({
                       <SelectValue className="truncate" placeholder={t("chooseBatch")} />
                     </SelectTrigger>
                     <SelectContent>
-                      {batches?.map((b) => (
+                      {orderedBatches.map((b) => (
                         <SelectItem key={b.id} value={b.id}>
-                          {label(b)} — {b.quantity} {b.product.unit}
+                          {carried.has(b.product.nameEn) ? "★ " : ""}{label(b)} — {b.quantity} {b.product.unit}
                         </SelectItem>
                       ))}
                     </SelectContent>

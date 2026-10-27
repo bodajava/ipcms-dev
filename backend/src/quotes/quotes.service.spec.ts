@@ -115,11 +115,16 @@ describe('QuotesService', () => {
         create(_k === 'contract' ? 'CTR-2026-000009' : 'QT-2026-000002'),
       ),
     };
+    const signatures = {
+      forSubject: jest.fn(() => Promise.resolve([])),
+      forPdf: jest.fn(() => Promise.resolve([])),
+    };
     const service = new QuotesService(
       prisma as never,
       reference as never,
       {} as never,
       {} as never,
+      signatures as never,
     );
     return {
       prisma,

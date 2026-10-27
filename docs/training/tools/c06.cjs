@@ -1,0 +1,30 @@
+const L=require('./lib.cjs');
+L.run(async()=>{const {b,p}=await L.launch();await L.login(p,'sales@ipcms.dev');
+await L.nav(p,'/customers');
+await L.click(p,'عميل جديد');
+await L.fill(p,'اسم العميل','مطاعم السلام');await L.pick(p,'النوع','خدمات غذائية');await L.fill(p,'جهة الاتصال الأساسية','أ. منى عبد الله');await L.fill(p,'الهاتف','01098765432');await L.fill(p,'ملاحظات','سلسلة مطاعم - 3 فروع');
+await L.shot(p,'06-customers-02-new',[{field:'اسم العميل',n:1,side:'r'},{field:'النوع',n:2,side:'r'},{field:'جهة الاتصال الأساسية',n:3,side:'r'},{field:'الهاتف',n:4,side:'r'},{sel:'button[type=submit]',n:5}]);
+await p.keyboard.press('Escape');await p.waitForTimeout(500);
+await L.click(p,'فتح الملف',{sel:'tbody button',i:1});
+await L.shot(p,'06-customers-03-file',[{field:'اسم العميل',n:1,side:'r'},{text:'حفظ البيانات',sel:'button',n:2},{text:'جهات الاتصال',sel:'h3,h2,div',n:3,side:'r'},{text:'إضافة جهة اتصال',sel:'button,h4,h3,div',n:4,side:'r'}]);
+await p.keyboard.press('Escape');await p.waitForTimeout(500);
+await L.click(p,'التاريخ',{sel:'tbody button',i:1});
+await L.shot(p,'06-customers-04-history',[{text:'المفوتر',n:1},{text:'المستحق',n:2},{text:'PDF رسمي',sel:'button',n:3}]);
+await p.keyboard.press('Escape');await p.waitForTimeout(500);
+await p.keyboard.press('Escape');await p.waitForTimeout(500);
+// sites
+await L.nav(p,'/sites');
+await L.shot(p,'06-sites-01-list',[{text:'موقع جديد',sel:'button',n:1},{text:'ابحث في المواقع',sel:'input',n:2},{text:'عرض التاريخ',sel:'tbody button',n:3},{text:'إدارة المناطق',sel:'tbody button',n:4},{text:'الأجهزة والخريطة',sel:'tbody button',n:5}]);
+await L.click(p,'موقع جديد');
+await L.pick(p,'العميل','شركة الواحة');await L.fill(p,'اسم الموقع','مطعم الواحة — الفرع الرئيسي');await L.fill(p,'العنوان','شارع التحرير، الدقي');await L.fill(p,'المدينة','الجيزة');await L.fill(p,'المساحة','420');await L.pick(p,'نوع المنشأة','مطعم');
+await L.fill(p,'ملاحظات الدخول','الدخول من البوابة الخلفية، المطبخ يعمل حتى 11 م');await L.fill(p,'المخاطر المعروفة','مطبخ مفتوح وحمّام أرضي، وجود مجاري قديمة');
+await L.shot(p,'06-sites-02-new',[{field:'العميل',n:1,side:'r'},{field:'اسم الموقع',n:2,side:'r'},{field:'العنوان',n:3,side:'r'},{field:'المساحة',n:4,side:'r'},{field:'نوع المنشأة',n:5,side:'r'},{field:'المخاطر المعروفة',n:6,side:'r'},{sel:'button[type=submit]',n:7}]);
+await L.dclick(p,'حفظ',{sel:'button[type=submit]'});await p.waitForTimeout(1500);
+console.log('site saved',await L.toast(p));
+await L.shot(p,'06-sites-03-saved');
+await L.click(p,'إدارة المناطق',{sel:'tbody button',i:0});
+await L.shot(p,'06-sites-04-zones');
+await p.keyboard.press('Escape');await p.waitForTimeout(500);
+await L.click(p,'الأجهزة والخريطة',{sel:'tbody button',i:0});
+await L.shot(p,'06-sites-05-devices',[{text:'إضافة جهاز',sel:'button',n:1},{text:'إضافة مجموعة',sel:'button',n:2},{text:'تحديد موقع المنشأة على الخريطة',sel:'button',n:3},{text:'المنشأة في موقعي الحالي',sel:'button',n:4},{text:'القائمة',sel:'button',n:5}]);
+await b.close()})
